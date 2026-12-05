@@ -1,7 +1,9 @@
 using System.IO;
 using System.Windows;
 using GamingOS.Activity;
+using GamingOS.Boost;
 using GamingOS.Core;
+using GamingOS.Hardware;
 using GamingOS.Intel;
 using GamingOS.Library;
 using Microsoft.Web.WebView2.Core;
@@ -23,6 +25,7 @@ public partial class MainWindow : Window
 
         LibraryModule.Register(_router);
         IntelModule.Register(_router);
+        HardwareModule.Register(_router);
         _router.Register("window.setFullscreen", parameters =>
         {
             var fullscreen = parameters?.GetProperty("fullscreen").GetBoolean() ?? throw new ArgumentException("fullscreen is required.");
@@ -49,7 +52,9 @@ public partial class MainWindow : Window
         // GAMINGOS_DATA_DIR lets several dev instances (git worktrees) run without sharing data.
         var dataDir = Environment.GetEnvironmentVariable("GAMINGOS_DATA_DIR")
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GamingOS");
-        ActivityModule.Start(new Database(Path.Combine(dataDir, "gamingos.db")), LibraryModule.InstalledGames);
+        var db = new Database(Path.Combine(dataDir, "gamingos.db"));
+        ActivityModule.Start(db, LibraryModule.InstalledGames);
+        BoostModule.Register(_router, db, LibraryModule.InstalledGames);
         var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(dataDir, "WebView2"));
         await WebView.EnsureCoreWebView2Async(environment);
         var web = WebView.CoreWebView2;
