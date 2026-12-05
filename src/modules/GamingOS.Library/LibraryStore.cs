@@ -10,8 +10,13 @@ namespace GamingOS.Library;
 public sealed record ManualGame(long Id, string Title, string ExePath);
 
 /// <summary>What the user chose for a game.</summary>
-/// <param name="Genre">The genre the user picked; null = none picked (the automatic one is used).</param>
-public sealed record GamePrefs(bool Favorite, IReadOnlyList<string> Collections, string? Genre = null);
+/// <param name="Genres">The categories the user chose (at most 5, may be empty); null = none chosen (the automatic ones are used).</param>
+public sealed record GamePrefs(bool Favorite, IReadOnlyList<string> Collections, IReadOnlyList<string>? Genres = null, bool Hidden = false);
+
+/// <summary>Categories found automatically for a game.</summary>
+/// <param name="Genres">Empty when nothing was found.</param>
+/// <param name="Current">False for an answer stored before games could have several categories; it is looked up again.</param>
+public sealed record AutoGenres(IReadOnlyList<string> Genres, bool Current, DateTimeOffset CheckedAt);
 
 /// <summary>The library's own tables (prefix lib_): manual games, favourites and collections, and the cached Steam owned list.</summary>
 public sealed class LibraryStore
@@ -50,6 +55,14 @@ public sealed class LibraryStore
             genre      TEXT,
             checked_at TEXT NOT NULL
         );
+        """,
+        """
+        ALTER TABLE lib_game_prefs ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0; -- hidden from the shelves, still listed under "Hidden games"
+        """,
+        """
+        -- A game can have several categories now: JSON arrays. The single-genre columns stay and are read when these are NULL.
+        ALTER TABLE lib_game_prefs ADD COLUMN genres TEXT; -- the user's own choice (NULL = automatic); wins over lib_game_genres
+        ALTER TABLE lib_game_genres ADD COLUMN genres TEXT; -- found automatically; NULL = stored before this column existed
         """,
     ];
 
@@ -101,7 +114,7 @@ public sealed class LibraryStore
     {
         using var connection = _db.Open();
         using var read = connection.CreateCommand();
-        read.CommandText = "SELECT game_id, favorite, collections, genre FROM lib_game_prefs";
+        read.CommandText = "SELECT game_id, favorite, collections, genre, hidden, genres FROM lib_game_prefs";
         using var rows = read.ExecuteReader();
         var prefs = new Dictionary<long, GamePrefs>();
         while (rows.Read())
@@ -115,8 +128,8 @@ public sealed class LibraryStore
             {
                 collections = [];
             }
-            var genre = rows.IsDBNull(3) ? null : rows.GetString(3);
-            prefs[rows.GetInt64(0)] = new GamePrefs(rows.GetInt64(1) != 0, collections, GameGenres.IsKnown(genre) ? genre : null);
+            prefs[rows.GetInt64(0)] = new GamePrefs(
+                rows.GetInt64(1) != 0, collections, ReadGenres(rows.IsDBNull(5) ? null : rows.GetString(5), rows.IsDBNull(3) ? null : rows.GetString(3)), rows.GetInt64(4) != 0);
         }
         return prefs;
     }
@@ -124,34 +137,72 @@ public sealed class LibraryStore
     public void SetFavorite(long gameId, bool favorite) =>
         Upsert(gameId, "favorite", favorite ? 1 : 0);
 
-    /// <summary>Stores the user's genre for a game; null goes back to the automatic one. Unknown genres are refused.</summary>
-    public void SetGenre(long gameId, string? genre)
+    public void SetHidden(long gameId, bool hidden) =>
+        Upsert(gameId, "hidden", hidden ? 1 : 0);
+
+    /// <summary>
+    /// Stores the user's categories for a game (at most 5; an empty list means "none"); null goes back to the automatic
+    /// ones. Unknown names and too many names are refused.
+    /// </summary>
+    public void SetGenres(long gameId, IEnumerable<string>? genres)
     {
-        if (genre is not null && !GameGenres.IsKnown(genre)) throw new ArgumentException($"Unknown genre '{genre}'.");
-        Upsert(gameId, "genre", (object?)genre ?? DBNull.Value);
+        var clean = genres is null ? null : GameGenres.Validate(genres);
+        using var connection = _db.Open();
+        using var write = connection.CreateCommand();
+        // The old single-genre column is cleared too, so it can never come back after the user changed the list.
+        write.CommandText = """
+            INSERT INTO lib_game_prefs (game_id, genres, genre) VALUES ($id, $genres, NULL)
+            ON CONFLICT (game_id) DO UPDATE SET genres = excluded.genres, genre = NULL
+            """;
+        write.Parameters.AddWithValue("$id", gameId);
+        write.Parameters.AddWithValue("$genres", clean is null ? DBNull.Value : JsonSerializer.Serialize(clean));
+        write.ExecuteNonQuery();
     }
 
-    /// <summary>Genres found automatically, with when each game was checked; a null genre means nothing was found.</summary>
-    public IReadOnlyDictionary<long, (string? Genre, DateTimeOffset CheckedAt)> AutoGenres()
+    /// <summary>The categories in a JSON list; falls back to a single old-style genre. Unknown names are dropped; null = none stored.</summary>
+    private static IReadOnlyList<string>? ReadGenres(string? json, string? legacyGenre)
+    {
+        if (json is not null)
+        {
+            try
+            {
+                return [.. (JsonSerializer.Deserialize<string[]>(json) ?? []).Where(GameGenres.IsKnown).Distinct().Take(GameGenres.MaxPerGame)];
+            }
+            catch (JsonException)
+            {
+                // fall through to the old column
+            }
+        }
+        return GameGenres.IsKnown(legacyGenre) ? [legacyGenre!] : null;
+    }
+
+    /// <summary>Categories found automatically, with when each game was checked; an empty list means nothing was found.</summary>
+    public IReadOnlyDictionary<long, AutoGenres> AutoGenres()
     {
         using var connection = _db.Open();
         using var read = connection.CreateCommand();
-        read.CommandText = "SELECT game_id, genre, checked_at FROM lib_game_genres";
+        read.CommandText = "SELECT game_id, genre, checked_at, genres FROM lib_game_genres";
         using var rows = read.ExecuteReader();
-        var genres = new Dictionary<long, (string?, DateTimeOffset)>();
+        var found = new Dictionary<long, AutoGenres>();
         while (rows.Read())
-            genres[rows.GetInt64(0)] = (rows.IsDBNull(1) ? null : rows.GetString(1), DateTimeOffset.Parse(rows.GetString(2), CultureInfo.InvariantCulture));
-        return genres;
+        {
+            var json = rows.IsDBNull(3) ? null : rows.GetString(3);
+            var genres = ReadGenres(json, rows.IsDBNull(1) ? null : rows.GetString(1)) ?? [];
+            found[rows.GetInt64(0)] = new AutoGenres(genres, json is not null, DateTimeOffset.Parse(rows.GetString(2), CultureInfo.InvariantCulture));
+        }
+        return found;
     }
 
-    public void SetAutoGenre(long gameId, string? genre, DateTimeOffset at)
+    public void SetAutoGenres(long gameId, IReadOnlyList<string> genres, DateTimeOffset at)
     {
+        var clean = genres.Where(GameGenres.IsKnown).Distinct().Take(GameGenres.MaxPerGame).ToArray();
         using var connection = _db.Open();
         using var write = connection.CreateCommand();
-        write.CommandText = "INSERT OR REPLACE INTO lib_game_genres (game_id, genre, checked_at) VALUES ($id, $genre, $at)";
+        write.CommandText = "INSERT OR REPLACE INTO lib_game_genres (game_id, genre, checked_at, genres) VALUES ($id, $genre, $at, $genres)";
         write.Parameters.AddWithValue("$id", gameId);
-        write.Parameters.AddWithValue("$genre", (object?)genre ?? DBNull.Value);
+        write.Parameters.AddWithValue("$genre", clean.Length > 0 ? clean[0] : DBNull.Value);
         write.Parameters.AddWithValue("$at", at.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
+        write.Parameters.AddWithValue("$genres", JsonSerializer.Serialize(clean));
         write.ExecuteNonQuery();
     }
 

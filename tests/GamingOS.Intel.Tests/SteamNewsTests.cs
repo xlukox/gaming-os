@@ -34,11 +34,11 @@ public class SteamNewsTests
     [Fact]
     public void RequestUri_asks_only_for_official_announcements_of_that_game()
     {
-        var uri = SteamNews.RequestUri(730, 3).ToString();
+        var uri = SteamNews.RequestUri(730, IntelModule.NewsCount).ToString();
 
         Assert.StartsWith("https://api.steampowered.com/ISteamNews/GetNewsForApp/v2/", uri);
         Assert.Contains("appid=730", uri);
-        Assert.Contains("count=3", uri);
+        Assert.Contains("count=5", uri);
         Assert.Contains("feeds=steam_community_announcements", uri);
     }
 

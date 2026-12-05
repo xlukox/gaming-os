@@ -42,7 +42,7 @@ function Add-Game($platform, $title, $folder, [bool]$installed, $appId = $null, 
         coverUrl = if ($art) { "$art/library_600x900.jpg" } else { $null }
         heroUrl = if ($art) { "$art/library_hero.jpg" } else { $null }
         logoUrl = if ($art) { "$art/logo.png" } else { $null }
-        favorite = $false; genre = $null; collections = @()
+        favorite = $false; hidden = $false; genres = @(); collections = @()
     })
 }
 
@@ -212,16 +212,22 @@ if (-not $NoArtwork) {
     "Artwork via Wikidata and the Steam store: $found games"
 
     # --- Genres from Steam's public store answer (same mapping as GameGenres.cs) -----------------------
-    # Steam genre id -> our genre, most specific first. Shooter, horror and puzzle are Steam tags, not genres.
+    # Steam genre id -> our genre, most specific first. Shooter, MOBA, fighting, survival, horror and puzzle are Steam tags, not genres.
     # A list of pairs, not a dictionary: PowerShell reads a number in a dictionary's [] as a position, not a key.
     $genreOf = @(@(3, 'rpg'), @(2, 'strategy'), @(9, 'racing'), @(18, 'sports'), @(28, 'simulation'), @(25, 'adventure'), @(1, 'action'), @(4, 'casual'), @(23, 'indie'))
     $withGenre = 0
     foreach ($g in $games) {
         $appId = if ($g.platform -eq 'steam') { $g.id } else { $steamIdOf[$g.id] }
         if (-not $appId) { continue }
-        try { $r = Invoke-RestMethod -UserAgent $ua -Uri "https://store.steampowered.com/api/appdetails?appids=$appId&filters=genres&l=english" } catch { continue }
+        try { $r = Invoke-RestMethod -UserAgent $ua -Uri "https://store.steampowered.com/api/appdetails?appids=$appId&filters=genres,categories&l=english" } catch { continue }
         $ids = @($r."$appId".data.genres | ForEach-Object { [int]$_.id })
-        foreach ($pair in $genreOf) { if ($ids -contains $pair[0]) { $g.genre = $pair[1]; $withGenre++; break } }
+        $cats = @($r."$appId".data.categories | ForEach-Object { [int]$_.id })
+        $found = @()
+        if ($ids -contains 3 -and ($ids -contains 29 -or $cats -contains 20)) { $found += 'mmorpg' }
+        foreach ($pair in $genreOf) { if ($ids -contains $pair[0]) { $found += $pair[1] } }
+        if (@(9, 38, 39, 48 | Where-Object { $cats -contains $_ }).Count -gt 0) { $found = @($found | Select-Object -First 2) + 'coop' + @($found | Select-Object -Skip 2) }
+        $g.genres = @($found | Select-Object -First 5)
+        if ($g.genres.Count -gt 0) { $withGenre++ }
         Start-Sleep -Milliseconds 300
     }
     "Genres via the Steam store: $withGenre games"

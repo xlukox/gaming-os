@@ -16,15 +16,16 @@ const game = (id: number, extra: Partial<GameDto> = {}): GameDto => ({
   heroUrl: null,
   logoUrl: null,
   favorite: false,
+  hidden: false,
   collections: [],
-  genre: null,
+  genres: [],
   ...extra,
 });
 
 const games = [
   game(1, { lastPlayedAt: '2026-12-04T20:00:00Z', favorite: true, collections: ['Co-op'] }),
-  game(2, { platform: 'epic', lastPlayedAt: '2026-12-05T08:00:00Z', genre: 'rpg' }),
-  game(3, { platform: 'gog', lastPlayedAt: '2026-10-01T08:00:00Z', genre: 'rpg', collections: ['Co-op', 'Arcade'] }),
+  game(2, { platform: 'epic', lastPlayedAt: '2026-12-05T08:00:00Z', genres: ['rpg'] }),
+  game(3, { platform: 'gog', lastPlayedAt: '2026-10-01T08:00:00Z', genres: ['rpg'], collections: ['Co-op', 'Arcade'] }),
   game(4, { installed: false }),
 ];
 
@@ -80,6 +81,15 @@ describe('library categories', () => {
     ]);
     expect(buildShelves(games, now)[0].label).toBe('library.shelf.ready');
     expect(buildShelves([], now)).toEqual([]);
+  });
+
+  it('files a game with several categories under each of them', () => {
+    const multi = [game(1, { genres: ['mmorpg', 'rpg', 'coop'] }), game(2, { genres: ['coop'] }), game(3)];
+    const rows = Object.fromEntries(buildShelves(multi, now).map((s) => [s.id, s.games.map((g) => g.id)]));
+    expect(rows['genre:mmorpg']).toEqual([1]);
+    expect(rows['genre:rpg']).toEqual([1]);
+    expect(rows['genre:coop']).toEqual([1, 2]);
+    expect(rows['genre:other']).toEqual([3]);
   });
 
   it('has no row for games without a genre when no game has one', () => {

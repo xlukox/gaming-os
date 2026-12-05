@@ -11,6 +11,9 @@
   --muted: #b9b0e2;
   --violet: #9b6bff;
   --blue: #4a52f5;
+  /* Theme colours of the "target lock" animation (Show more). A future theme overrides just these two. */
+  --theme-lock: #3dff8b;
+  --theme-lock-soft: #b9ffd6;
   /* Glass panels: translucent fill, thin violet edge. */
   --panel: rgb(22 18 52 / 0.72);
   --line: rgb(140 110 255 / 0.28);

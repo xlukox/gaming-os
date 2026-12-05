@@ -1,5 +1,6 @@
 import { FocusButton } from '../../shell/Focusable';
 import { updateSettings, useSettings, useT, type Settings } from '../../shell/settings';
+import { PlatformsPanel } from '../library/PlatformsPanel';
 import './settings.css';
 
 const LANGS: { value: Settings['lang']; label: string }[] = [
@@ -65,6 +66,8 @@ export function SettingsScreen() {
           ))}
         </div>
       </section>
+
+      <PlatformsPanel />
     </div>
   );
 }

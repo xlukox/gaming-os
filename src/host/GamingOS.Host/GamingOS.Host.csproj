@@ -6,6 +6,7 @@
     <UseWPF>true</UseWPF>
     <AssemblyName>GamingOS</AssemblyName>
     <StartupObject>GamingOS.Host.Program</StartupObject>
+    <ApplicationIcon>Assets\GamingOS.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

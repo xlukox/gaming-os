@@ -81,7 +81,12 @@ public partial class MainWindow : Window
 
         // Game artwork already on disk. DenyCors lets <img> and CSS show it but keeps scripts from reading the files.
         foreach (var (host, folder) in LibraryModule.ArtworkFolders())
-            web.SetVirtualHostNameToFolderMapping(host, folder, CoreWebView2HostResourceAccessKind.DenyCors);
+        {
+            // Pictures Gaming OS keeps itself are read by the host and handed over one by one: the window's folder
+            // mapping refused folders created while the app was set up (ERR_ACCESS_DENIED), so new covers never showed.
+            if (host == ArtworkHost) ServeArtwork(web, folder);
+            else web.SetVirtualHostNameToFolderMapping(host, folder, CoreWebView2HostResourceAccessKind.DenyCors);
+        }
 
         if (devUrl is not null)
         {
@@ -156,6 +161,44 @@ public partial class MainWindow : Window
         };
         return dialog.ShowDialog(this) == true ? dialog.FileName : null;
     });
+
+    private const string ArtworkHost = "art.gamingos.local";
+
+    /// <summary>
+    /// Answers the window's requests for https://art.gamingos.local/&lt;game&gt;/&lt;file&gt; from the artwork folder.
+    /// Only pictures inside that folder are given out; the answer carries no CORS header, so scripts cannot read them.
+    /// </summary>
+    private static void ServeArtwork(CoreWebView2 web, string folder)
+    {
+        var root = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder)) + Path.DirectorySeparatorChar;
+        web.AddWebResourceRequestedFilter($"https://{ArtworkHost}/*", CoreWebView2WebResourceContext.All);
+        web.WebResourceRequested += (_, e) =>
+        {
+            if (!Uri.TryCreate(e.Request.Uri, UriKind.Absolute, out var uri) || !string.Equals(uri.Host, ArtworkHost, StringComparison.OrdinalIgnoreCase)) return;
+            try
+            {
+                var path = Path.GetFullPath(Path.Combine(root, Uri.UnescapeDataString(uri.AbsolutePath).TrimStart('/').Replace('/', Path.DirectorySeparatorChar)));
+                var type = Path.GetExtension(path).ToLowerInvariant() switch
+                {
+                    ".png" => "image/png",
+                    ".jpg" or ".jpeg" => "image/jpeg",
+                    ".webp" => "image/webp",
+                    _ => null,
+                };
+                if (type is null || !path.StartsWith(root, StringComparison.OrdinalIgnoreCase) || !File.Exists(path))
+                {
+                    e.Response = web.Environment.CreateWebResourceResponse(null, 404, "Not Found", "");
+                    return;
+                }
+                // Read fully: the picture may be replaced while the window still holds the answer.
+                e.Response = web.Environment.CreateWebResourceResponse(new MemoryStream(File.ReadAllBytes(path)), 200, "OK", $"Content-Type: {type}\r\nCache-Control: no-cache");
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                e.Response = web.Environment.CreateWebResourceResponse(null, 404, "Not Found", "");
+            }
+        };
+    }
 
     private static bool IsFrom(string origin, string uri) =>
         Uri.TryCreate(uri, UriKind.Absolute, out var parsed)

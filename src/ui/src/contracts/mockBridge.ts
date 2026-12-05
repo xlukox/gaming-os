@@ -1,16 +1,16 @@
 import type { BoostStateDto, Bridge, GameDto, Genre, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto } from './api';
 
 type MockTitle = Pick<GameDto, 'id' | 'title' | 'platform' | 'installed' | 'playtimeMinutes' | 'accentColor'> &
-  Partial<Pick<GameDto, 'lastPlayedAt' | 'favorite' | 'collections' | 'genre'>>;
+  Partial<Pick<GameDto, 'lastPlayedAt' | 'favorite' | 'hidden' | 'collections' | 'genres'>>;
 
 // Fictional titles on purpose: no real game names or artwork in the repository.
 const titles: MockTitle[] = [
-  { id: 1, title: 'Neon Drift', platform: 'steam', installed: true, playtimeMinutes: 2530, accentColor: '#2fe6de', genre: 'racing', lastPlayedAt: '2026-12-04T20:15:00Z', favorite: true, collections: ['With friends'] },
-  { id: 2, title: 'Hollow Tides', platform: 'epic', installed: true, playtimeMinutes: null, accentColor: '#3d7bff', genre: 'rpg' },
-  { id: 3, title: 'Iron Orchard', platform: 'gog', installed: true, playtimeMinutes: 410, accentColor: '#9b5cff', genre: 'strategy', lastPlayedAt: '2026-11-28T18:00:00Z' },
-  { id: 4, title: 'Starfall Protocol', platform: 'steam', installed: false, playtimeMinutes: 6120, accentColor: '#ff5ca8', genre: 'shooter', collections: ['With friends'] },
-  { id: 5, title: 'Paper Kingdoms', platform: 'gog', installed: true, playtimeMinutes: 95, accentColor: '#5cc8ff', genre: 'strategy' },
-  { id: 6, title: 'Deep Signal', platform: 'steam', installed: true, playtimeMinutes: 1280, accentColor: '#7a6bff', genre: 'horror', favorite: true },
+  { id: 1, title: 'Neon Drift', platform: 'steam', installed: true, playtimeMinutes: 2530, accentColor: '#2fe6de', genres: ['racing', 'coop'], lastPlayedAt: '2026-12-04T20:15:00Z', favorite: true, collections: ['With friends'] },
+  { id: 2, title: 'Hollow Tides', platform: 'epic', installed: true, playtimeMinutes: null, accentColor: '#3d7bff', genres: ['rpg', 'adventure'] },
+  { id: 3, title: 'Iron Orchard', platform: 'gog', installed: true, playtimeMinutes: 410, accentColor: '#9b5cff', genres: ['strategy'], lastPlayedAt: '2026-11-28T18:00:00Z' },
+  { id: 4, title: 'Starfall Protocol', platform: 'steam', installed: false, playtimeMinutes: 6120, accentColor: '#ff5ca8', genres: ['shooter', 'coop'], collections: ['With friends'] },
+  { id: 5, title: 'Paper Kingdoms', platform: 'gog', installed: true, playtimeMinutes: 95, accentColor: '#5cc8ff', genres: ['strategy'] },
+  { id: 6, title: 'Deep Signal', platform: 'steam', installed: true, playtimeMinutes: 1280, accentColor: '#7a6bff', genres: ['horror', 'survival'], favorite: true },
   { id: 7, title: 'Ashen Circuit', platform: 'epic', installed: true, playtimeMinutes: null, accentColor: '#22d3a6' },
   { id: 8, title: 'Lantern Road', platform: 'manual', installed: true, playtimeMinutes: 30, accentColor: '#c05cff' },
   { id: 9, title: 'Velvet Heist', platform: 'rockstar', installed: true, playtimeMinutes: null, accentColor: '#ffb347' },
@@ -57,6 +57,15 @@ function applyBoost({ highPerformance, closeApps }: { highPerformance: boolean; 
 
 const allPlatforms: Platform[] = ['steam', 'epic', 'gog', 'ubisoft', 'ea', 'battlenet', 'rockstar', 'xbox', 'manual'];
 
+const STORAGE_KEY = 'gamingos.mock.library';
+const FIRST_ADDED_ID = 100;
+
+interface SavedChanges {
+  prefs: Record<number, Pick<GameDto, 'favorite' | 'hidden' | 'genres' | 'collections' | 'coverUrl'>>;
+  added: GameDto[];
+  removed: number[];
+}
+
 /** Your own games, written by scripts/dev-library-snapshot.ps1 for the dev preview. */
 export interface DevSnapshot {
   createdAt: string;
@@ -68,12 +77,16 @@ export interface DevSnapshot {
  * Fresh mock state; exported for tests. With a snapshot the mock shows the developer's real games
  * (read-only: launching does nothing in a browser).
  */
-export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise.resolve(null)): Bridge {
+export function createMockBridge(
+  snapshot: Promise<DevSnapshot | null> = Promise.resolve(null),
+  storage: Pick<Storage, 'getItem' | 'setItem'> | null = null,
+): Bridge {
   // No artwork in the mock: the UI falls back to the generated visuals.
   const games: GameDto[] = titles.map((game) => ({
     lastPlayedAt: null,
     favorite: false,
-    genre: null,
+    hidden: false,
+    genres: [],
     collections: [],
     ...game,
     coverUrl: null,
@@ -87,11 +100,47 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
     games.splice(0, games.length, ...real.games);
     detected = Object.fromEntries(real.platforms.map((p) => [p.platform, p.detected]));
     steamLinked = false; // the snapshot has installed games only
-  }, () => {});
+  }, () => {}).then(() => restore());
   let nextId = 100;
   let pickedExe: string | null = null;
+  let pickedCover: string | null = null;
   const listeners = new Set<(data: void) => void>();
   const changed = () => listeners.forEach((listener) => listener(undefined));
+
+  // What the user changed is kept in the browser's storage, so it is still there at the next start
+  // (the real host keeps it in its database).
+  const removed = new Set<number>();
+  const save = () => {
+    const changes: SavedChanges = {
+      prefs: Object.fromEntries(
+        games.map((g) => [g.id, { favorite: g.favorite, hidden: g.hidden, genres: g.genres, collections: g.collections, coverUrl: g.coverUrl?.startsWith('data:') ? g.coverUrl : null }]),
+      ),
+      added: games.filter((g) => g.platform === 'manual' && g.id >= FIRST_ADDED_ID),
+      removed: [...removed],
+    };
+    try {
+      storage?.setItem(STORAGE_KEY, JSON.stringify(changes));
+    } catch {
+      // storage full or blocked: the changes stay for this visit only
+    }
+  };
+  function restore() {
+    let saved: SavedChanges | null = null;
+    try {
+      saved = JSON.parse(storage?.getItem(STORAGE_KEY) ?? 'null') as SavedChanges | null;
+    } catch {
+      saved = null;
+    }
+    if (!saved) return;
+    for (const id of saved.removed ?? []) removed.add(id);
+    games.splice(0, games.length, ...games.filter((g) => !removed.has(g.id)));
+    for (const added of saved.added ?? []) if (!games.some((g) => g.id === added.id)) games.push(added);
+    for (const game of games) {
+      const p = saved.prefs?.[game.id];
+      if (p) Object.assign(game, { favorite: p.favorite, hidden: p.hidden ?? false, genres: p.genres ?? game.genres, collections: p.collections, coverUrl: p.coverUrl ?? game.coverUrl });
+    }
+    nextId = Math.max(nextId, ...games.map((g) => g.id + 1));
+  }
 
   const find = (gameId: number) => {
     const game = games.find((g) => g.id === gameId);
@@ -106,7 +155,7 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
     gameCount: games.filter((g) => g.platform === platform && (platform !== 'steam' || steamLinked || g.installed)).length,
   });
 
-  type Params = { gameId: number; title: string; genre: Genre | null; favorite: boolean; collections: string[]; apiKey: string } & Parameters<typeof applyBoost>[0];
+  type Params = { gameId: number; title: string; genres: Genre[] | null; favorite: boolean; hidden: boolean; collections: string[]; apiKey: string; withCover?: boolean } & Parameters<typeof applyBoost>[0];
   const handlers: Record<string, (params: Params) => unknown> = {
     'library.list': () => games.filter((g) => g.platform !== 'steam' || steamLinked || g.installed),
     'library.launch': () => undefined,
@@ -119,21 +168,30 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
       pickedExe = name;
       return { fileName: name, suggestedTitle: name.replace(/.exe$/i, ''), folder: '(browser preview)' };
     },
-    'library.addGame': ({ title, genre }) => {
+    'library.pickNewCover': async () => {
+      pickedCover = (await pickPicture()) ?? pickedCover;
+      return pickedCover;
+    },
+    'library.addGame': ({ title, genres, withCover }) => {
       if (!pickedExe) throw new Error('Pick a program first.');
       const picked = pickedExe;
       pickedExe = null;
+      const cover = withCover ? pickedCover : null;
+      pickedCover = null;
       const game: GameDto = {
         id: nextId++, title: title.trim() || picked.replace(/.exe$/i, ''), platform: 'manual', installed: true, playtimeMinutes: null, lastPlayedAt: null,
-        accentColor: '#e05cff', coverUrl: null, heroUrl: null, logoUrl: null, favorite: false, genre, collections: [],
+        accentColor: '#e05cff', coverUrl: cover, heroUrl: cover, logoUrl: null, favorite: false, hidden: false, genres: [...new Set(genres ?? [])].slice(0, 5), collections: [],
       };
       games.push(game);
+      save();
       changed();
       return game;
     },
     'library.removeGame': ({ gameId }) => {
       if (find(gameId).platform !== 'manual') throw new Error('Only manually added games can be removed.');
       games.splice(games.findIndex((g) => g.id === gameId), 1);
+      removed.add(gameId);
+      save();
       changed();
     },
     // The browser's own file picker stands in for the host's; the picture stays in this page only.
@@ -141,12 +199,27 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
       const picture = await pickPicture();
       if (!picture) return null;
       find(gameId).coverUrl = picture;
+      save();
       changed();
       return find(gameId);
     },
-    'library.setGenre': ({ gameId, genre }) => void (find(gameId).genre = genre),
-    'library.setFavorite': ({ gameId, favorite }) => void (find(gameId).favorite = favorite),
-    'library.setCollections': ({ gameId, collections }) => void (find(gameId).collections = [...new Set(collections)]),
+    'library.setGenres': ({ gameId, genres }) => {
+      if (genres && genres.length > 5) throw new Error('A game can have at most 5 categories.');
+      find(gameId).genres = genres ? [...new Set(genres)] : [];
+      save();
+    },
+    'library.setHidden': ({ gameId, hidden }) => {
+      find(gameId).hidden = hidden;
+      save();
+    },
+    'library.setFavorite': ({ gameId, favorite }) => {
+      find(gameId).favorite = favorite;
+      save();
+    },
+    'library.setCollections': ({ gameId, collections }) => {
+      find(gameId).collections = [...new Set(collections)];
+      save();
+    },
     'library.linkSteam': ({ apiKey }) => {
       if (!/^[0-9a-f]{32}$/i.test(apiKey.trim())) throw new Error('keyFormat');
       steamLinked = true;
@@ -173,8 +246,24 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
         ? [
             { title: 'Update 2.2: three new night tracks', url: 'https://example.com/news/1', publishedAt: '2026-11-21T10:00:00Z' },
             { title: 'Hotfix for crashes when loading the garage', url: 'https://example.com/news/2', publishedAt: '2026-11-12T16:30:00Z' },
+            { title: 'Winter event: snow on every track', url: 'https://example.com/news/3', publishedAt: '2026-11-05T12:00:00Z' },
+            { title: 'Controller remapping is here', url: 'https://example.com/news/4', publishedAt: '2026-10-28T09:15:00Z' },
+            { title: 'Dev diary #7: how the rain works', url: 'https://example.com/news/5', publishedAt: '2026-10-14T18:45:00Z' },
           ]
         : [],
+    // Only the snapshot preview of real games has no made-up text; the demo games get a sample.
+    'intel.about': ({ gameId }) =>
+      detected
+        ? { releaseYear: null, description: null, storeUrl: null, newsUrl: null }
+        : {
+            releaseYear: 2015 + (gameId % 9),
+            description:
+              'A sample description of the game, shown only in the browser preview.\nA second paragraph, so the layout of a longer text can be seen.',
+            storeUrl: 'https://store.steampowered.com/',
+            newsUrl: 'https://store.steampowered.com/',
+          },
+    // The browser preview has no browser to open; the link is only shown there.
+    'intel.openLink': () => undefined,
   };
 
   return {
@@ -231,5 +320,5 @@ function loadSnapshot(): Promise<DevSnapshot | null> {
   return load ? load() : Promise.resolve(null);
 }
 
-/** Stands in for the host so the UI runs in a plain browser (`npm run dev`). */
-export const mockBridge = createMockBridge(loadSnapshot());
+/** Stands in for the host so the UI runs in a plain browser (`npm run dev`). Favourites, added games and the like survive restarts. */
+export const mockBridge = createMockBridge(loadSnapshot(), typeof localStorage === 'undefined' ? null : localStorage);

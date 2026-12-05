@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FocusButton } from '../../shell/Focusable';
 import { useT } from '../../shell/settings';
 
@@ -9,7 +9,7 @@ export interface JumpTarget {
 }
 
 /** Drop-down under the big panel: picking a category scrolls the library to that row. */
-export function CategoryJump({ targets }: { targets: JumpTarget[] }) {
+export function CategoryJump({ targets, leading }: { targets: JumpTarget[]; leading?: ReactNode }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -35,6 +35,7 @@ export function CategoryJump({ targets }: { targets: JumpTarget[] }) {
 
   return (
     <div className="category-jump" ref={box}>
+      {leading}
       <FocusButton className="chip" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {t('library.jump')}
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
