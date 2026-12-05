@@ -66,17 +66,21 @@
   background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
 }
 
-/* Add game uses the same turquoise as the Play button hover, with a soft fade into a deeper turquoise. */
+/* Add game uses the theme's accent (--ring), fading into the theme's second gradient colour. */
 .chip.primary.add-game {
-  border-color: color-mix(in oklab, #2de2d0 70%, white);
-  background: linear-gradient(90deg, #2de2d0, #13a99c);
-  color: #06201d;
+  border-color: color-mix(in oklab, var(--ring) 70%, white);
+  background: linear-gradient(90deg, var(--ring), color-mix(in oklab, var(--ring) 60%, var(--grad-b)));
+  color: var(--ink);
   font-weight: 600;
 }
 
 .chip.primary.add-game:hover {
-  border-color: #2de2d0;
-  background: linear-gradient(90deg, #5cf0e2, #1bbfb0);
+  border-color: var(--ring);
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--ring) 80%, white),
+    color-mix(in oklab, var(--ring) 70%, var(--grad-b))
+  );
 }
 
 .chip:disabled {
@@ -770,7 +774,7 @@
 
 .dialog-cover-pick:hover,
 .dialog-cover-pick:focus-visible {
-  border-color: #3fe0d0;
+  border-color: var(--ring);
   outline: none;
 }
 
@@ -1592,8 +1596,8 @@
 
 .spotlight-actions .play:hover:not([aria-disabled='true']),
 .spotlight-actions .play:focus-visible {
-  background: #2de2d0;
-  color: #06201d;
+  background: var(--ring);
+  color: var(--ink);
 }
 
 .spotlight-actions .show-more {
@@ -1608,8 +1612,8 @@
 
 .spotlight-actions .show-more:hover:not(:disabled),
 .spotlight-actions .show-more:focus-visible {
-  border-color: #2de2d0;
-  background: color-mix(in oklab, #2de2d0 30%, transparent);
+  border-color: var(--ring);
+  background: color-mix(in oklab, var(--ring) 30%, transparent);
   color: #fff;
 }
 
@@ -1650,8 +1654,8 @@
 .detail-tag-add-button:hover,
 .detail-tag-add-button:focus-visible,
 .detail-tag-add-button[aria-expanded='true'] {
-  border-color: #2de2d0;
-  background: color-mix(in oklab, #2de2d0 30%, transparent);
+  border-color: var(--ring);
+  background: color-mix(in oklab, var(--ring) 30%, transparent);
   color: #fff;
 }
 
