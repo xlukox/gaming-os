@@ -1,4 +1,5 @@
 using GamingOS.Library;
+using GamingOS.Library.Connectors;
 using GamingOS.Library.Steam;
 
 namespace GamingOS.Library.Tests;
@@ -146,14 +147,24 @@ public class SteamLibraryTests
         }
     }
 
-    [Fact]
-    public void LaunchUri_accepts_only_installed_games_found_on_this_pc()
-    {
-        SteamGame[] known = [new(550, "Left 4 Dead 2", "x", Installed: true), new(620, "Portal 2", "y", Installed: false)];
+    private static CatalogEntry Steam(long appId, string name, bool installed = true, int? minutes = null) =>
+        new(appId, new DiscoveredGame("steam", appId.ToString(), name, installed ? "x" : null, installed, SteamConnector.Launch(appId, installed), minutes));
 
-        Assert.Equal("steam://rungameid/550", LibraryModule.LaunchUri(550, known));
-        Assert.Throws<ArgumentException>(() => LibraryModule.LaunchUri(999, known));
-        Assert.Throws<InvalidOperationException>(() => LibraryModule.LaunchUri(620, known));
+    [Fact]
+    public void LaunchSpec_accepts_only_games_found_on_this_pc_and_offers_install_for_owned_steam_games()
+    {
+        CatalogEntry[] known = [Steam(550, "Left 4 Dead 2"), Steam(620, "Portal 2", installed: false)];
+
+        Assert.Equal("steam://rungameid/550", LibraryModule.LaunchSpecFor(550, known).Target);
+        Assert.Equal("steam://install/620", LibraryModule.LaunchSpecFor(620, known).Target);
+        Assert.Throws<ArgumentException>(() => LibraryModule.LaunchSpecFor(999, known));
+    }
+
+    [Fact]
+    public void LaunchSpec_refuses_a_missing_game_of_another_platform()
+    {
+        var gone = new CatalogEntry(5, new DiscoveredGame("manual", @"C:\Gone\game.exe", "Gone", null, false, new LaunchSpec(@"C:\Gone\game.exe")));
+        Assert.Throws<InvalidOperationException>(() => LibraryModule.LaunchSpecFor(5, [gone]));
     }
 
     [Fact]
@@ -168,9 +179,9 @@ public class SteamLibraryTests
             File.WriteAllText(Path.Combine(cache, "730", "abc123", "library_capsule.jpg"), "");
             File.WriteAllText(Path.Combine(cache, "730", "abc123", "library_hero.jpg"), "");
 
-            var direct = LibraryModule.ToDto(new SteamGame(550, "A", "x", true), cache);
-            var hashed = LibraryModule.ToDto(new SteamGame(730, "B", "x", true), cache);
-            var none = LibraryModule.ToDto(new SteamGame(999, "C", "x", true), cache);
+            var direct = LibraryModule.ToDto(Steam(550, "A"), steamArtworkFolder: cache);
+            var hashed = LibraryModule.ToDto(Steam(730, "B"), steamArtworkFolder: cache);
+            var none = LibraryModule.ToDto(Steam(999, "C"), steamArtworkFolder: cache);
 
             Assert.Equal("https://steam-art.gamingos.local/550/library_600x900.jpg", direct.CoverUrl);
             Assert.Null(direct.HeroUrl);
@@ -221,12 +232,33 @@ public class SteamLibraryTests
     public void Playtime_is_empty_when_the_file_has_no_usable_data(string text) => Assert.Empty(SteamPlaytime.Parse(text));
 
     [Fact]
-    public void ToDto_gives_the_ui_a_steam_game_with_a_stable_colour()
+    public void ToDto_gives_the_ui_a_steam_game_with_a_stable_colour_and_the_users_choices()
     {
-        var dto = LibraryModule.ToDto(new SteamGame(550, "Left 4 Dead 2", "x", Installed: true));
+        var dto = LibraryModule.ToDto(Steam(550, "Left 4 Dead 2"));
 
         Assert.Equal((550, "Left 4 Dead 2", "steam", true, null), (dto.Id, dto.Title, dto.Platform, dto.Installed, dto.PlaytimeMinutes));
         Assert.Equal("hsl(110 85% 62%)", dto.AccentColor);
-        Assert.Equal(90, LibraryModule.ToDto(new SteamGame(550, "Left 4 Dead 2", "x", Installed: true), playtimeMinutes: 90).PlaytimeMinutes);
+        Assert.False(dto.Favorite);
+        Assert.Empty(dto.Collections);
+
+        var chosen = LibraryModule.ToDto(Steam(550, "Left 4 Dead 2", minutes: 90), new GamePrefs(true, ["Co-op"]));
+        Assert.Equal(90, chosen.PlaytimeMinutes);
+        Assert.True(chosen.Favorite);
+        Assert.Equal(["Co-op"], chosen.Collections);
+    }
+
+    [Fact]
+    public void ToDto_uses_tracked_playtime_when_the_platform_has_none_and_never_adds_both()
+    {
+        var at = new DateTimeOffset(2026, 12, 1, 20, 0, 0, TimeSpan.Zero);
+        var epic = new CatalogEntry(GamingOS.Core.GameIds.For("epic", "Fortnite"),
+            new DiscoveredGame("epic", "Fortnite", "F", @"C:\F", true, new LaunchSpec("com.epicgames.launcher://apps/Fortnite")));
+
+        var tracked = LibraryModule.ToDto(epic, tracked: (42, at));
+        Assert.Equal(42, tracked.PlaytimeMinutes);
+        Assert.Equal(at, tracked.LastPlayedAt);
+        Assert.Null(tracked.CoverUrl);
+
+        Assert.Equal(90, LibraryModule.ToDto(Steam(550, "L", minutes: 90), tracked: (30, at)).PlaytimeMinutes);
     }
 }

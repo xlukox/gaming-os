@@ -13,9 +13,10 @@ public static class IntelModule
     public static void Register(IpcRouter router) =>
         router.Register("intel.news", async parameters =>
         {
-            // shortcut: the game id is the Steam app id, look the platform up once games have database ids.
             var gameId = parameters?.GetProperty("gameId").GetInt64() ?? throw new ArgumentException("gameId is required.");
-            return await NewsAsync(gameId, async uri => await Http.GetStringAsync(uri), DateTimeOffset.UtcNow);
+            // Only Steam publishes news through an official interface; other platforms' games have none.
+            if (GameIds.SteamAppId(gameId) is not { } appId) return Array.Empty<NewsItemDto>();
+            return await NewsAsync(appId, async uri => await Http.GetStringAsync(uri), DateTimeOffset.UtcNow);
         });
 
     /// <summary>News for a game, remembered for half an hour so browsing the library does not hit the network each time.</summary>

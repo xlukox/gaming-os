@@ -1,31 +1,162 @@
-import type { Bridge, GameDto } from './api';
+import type { Bridge, GameDto, Platform, PlatformStatusDto } from './api';
+
+type MockTitle = Pick<GameDto, 'id' | 'title' | 'platform' | 'installed' | 'playtimeMinutes' | 'accentColor'> &
+  Partial<Pick<GameDto, 'lastPlayedAt' | 'favorite' | 'collections'>>;
 
 // Fictional titles on purpose: no real game names or artwork in the repository.
-const titles: Omit<GameDto, 'coverUrl' | 'heroUrl' | 'logoUrl'>[] = [
-  { id: 1, title: 'Neon Drift', platform: 'steam', installed: true, playtimeMinutes: 2530, accentColor: '#2fe6de' },
+const titles: MockTitle[] = [
+  { id: 1, title: 'Neon Drift', platform: 'steam', installed: true, playtimeMinutes: 2530, accentColor: '#2fe6de', lastPlayedAt: '2026-12-04T20:15:00Z', favorite: true, collections: ['With friends'] },
   { id: 2, title: 'Hollow Tides', platform: 'epic', installed: true, playtimeMinutes: null, accentColor: '#3d7bff' },
-  { id: 3, title: 'Iron Orchard', platform: 'gog', installed: true, playtimeMinutes: 410, accentColor: '#9b5cff' },
-  { id: 4, title: 'Starfall Protocol', platform: 'steam', installed: false, playtimeMinutes: 6120, accentColor: '#ff5ca8' },
+  { id: 3, title: 'Iron Orchard', platform: 'gog', installed: true, playtimeMinutes: 410, accentColor: '#9b5cff', lastPlayedAt: '2026-11-28T18:00:00Z' },
+  { id: 4, title: 'Starfall Protocol', platform: 'steam', installed: false, playtimeMinutes: 6120, accentColor: '#ff5ca8', collections: ['With friends'] },
   { id: 5, title: 'Paper Kingdoms', platform: 'gog', installed: true, playtimeMinutes: 95, accentColor: '#5cc8ff' },
-  { id: 6, title: 'Deep Signal', platform: 'steam', installed: true, playtimeMinutes: 1280, accentColor: '#7a6bff' },
-  { id: 7, title: 'Ashen Circuit', platform: 'epic', installed: false, playtimeMinutes: null, accentColor: '#22d3a6' },
+  { id: 6, title: 'Deep Signal', platform: 'steam', installed: true, playtimeMinutes: 1280, accentColor: '#7a6bff', favorite: true },
+  { id: 7, title: 'Ashen Circuit', platform: 'epic', installed: true, playtimeMinutes: null, accentColor: '#22d3a6' },
   { id: 8, title: 'Lantern Road', platform: 'manual', installed: true, playtimeMinutes: 30, accentColor: '#c05cff' },
+  { id: 9, title: 'Velvet Heist', platform: 'rockstar', installed: true, playtimeMinutes: null, accentColor: '#ffb347' },
+  { id: 10, title: 'Glass Frontier', platform: 'ubisoft', installed: true, playtimeMinutes: null, accentColor: '#47c1ff' },
 ];
-// No artwork in the mock: the UI falls back to the generated visuals.
-const games: GameDto[] = titles.map((game) => ({ ...game, coverUrl: null, heroUrl: null, logoUrl: null }));
+
+const allPlatforms: Platform[] = ['steam', 'epic', 'gog', 'ubisoft', 'ea', 'battlenet', 'rockstar', 'xbox', 'manual'];
+
+/** Your own games, written by scripts/dev-library-snapshot.ps1 for the dev preview. */
+export interface DevSnapshot {
+  createdAt: string;
+  games: GameDto[];
+  platforms: PlatformStatusDto[];
+}
+
+/**
+ * Fresh mock state; exported for tests. With a snapshot the mock shows the developer's real games
+ * (read-only: launching does nothing in a browser).
+ */
+export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise.resolve(null)): Bridge {
+  // No artwork in the mock: the UI falls back to the generated visuals.
+  const games: GameDto[] = titles.map((game) => ({
+    lastPlayedAt: null,
+    favorite: false,
+    collections: [],
+    ...game,
+    coverUrl: null,
+    heroUrl: null,
+    logoUrl: null,
+  }));
+  let steamLinked = true;
+  let detected: Partial<Record<Platform, boolean>> | null = null;
+  const ready = snapshot.then((real) => {
+    if (!real) return;
+    games.splice(0, games.length, ...real.games);
+    detected = Object.fromEntries(real.platforms.map((p) => [p.platform, p.detected]));
+    steamLinked = false; // the snapshot has installed games only
+  }, () => {});
+  let nextId = 100;
+  const listeners = new Set<(data: void) => void>();
+  const changed = () => listeners.forEach((listener) => listener(undefined));
+
+  const find = (gameId: number) => {
+    const game = games.find((g) => g.id === gameId);
+    if (!game) throw new Error(`Unknown game ${gameId}.`);
+    return game;
+  };
+  const status = (platform: Platform): PlatformStatusDto => ({
+    platform,
+    detected: platform === 'manual' || (detected ? !!detected[platform] : games.some((g) => g.platform === platform)),
+    canListOwned: platform === 'steam',
+    linked: platform === 'steam' && steamLinked,
+    gameCount: games.filter((g) => g.platform === platform && (platform !== 'steam' || steamLinked || g.installed)).length,
+  });
+
+  type Params = { gameId: number; favorite: boolean; collections: string[]; apiKey: string };
+  const handlers: Record<string, (params: Params) => unknown> = {
+    'library.list': () => games.filter((g) => g.platform !== 'steam' || steamLinked || g.installed),
+    'library.launch': () => undefined,
+    'library.platforms': () => allPlatforms.map(status),
+    'library.addGame': () => {
+      const game: GameDto = {
+        id: nextId++, title: 'Picked Game', platform: 'manual', installed: true, playtimeMinutes: null, lastPlayedAt: null,
+        accentColor: '#e05cff', coverUrl: null, heroUrl: null, logoUrl: null, favorite: false, collections: [],
+      };
+      games.push(game);
+      changed();
+      return game;
+    },
+    'library.removeGame': ({ gameId }) => {
+      if (find(gameId).platform !== 'manual') throw new Error('Only manually added games can be removed.');
+      games.splice(games.findIndex((g) => g.id === gameId), 1);
+      changed();
+    },
+    // The browser's own file picker stands in for the host's; the picture stays in this page only.
+    'library.pickCover': async ({ gameId }) => {
+      const picture = await pickPicture();
+      if (!picture) return null;
+      find(gameId).coverUrl = picture;
+      changed();
+      return find(gameId);
+    },
+    'library.setFavorite': ({ gameId, favorite }) => void (find(gameId).favorite = favorite),
+    'library.setCollections': ({ gameId, collections }) => void (find(gameId).collections = [...new Set(collections)]),
+    'library.linkSteam': ({ apiKey }) => {
+      if (!/^[0-9a-f]{32}$/i.test(apiKey.trim())) throw new Error('keyFormat');
+      steamLinked = true;
+      changed();
+      return status('steam');
+    },
+    'library.unlinkSteam': () => {
+      steamLinked = false;
+      changed();
+      return status('steam');
+    },
+    // Every second game has news, so both states of the UI can be seen.
+    // Made-up news would look real next to real games, so the snapshot preview shows none.
+    'intel.news': ({ gameId }) =>
+      !detected && gameId % 2 === 1
+        ? [
+            { title: 'Update 2.2: three new night tracks', url: 'https://example.com/news/1', publishedAt: '2026-11-21T10:00:00Z' },
+            { title: 'Hotfix for crashes when loading the garage', url: 'https://example.com/news/2', publishedAt: '2026-11-12T16:30:00Z' },
+          ]
+        : [],
+  };
+
+  return {
+    call: async (method: string, params?: Params) => {
+      await ready;
+      return handlers[method]?.(params as Params);
+    },
+    on: (event: string, handler: (data: void) => void) => {
+      if (event !== 'library.changed') return () => {};
+      listeners.add(handler);
+      return () => listeners.delete(handler);
+    },
+  } as Bridge;
+}
+
+/** A picture chosen in the browser, as a data address; null when cancelled or outside a browser (tests). */
+function pickPicture(): Promise<string | null> {
+  if (typeof document === 'undefined') return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/png,image/jpeg,image/webp';
+    input.addEventListener('cancel', () => resolve(null));
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (!file) return resolve(null);
+      const reader = new FileReader();
+      reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+      reader.onerror = () => resolve(null);
+      reader.readAsDataURL(file);
+    });
+    input.click();
+  });
+}
+
+/** The snapshot file, when the developer created one. Only looked for in the dev server, never in a build. */
+function loadSnapshot(): Promise<DevSnapshot | null> {
+  if (!import.meta.env.DEV) return Promise.resolve(null);
+  const files = import.meta.glob<DevSnapshot>('../../dev-data/library.json', { import: 'default' });
+  const load = Object.values(files)[0];
+  return load ? load() : Promise.resolve(null);
+}
 
 /** Stands in for the host so the UI runs in a plain browser (`npm run dev`). */
-export const mockBridge = {
-  call: async (method: string, params?: { gameId: number }) => {
-    if (method === 'library.list') return games;
-    // Every second game has news, so both states of the UI can be seen.
-    if (method === 'intel.news' && params && params.gameId % 2 === 1) {
-      return [
-        { title: 'Update 2.2: three new night tracks', url: 'https://example.com/news/1', publishedAt: '2026-11-21T10:00:00Z' },
-        { title: 'Hotfix for crashes when loading the garage', url: 'https://example.com/news/2', publishedAt: '2026-11-12T16:30:00Z' },
-      ];
-    }
-    return method === 'intel.news' ? [] : undefined;
-  },
-  on: () => () => {},
-} as Bridge;
+export const mockBridge = createMockBridge(loadSnapshot());

@@ -95,4 +95,22 @@ public sealed class SessionTrackerTests : IDisposable
         Assert.Contains(RunningPrograms.Paths(), path => string.Equals(path, Environment.ProcessPath, StringComparison.OrdinalIgnoreCase));
         Assert.Null(RunningPrograms.PathOf(0)); // the system idle process cannot be opened
     }
+
+    [Fact]
+    public void Totals_add_up_every_session_of_a_game_and_keep_the_latest_end()
+    {
+        var tracker = new SessionTracker(_db);
+        string[] portal = [@"C:\Games\Portal\hl2.exe"];
+        tracker.Tick(Games, portal, Start);
+        tracker.Tick(Games, portal, Start.AddMinutes(30));
+        tracker.Tick(Games, [], Start.AddMinutes(31));
+        tracker.Tick(Games, portal, Start.AddHours(2));
+        tracker.Tick(Games, portal, Start.AddHours(2).AddMinutes(15));
+
+        var totals = SessionTracker.Totals(_db);
+
+        Assert.Equal(45, totals[400].Minutes);
+        Assert.Equal(Start.AddHours(2).AddMinutes(15), totals[400].LastPlayedAt);
+        Assert.False(totals.ContainsKey(620));
+    }
 }
