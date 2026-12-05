@@ -52,6 +52,7 @@ export function App() {
                 <path d={feature.icon} />
               </svg>
               {t(feature.titleKey)}
+              {feature.badge !== undefined && <span className="rail-badge">{feature.badge}</span>}
             </FocusButton>
           ))}
         </FocusGroup>

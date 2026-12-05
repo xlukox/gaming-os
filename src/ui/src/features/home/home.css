@@ -1,11 +1,10 @@
-/* Home dashboard (UI draft). Layout: top bar, game column, centre, feature column, strip below. */
+/* Home dashboard (UI draft). Layout: top bar, game column, centre. */
 .home {
   display: grid;
   grid-template:
-    'top top features' auto
-    'games center features' minmax(0, 1fr)
-    'more more more' auto
-    / 9.5rem minmax(0, 1fr) 21rem;
+    'top top' auto
+    'games center' minmax(0, 1fr)
+    / 9.5rem minmax(0, 1fr);
   gap: 1rem;
   height: 100%;
   min-height: 0;
@@ -372,9 +371,7 @@
 }
 
 .home .ghost:hover,
-.home .outline:hover,
-.home .feature-card:hover,
-.home .more-item:hover {
+.home .outline:hover {
   border-color: rgb(190 160 255 / 0.65);
 }
 
@@ -621,139 +618,9 @@
   height: 1rem;
 }
 
-/* ---------- Feature column ---------- */
-.home .home-features {
-  grid-area: features;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  min-height: 0;
-}
-
-.home .feature-card {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  padding: 0.8rem 1rem;
-  border: 1px solid rgb(140 120 255 / 0.45);
-  border-radius: 0.9rem;
-  background: linear-gradient(135deg, rgb(40 30 100 / 0.75), rgb(18 14 50 / 0.75));
-  box-shadow: inset 0 0 1.2rem rgb(120 90 255 / 0.15);
-  text-align: left;
-}
-
-.home .feature-card span {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.home .feature-card strong {
-  font-size: 1.15rem;
-}
-
-.home .feature-card small {
-  color: var(--muted);
-  font-size: 0.82rem;
-  line-height: 1.3;
-}
-
-.home .feature-icon {
-  width: 2.6rem;
-  height: 2.6rem;
-  color: #a98bff;
-  stroke-width: 1.5;
-  filter: drop-shadow(0 0 0.35rem rgb(150 110 255 / 0.7));
-}
-
-/* ---------- Bottom strip ---------- */
-.home .home-more {
-  grid-area: more;
-  display: flex;
-  align-items: stretch;
-  padding: 0.6rem;
-  border: 1px solid var(--line);
-  border-radius: 1rem;
-  background: var(--panel);
-}
-
-.home .home-more h2 {
-  display: flex;
-  align-items: center;
-  max-width: 10rem;
-  margin-right: 0.5rem;
-  padding: 0.5rem 1.1rem;
-  border: 1px solid rgb(140 120 255 / 0.45);
-  border-radius: 0.8rem;
-  background: linear-gradient(135deg, rgb(60 40 140 / 0.6), rgb(20 16 60 / 0.6));
-  font-size: 1.1rem;
-  font-weight: 700;
-  line-height: 1.2;
-}
-
-.home .more-item {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  padding: 0.4rem 0.5rem;
-  border: 1px solid transparent;
-  border-left-color: var(--line);
-  border-radius: 0;
-  background: transparent;
-  line-height: 1.2;
-}
-
-.home .more-item:first-of-type {
-  border-left-color: transparent;
-}
-
-.home .more-item .icon {
-  width: 1.7rem;
-  height: 1.7rem;
-  stroke-width: 1.6;
-}
-
-.home .more-item strong {
-  font-size: 0.92rem;
-}
-
-.home .more-item small {
-  color: var(--muted);
-  font-size: 0.75rem;
-}
-
 @keyframes home-fade {
   from {
     opacity: 0.4;
-  }
-}
-
-/* Narrow or tall windows: the feature column moves under the centre and the screen scrolls. */
-@media (max-aspect-ratio: 3/2) {
-  .home {
-    grid-template:
-      'top top' auto
-      'games center' auto
-      'features features' auto
-      'more more' auto
-      / 9.5rem minmax(0, 1fr);
-  }
-
-  .home .home-features {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-  }
-
-  .home .home-more {
-    flex-wrap: wrap;
-  }
-
-  .home .more-item {
-    flex-basis: 8rem;
   }
 }
 

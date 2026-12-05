@@ -8,6 +8,8 @@ export interface Feature {
   titleKey: string;
   /** SVG path data for the navigation icon, drawn as a stroke on a 24x24 grid. */
   icon: string;
+  /** Optional count shown next to the navigation label, e.g. number of games. */
+  badge?: number;
   Screen: ComponentType;
 }
 

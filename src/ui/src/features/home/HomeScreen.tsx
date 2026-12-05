@@ -20,19 +20,6 @@ const icons = {
   tools: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5zM4 4l5 5M15 15l5 5',
   gauge: 'M4 17a8 8 0 1 1 16 0M12 17l4-5M7 17h.01M17 17h.01',
   book: 'M2 5c3-1 7-1 10 1 3-2 7-2 10-1v14c-3-1-7-1-10 1-3-2-7-2-10-1zM12 6v14',
-  brain:
-    'M9 4a3 3 0 0 0-3 3 3 3 0 0 0-2 5 3 3 0 0 0 2 5 3 3 0 0 0 3 3 3 3 0 0 0 3-3V7a3 3 0 0 0-3-3zM15 4a3 3 0 0 1 3 3 3 3 0 0 1 2 5 3 3 0 0 1-2 5 3 3 0 0 1-3 3 3 3 0 0 1-3-3M8 10h1M15 10h1M8 14h1M15 14h1',
-  rocket: 'M5 15c-1 2-1 4-1 5 1 0 3 0 5-1M9 15l-3-3c2-5 6-9 13-9 0 7-4 11-9 13zM15 8h.01',
-  bars: 'M5 20v-6M10 20V10M15 20V6M20 20V3',
-  sliders: 'M4 6h16M4 12h16M4 18h16M9 4v4M15 10v4M7 16v4',
-  layers: 'M12 3l9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5',
-  radar: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z',
-  replay: 'M3 4h18v12H3zM8 20h8M6 12l3-3 3 2 4-4',
-  users: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 20a6 6 0 0 1 12 0M16 11a3 3 0 1 0 0-6M17 14a5 5 0 0 1 4 6',
-  brush: 'M14 4l6 6-8 8-6-6zM6 12l-3 7 7-3',
-  mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3',
-  store: 'M4 9l2-5h12l2 5M4 9v11h16V9M4 9h16M9 14h6',
-  wrapped: 'M4 20h16M6 16v-3M10 16v-6M14 16V8M18 16V5M19 2l.5 1 1 .5-1 .5-.5 1-.5-1-1-.5 1-.5z',
   check: 'M5 12l5 5 9-10',
   arrow: 'M5 12h14M13 6l6 6-6 6',
   disc: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
@@ -87,26 +74,6 @@ function Skyline({ palette, seed }: { palette: HomeGame['palette']; seed: number
     </svg>
   );
 }
-
-const featureCards = [
-  { id: 'doctor', icon: 'brain' },
-  { id: 'intel', icon: 'rocket' },
-  { id: 'life', icon: 'bars' },
-  { id: 'coach', icon: 'sliders' },
-  { id: 'backlog', icon: 'layers' },
-  { id: 'memory', icon: 'book' },
-] as const;
-
-const moreFeatures = [
-  { id: 'hunter', icon: 'trophy' },
-  { id: 'replay', icon: 'replay' },
-  { id: 'radar', icon: 'radar' },
-  { id: 'social', icon: 'users' },
-  { id: 'living', icon: 'brush' },
-  { id: 'voice', icon: 'mic' },
-  { id: 'market', icon: 'store' },
-  { id: 'wrapped', icon: 'wrapped' },
-] as const;
 
 export function HomeScreen() {
   const t = useT();
@@ -312,29 +279,6 @@ export function HomeScreen() {
           </section>
         </div>
       </div>
-
-      <aside className="home-features" aria-label={t('home.features')}>
-        {featureCards.map((card) => (
-          <FocusButton key={card.id} className="feature-card">
-            <Icon name={card.icon} className="feature-icon" />
-            <span>
-              <strong>{t(`home.card.${card.id}.title`)}</strong>
-              <small>{t(`home.card.${card.id}.text`)}</small>
-            </span>
-          </FocusButton>
-        ))}
-      </aside>
-
-      <section className="home-more" aria-labelledby="home-more-title">
-        <h2 id="home-more-title">{t('home.more')}</h2>
-        {moreFeatures.map((item) => (
-          <FocusButton key={item.id} className="more-item">
-            <Icon name={item.icon} />
-            <strong>{t(`home.more.${item.id}`)}</strong>
-            {t(`home.more.${item.id}.hint`) && <small>{t(`home.more.${item.id}.hint`)}</small>}
-          </FocusButton>
-        ))}
-      </section>
     </div>
   );
 }

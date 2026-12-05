@@ -1,4 +1,5 @@
 {
   "app.name": "Gaming OS",
-  "shell.system": "System"
+  "shell.system": "System",
+  "shell.comingSoon": "Coming soon. This screen arrives in a later task."
 }
