@@ -2,7 +2,7 @@ import { useEffect, useState, type CSSProperties } from 'react';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
 import './home.css';
-import { homeGames, homeProfile, homeSystem, type HomeGame } from './homeMock';
+import { homeGames, homeProfile, type HomeGame } from './homeMock';
 
 // UI draft of the Home dashboard. Buttons only look right for now: no action is wired up yet.
 
@@ -127,7 +127,6 @@ export function HomeScreen() {
 
   const art = (g: HomeGame) =>
     ({ '--sky': g.palette[0], '--glow': g.palette[1], '--hi': g.palette[2] }) as CSSProperties;
-  const sparkline = homeSystem.history.map((v, i) => `${i * 10},${30 - v * 26}`).join(' ');
 
   return (
     <div className="home">
@@ -176,20 +175,6 @@ export function HomeScreen() {
             <span>{g.title}</span>
           </FocusButton>
         ))}
-        <section className="home-system" aria-labelledby="home-system-title">
-          <h2 id="home-system-title">{t('home.system')}</h2>
-          <div className="home-gauges">
-            {homeSystem.gauges.map((gauge) => (
-              <figure key={gauge.id}>
-                <Ring value={gauge.value} label={gauge.label} />
-                <figcaption>{gauge.value}%</figcaption>
-              </figure>
-            ))}
-          </div>
-          <svg className="sparkline" viewBox="0 0 140 32" preserveAspectRatio="none" aria-hidden="true">
-            <polyline points={sparkline} />
-          </svg>
-        </section>
       </aside>
 
       <div className="home-center">
@@ -250,25 +235,22 @@ export function HomeScreen() {
 
         <div className="home-row">
           <section className="panel home-news" aria-labelledby="home-news-title">
-            <h2 id="home-news-title">{t('home.whatsNew')}</h2>
+            <header className="home-news-head">
+              <h2 id="home-news-title">{t('home.whatsNew')}</h2>
+              <FocusButton className="link">
+                {t('home.patchNotes')}
+                <Icon name="arrow" />
+              </FocusButton>
+            </header>
             <p className="home-news-meta">
               <span className="badge">{t('home.update', { version: game.update.version })}</span>
               <span>{game.update.ago[lang]}</span>
             </p>
-            <div className="home-news-body">
-              <ul>
-                {game.update.notes.map((note) => (
-                  <li key={note.en}>{note[lang]}</li>
-                ))}
-              </ul>
-              <div className="home-news-thumb" style={art(game)} aria-hidden="true">
-                <Skyline palette={game.palette} seed={3} />
-              </div>
-            </div>
-            <FocusButton className="link">
-              {t('home.patchNotes')}
-              <Icon name="arrow" />
-            </FocusButton>
+            <ul>
+              {game.update.notes.map((note) => (
+                <li key={note.en}>{note[lang]}</li>
+              ))}
+            </ul>
           </section>
 
           <section className="panel home-progress" aria-labelledby="home-progress-title">

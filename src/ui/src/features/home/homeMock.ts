@@ -124,12 +124,3 @@ export const homeGames: HomeGame[] = [
 
 export const homeProfile = { name: 'PlayerOne', level: 42, unread: 1 };
 
-export const homeSystem = {
-  gauges: [
-    { id: 'cpu', label: 'CPU', value: 34 },
-    { id: 'gpu', label: 'GPU', value: 57 },
-    { id: 'ram', label: 'RAM', value: 62 },
-  ],
-  /** Recent load, 0–1, drawn as the sparkline. */
-  history: [0.55, 0.5, 0.62, 0.45, 0.4, 0.48, 0.35, 0.42, 0.3, 0.38, 0.52, 0.6, 0.48, 0.66, 0.58],
-};

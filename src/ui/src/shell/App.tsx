@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { features } from './features';
 import { FocusButton, FocusGroup } from './Focusable';
 import { startGamepad } from './input';
+import { SystemStatus } from './SystemStatus';
 import { useT } from './settings';
 
 // DOM focus follows spatial focus, so :focus-visible, Enter and screen readers work as usual.
@@ -54,6 +55,7 @@ export function App() {
             </FocusButton>
           ))}
         </FocusGroup>
+        <SystemStatus />
       </nav>
       <main className="stage">
         {active && (

@@ -167,8 +167,7 @@
 }
 
 .home .home-cover,
-.home .home-hero,
-.home .home-news-thumb {
+.home .home-hero {
   position: relative;
   overflow: hidden;
   background:
@@ -219,29 +218,6 @@
   box-shadow: 0 0 1.2rem color-mix(in oklab, var(--glow) 60%, transparent);
 }
 
-.home .home-system {
-  margin-top: auto;
-  padding: 0.75rem 0.25rem 0;
-}
-
-.home .home-system h2 {
-  font-size: 1rem;
-  font-weight: 600;
-  margin-bottom: 0.6rem;
-}
-
-.home .home-gauges {
-  display: flex;
-  justify-content: space-between;
-}
-
-.home .home-gauges figcaption {
-  margin-top: 0.2rem;
-  text-align: center;
-  color: var(--muted);
-  font-size: 0.7rem;
-}
-
 .home .ring {
   position: relative;
   display: grid;
@@ -267,37 +243,6 @@
   stroke: #49c6ff;
   stroke-linecap: round;
   filter: drop-shadow(0 0 2px #49c6ff);
-}
-
-.home .home-gauges figure:nth-child(2) .ring-value {
-  stroke: #36e3a6;
-  filter: drop-shadow(0 0 2px #36e3a6);
-}
-
-.home .home-gauges figure:nth-child(3) .ring-value {
-  stroke: #9be15d;
-  filter: drop-shadow(0 0 2px #9be15d);
-}
-
-.home .ring-small {
-  width: 2.6rem;
-  height: 2.6rem;
-  font-size: 0.6rem;
-  font-weight: 700;
-}
-
-.home .sparkline {
-  width: 100%;
-  height: 2.5rem;
-  margin-top: 0.5rem;
-}
-
-.home .sparkline polyline {
-  fill: none;
-  stroke: #49c6ff;
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 3px #49c6ff);
 }
 
 /* ---------- Centre ---------- */
@@ -505,13 +450,18 @@
   letter-spacing: 0.03em;
 }
 
-.home .home-news-body {
+.home .home-news-head {
   display: flex;
+  align-items: baseline;
+  justify-content: space-between;
   gap: 1rem;
 }
 
 .home .home-news ul {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
@@ -536,18 +486,11 @@
   box-shadow: 0 0 0.4rem #8be04e;
 }
 
-.home .home-news-thumb {
-  flex: none;
-  width: 9rem;
-  height: 5.5rem;
-  border-radius: 0.6rem;
-}
-
 .home .link {
   display: inline-flex;
   align-items: center;
-  align-self: flex-end;
   gap: 0.35rem;
+  white-space: nowrap;
   padding: 0;
   border: 0;
   background: none;
