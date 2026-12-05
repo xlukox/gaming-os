@@ -10,6 +10,8 @@ Konfliktom sa nevyhýbame disciplínou, ale tým, že každý robí na inej úlo
 
 ## Prvé nastavenie (raz)
 
+Najjednoduchšie: pošli svojmu asistentovi súbor [docs/NOVY-CLEN.md](docs/NOVY-CLEN.md), prevedie ťa krokmi nižšie a zhrnie stav projektu. Ručne to vyzerá takto:
+
 1. Nainštaluj nástroje:
 
    ```powershell
