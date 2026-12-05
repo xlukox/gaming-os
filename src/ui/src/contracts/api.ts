@@ -182,6 +182,10 @@ export interface Api {
   'intel.openLink': { params: { url: string }; result: void };
   /** false = borderless window over the desktop work area (taskbar visible), true = whole monitor. */
   'window.setFullscreen': { params: { fullscreen: boolean }; result: void };
+  /** Minimizes the window to the taskbar; Gaming OS keeps running. */
+  'window.minimize': { params: void; result: void };
+  /** Quits Gaming OS. The UI asks the user to confirm first. */
+  'window.close': { params: void; result: void };
   'hardware.load': { params: void; result: LoadDto };
   'hardware.info': { params: void; result: HardwareInfoDto };
   /** Opens the GPU maker's official driver page in the default browser. */
