@@ -20,6 +20,8 @@
     <ProjectReference Include="..\..\modules\GamingOS.Library\GamingOS.Library.csproj" />
     <ProjectReference Include="..\..\modules\GamingOS.Intel\GamingOS.Intel.csproj" />
     <ProjectReference Include="..\..\modules\GamingOS.Activity\GamingOS.Activity.csproj" />
+    <ProjectReference Include="..\..\modules\GamingOS.Hardware\GamingOS.Hardware.csproj" />
+    <ProjectReference Include="..\..\modules\GamingOS.Boost\GamingOS.Boost.csproj" />
   </ItemGroup>
 
 </Project>
