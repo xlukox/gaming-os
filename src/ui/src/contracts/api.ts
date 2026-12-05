@@ -90,6 +90,29 @@ export interface BoostStateDto {
   apps: BackgroundAppDto[]; // programs that could be closed now, most memory first
 }
 
+/** Minutes played in one period. date = the local day (YYYY-MM-DD), or for a week its Monday. */
+export interface PlayTimeDto {
+  date: string;
+  minutes: number;
+}
+
+export interface GamePlayDto {
+  gameId: number;
+  minutes: number;
+}
+
+/** Play statistics from Gaming OS's own sessions only (not the platforms' lifetime playtime), in local time. */
+export interface ActivityStatsDto {
+  hasSessions: boolean; // at least one session was ever recorded
+  weekMinutes: number; // since Monday 00:00
+  monthMinutes: number; // since the 1st of this month
+  days: PlayTimeDto[]; // the last 30 days including today, oldest first
+  weeks: PlayTimeDto[]; // the last 12 weeks including this one, oldest first
+  topGames: GamePlayDto[]; // most played in the last 30 days, at most 5, most first
+  currentStreak: number; // days in a row with play, up to today (or yesterday while today has none yet)
+  longestStreak: number; // longest run of days in a row with play, ever
+}
+
 export interface Api {
   'library.list': { params: void; result: GameDto[] };
   /** Starts the game. A game that is not installed opens the platform's own install page instead. */
@@ -139,6 +162,7 @@ export interface Api {
   'boost.apply': { params: { highPerformance: boolean; closeApps: string[] }; result: BoostStateDto };
   /** Undoes the active boost: restores the power plan and starts the closed programs again. */
   'boost.revert': { params: void; result: BoostStateDto };
+  'activity.stats': { params: void; result: ActivityStatsDto };
 }
 
 export interface Events {
