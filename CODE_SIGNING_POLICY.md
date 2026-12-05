@@ -14,7 +14,7 @@ Once approved: Free code signing provided by [SignPath.io](https://signpath.io),
 
 | Role | Members | Responsibility |
 |---|---|---|
-| Committers and reviewers | [xlukox](https://github.com/xlukox), [thallanx](https://github.com/thallanx) | Write changes. Every change reaches `main` only through a pull request approved by another team member, with all tests passing. |
+| Committers and reviewers | [xlukox](https://github.com/xlukox), [thallanx](https://github.com/thallanx) | Write changes. Every change reaches `main` only through a pull request, after all automated tests pass. Committers review each other's work when a change is large or touches shared files. |
 | Approvers | [xlukox](https://github.com/xlukox) | Approve each signing request. |
 
 All team members use multi-factor authentication on GitHub and SignPath. Changes proposed by people outside the team are reviewed by a team member before they are merged.
