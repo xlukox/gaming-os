@@ -440,10 +440,10 @@ Konflikty sa neriešia disciplínou, ale štruktúrou: **každý človek (a jeho
 ### 6.3 Git pravidlá
 
 - **Trunk-based.** `main` je vždy spustiteľný. Vetvy žijú hodiny až dni: `feat/<modul>-<popis>`, `fix/<modul>-<popis>`, `contract/<modul>-<popis>`.
-- **PR:** jeden modul na PR, do ~400 zmenených riadkov, squash merge, aspoň jedno schválenie človekom (nie iba agentom autora).
+- **PR:** jeden modul na PR, do ~400 zmenených riadkov, squash merge, zlučuje autor po zelenom CI (od 5. 12. 2026 bez povinného schválenia kolegom, aby nikto nečakal; pravidlá v AGENTS.md).
 - **Contract-first:** zmena v `Core` kontraktoch ide ako samostatný malý PR bez implementácie. Po jeho zlúčení robia backend a UI paralelne – UI proti mocku, backend proti testom.
 - **Conventional Commits** (`feat(library): …`) → changelog zadarmo.
-- **Ochrana `main`:** repozitár je verejný, takže ochranu nastavíme priamo na GitHube (ruleset: zákaz priameho push, povinný PR s jedným schválením, povinné zelené CI). Pravidlo je aj v CLAUDE.md.
+- **Ochrana `main`:** repozitár je verejný, takže ochranu nastavíme priamo na GitHube (ruleset: zákaz priameho push, povinný PR, povinné zelené CI). Pravidlo je aj v AGENTS.md.
 
 ### 6.4 Git worktrees
 
