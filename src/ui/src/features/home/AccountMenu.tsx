@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FocusButton, FocusGroup } from '../../shell/Focusable';
 import { updateSettings, useSettings, useT, type Settings } from '../../shell/settings';
-import { homeProfile } from './homeMock';
 
 const paths = {
   chevron: 'M6 9l6 6 6-6',
@@ -55,11 +54,11 @@ export function AccountMenu() {
         onClick={() => setOpen(!open)}
       >
         <span className="avatar" aria-hidden="true">
-          {homeProfile.name[0]}
+          {t('home.player')[0]}
         </span>
         <span>
-          <strong>{homeProfile.name}</strong>
-          <small>{t('home.level', { level: homeProfile.level })}</small>
+          <strong>{t('home.player')}</strong>
+          <small>{t('home.level', { level: '–' })}</small>
         </span>
         <svg className="icon account-chevron" aria-hidden="true" viewBox="0 0 24 24">
           <path d={paths.chevron} />
@@ -70,11 +69,11 @@ export function AccountMenu() {
         <div id="account-menu" className="account-menu panel" aria-label={t('home.account.menu')}>
           <div className="account-head">
             <span className="avatar avatar-large" aria-hidden="true">
-              {homeProfile.name[0]}
+              {t('home.player')[0]}
             </span>
             <span>
-              <strong>{homeProfile.name}</strong>
-              <small>{t('home.level', { level: homeProfile.level })}</small>
+              <strong>{t('home.player')}</strong>
+              <small>{t('home.level', { level: '–' })}</small>
             </span>
           </div>
 
