@@ -5,11 +5,13 @@
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <AssemblyName>GamingOS</AssemblyName>
+    <StartupObject>GamingOS.Host.Program</StartupObject>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\core\GamingOS.Core\GamingOS.Core.csproj" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 
   <!-- The built UI (npm run build in src/ui) is copied next to the exe as the "ui" folder. -->
