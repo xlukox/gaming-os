@@ -1,7 +1,7 @@
 name: Release
 
 # Pushing a tag like v0.1.0 builds the app, packs the installer with Velopack
-# and publishes it as a GitHub Release.
+# and uploads it as a draft GitHub Release: only the team sees it until someone clicks "Publish release".
 on:
   push:
     tags: ['v*']
@@ -51,8 +51,8 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Publish GitHub Release
-        run: vpk upload github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --publish --tag "$GITHUB_REF_NAME" --releaseName "Gaming OS $VERSION"
+      - name: Upload draft GitHub Release
+        run: vpk upload github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --tag "$GITHUB_REF_NAME" --releaseName "Gaming OS $VERSION"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
