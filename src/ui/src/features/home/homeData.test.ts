@@ -2,9 +2,9 @@ import { expect, test } from 'vitest';
 import type { GameDto } from '../../contracts/api';
 import { homePlaytime, pickHomeGames, relativeDay } from './homeData';
 
-const game = (id: number, title: string, lastPlayedAt: string | null, playtimeMinutes: number | null): GameDto => ({
-  id, title, lastPlayedAt, playtimeMinutes,
-  platform: 'steam', installed: true, accentColor: '#fff', coverUrl: null, heroUrl: null, logoUrl: null,
+const game = (id: number, title: string, lastPlayedAt: string | null, playtimeMinutes: number | null, installed = true): GameDto => ({
+  id, title, lastPlayedAt, playtimeMinutes, installed,
+  platform: 'steam', accentColor: '#fff', coverUrl: null, heroUrl: null, logoUrl: null,
   favorite: false, genre: null, collections: [],
 });
 
@@ -21,6 +21,16 @@ test('puts the most recently played first, then the most played, at most ten', (
   const many = Array.from({ length: 25 }, (_, i) => game(i, `G${i}`, null, i));
   expect(pickHomeGames(many)).toHaveLength(10);
   expect(pickHomeGames(many)[0].id).toBe(24);
+});
+
+test('puts installed games first; not installed ones only fill the rest', () => {
+  const games = [
+    game(1, 'Owned, played a lot', '2026-12-04T20:00:00Z', 9000, false),
+    game(2, 'Installed, never played', null, null),
+    game(3, 'Installed, played', null, 60),
+  ];
+  expect(pickHomeGames(games).map((g) => g.id)).toEqual([3, 2, 1]);
+  expect(pickHomeGames(games, 2).map((g) => g.id)).toEqual([3, 2]);
 });
 
 test('shows playtime in minutes, hours or as not measured', () => {

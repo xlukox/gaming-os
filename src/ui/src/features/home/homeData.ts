@@ -6,11 +6,15 @@ export const HOME_GAME_COUNT = 10;
 
 const time = (iso: string | null) => (iso ? Date.parse(iso) : -Infinity);
 
-/** Most recently played first; games never played (or of unknown date) follow by playtime, then by title. */
+/**
+ * Installed games first; within each group the most recently played, then by playtime, then by title.
+ * Games that are not installed only fill the places left over.
+ */
 export function pickHomeGames(games: GameDto[], count = HOME_GAME_COUNT): GameDto[] {
   return [...games]
     .sort(
       (a, b) =>
+        Number(b.installed) - Number(a.installed) ||
         time(b.lastPlayedAt) - time(a.lastPlayedAt) ||
         (b.playtimeMinutes ?? 0) - (a.playtimeMinutes ?? 0) ||
         a.title.localeCompare(b.title),
