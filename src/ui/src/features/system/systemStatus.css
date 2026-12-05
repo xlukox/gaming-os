@@ -106,12 +106,22 @@
   margin-top: 0.6rem;
 }
 
-.system-sparkline polyline {
+.system-sparkline path {
   fill: none;
   stroke: #49c6ff;
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
   filter: drop-shadow(0 0 3px #49c6ff);
+}
+
+.system-spark-shift {
+  animation: system-spark-shift 1s linear;
+}
+
+@keyframes system-spark-shift {
+  from {
+    transform: translateX(var(--step));
+  }
 }
 
 /* ---------- Detail pop-over, styled like the Home account menu ---------- */
@@ -277,7 +287,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .system-detail,
-  .system-chevron {
+  .system-chevron,
+  .system-spark-shift {
     animation: none;
     transition: none;
   }
