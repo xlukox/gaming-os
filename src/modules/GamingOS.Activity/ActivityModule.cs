@@ -8,10 +8,22 @@ public static class ActivityModule
     private static readonly TimeSpan CheckEvery = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan RefreshGamesEvery = TimeSpan.FromMinutes(1);
 
-    /// <summary>
-    /// Starts the background checks. <paramref name="installedGames"/> comes from the library; it is asked
-    /// once a minute, so a newly installed game is noticed within a minute.
-    /// </summary>
+    /// <summary>Answers the UI's activity.* requests.</summary>
+    public static void Register(IpcRouter router, Database db) =>
+        router.Register("activity.stats", _ =>
+        {
+            List<PlaySession> sessions;
+            try
+            {
+                sessions = SessionTracker.Sessions(db);
+            }
+            catch (Microsoft.Data.Sqlite.SqliteException)
+            {
+                sessions = []; // table not created yet
+            }
+            return Task.FromResult<object?>(PlayStats.Compute(sessions, DateTimeOffset.UtcNow, TimeZoneInfo.Local));
+        });
+
     /// <summary>Minutes played and last time played per game id, for the library. Empty before <see cref="Start"/>.</summary>
     public static IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)> Totals(Database db)
     {
@@ -25,6 +37,10 @@ public static class ActivityModule
         }
     }
 
+    /// <summary>
+    /// Starts the background checks. <paramref name="installedGames"/> comes from the library; it is asked
+    /// once a minute, so a newly installed game is noticed within a minute.
+    /// </summary>
     public static void Start(Database db, Func<IReadOnlyList<InstalledGame>> installedGames)
     {
         db.Migrate("activity", SessionTracker.Migrations);

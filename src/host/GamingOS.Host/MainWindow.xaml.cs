@@ -33,6 +33,7 @@ public partial class MainWindow : Window
         LibraryModule.Register(_router, _db, PickGameExe, () => ActivityModule.Totals(_db), Path.Combine(_dataDir, "artwork"),
             PickImage, onLaunched: MinimizeForGame);
         IntelModule.Register(_router);
+        ActivityModule.Register(_router, _db);
         HardwareModule.Register(_router);
         _router.Register("window.setFullscreen", parameters =>
         {
