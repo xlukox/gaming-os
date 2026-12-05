@@ -1,11 +1,14 @@
-import { useEffect, useState, type CSSProperties } from 'react';
+import { useEffect, useState } from 'react';
+import type { GameDto, NewsItemDto } from '../../contracts/api';
+import { bridge } from '../../contracts/bridge';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
 import { AccountMenu } from './AccountMenu';
 import './home.css';
-import { homeGames, type HomeGame } from './homeMock';
+import { artColors, homePlaytime, pickHomeGames, relativeDay } from './homeData';
 
-// UI draft of the Home dashboard. Buttons only look right for now: no action is wired up yet.
+// Home dashboard: the user's top games from the library. Parts without real data yet (achievements,
+// activity, FPS gain) show an honest empty state instead of numbers.
 
 const icons = {
   back: 'M15 5l-7 7 7 7',
@@ -34,22 +37,23 @@ function Icon({ name, className }: { name: keyof typeof icons; className?: strin
   );
 }
 
-/** Circular meter; value in percent. */
-function Ring({ value, label, size = 'small' }: { value: number; label: string; size?: 'small' | 'large' }) {
+/** Circular meter; value in percent, null = no data yet (empty ring and a dash). */
+function Ring({ value, label, size = 'small' }: { value: number | null; label: string; size?: 'small' | 'large' }) {
   return (
-    <div className={`ring ring-${size}`} role="img" aria-label={`${label} ${value} %`}>
+    <div className={`ring ring-${size}`} role="img" aria-label={`${label} ${value ?? '–'} %`}>
       <svg viewBox="0 0 40 40" aria-hidden="true">
         <circle className="ring-track" cx="20" cy="20" r="17" />
-        <circle className="ring-value" cx="20" cy="20" r="17" pathLength="100" strokeDasharray={`${value} 100`} />
+        {value !== null && (
+          <circle className="ring-value" cx="20" cy="20" r="17" pathLength="100" strokeDasharray={`${value} 100`} />
+        )}
       </svg>
-      <span>{size === 'large' ? `${value}%` : label}</span>
+      <span>{size === 'large' ? (value === null ? '–' : `${value}%`) : label}</span>
     </div>
   );
 }
 
-/** Placeholder artwork: a neon skyline painted in the game's colours, until real artwork arrives. */
-function Skyline({ palette, seed }: { palette: HomeGame['palette']; seed: number }) {
-  const [, glow, accent] = palette;
+/** Placeholder artwork for games without a picture: a neon skyline in the game's colours (--glow, --hi). */
+function Skyline({ seed }: { seed: number }) {
   const buildings = Array.from({ length: 22 }, (_, i) => {
     const pseudo = Math.abs(Math.sin((i + 1) * (seed + 3) * 12.9898)) % 1;
     return { x: i * 28 - 10, w: 22 + pseudo * 16, h: 60 + pseudo * 170 };
@@ -66,7 +70,7 @@ function Skyline({ palette, seed }: { palette: HomeGame['palette']; seed: number
               y={270 - b.h + row * 22}
               width={b.w - 10}
               height="3"
-              fill={row % 3 === 0 ? accent : glow}
+              style={{ fill: row % 3 === 0 ? 'var(--hi)' : 'var(--glow)' }}
               opacity={0.25 + ((i + row) % 4) * 0.12}
             />
           ))}
@@ -76,26 +80,71 @@ function Skyline({ palette, seed }: { palette: HomeGame['palette']; seed: number
   );
 }
 
+/** Real artwork as the background, else the neon placeholder painted in the game's colour. */
+function Art({ url, seed }: { url: string | null; seed: number }) {
+  return url ? <img className="home-art" src={url} alt="" /> : <Skyline seed={seed} />;
+}
+
 export function HomeScreen() {
   const t = useT();
   const { lang } = useSettings();
+  const [games, setGames] = useState<GameDto[] | null>(null);
+  const [error, setError] = useState(false);
+  const [news, setNews] = useState<NewsItemDto[] | null>(null);
+  const [launchFailed, setLaunchFailed] = useState(false);
   const [index, setIndex] = useState(0);
   // Which way the slideshow moved last, so the new slide comes in from the right side.
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
-  const game = homeGames[index];
+
+  useEffect(() => {
+    const load = () =>
+      bridge.call('library.list').then(
+        (list) => {
+          setGames(pickHomeGames(list));
+          setError(false);
+        },
+        () => setError(true),
+      );
+    void load();
+    return bridge.on('library.changed', load);
+  }, []);
+
+  const game = games && games.length > 0 ? games[Math.min(index, games.length - 1)] : null;
   const show = (target: number) => {
-    const count = homeGames.length;
+    if (!games) return;
+    const count = games.length;
     const next = (target + count) % count;
     if (next === index) return;
     setDirection(target > index ? 'next' : 'prev');
     setIndex(next);
   };
-  const percent = Math.round((game.achievements.done / game.achievements.total) * 100);
+
+  // News for the selected game. The short wait keeps fast browsing from asking for every game passed.
+  const gameId = game?.id;
+  useEffect(() => {
+    setNews(null);
+    setLaunchFailed(false);
+    if (gameId === undefined) return;
+    let current = true;
+    const timer = setTimeout(
+      () =>
+        bridge.call('intel.news', { gameId }).then(
+          (items) => current && setNews(items),
+          () => current && setNews([]), // offline or no news: the panel says so
+        ),
+      350,
+    );
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [gameId]);
 
   // Living Interface: the shell glows in the colour of the selected game.
+  const accent = game?.accentColor;
   useEffect(() => {
-    document.documentElement.style.setProperty('--accent', game.palette[1]);
-  }, [game]);
+    if (accent) document.documentElement.style.setProperty('--accent', accent);
+  }, [accent]);
   useEffect(
     () => () => {
       document.documentElement.style.removeProperty('--accent');
@@ -103,37 +152,61 @@ export function HomeScreen() {
     [],
   );
 
-  const art = (g: HomeGame) =>
-    ({
-      '--sky': g.palette[0],
-      '--glow': g.palette[1],
-      '--hi': g.palette[2],
-    }) as CSSProperties;
+  // Not installed: only Steam lists such games, and launching opens Steam's install dialog.
+  const canPlay = !!game && (game.installed || game.platform === 'steam');
+  const launch = () => {
+    if (!game || !canPlay) return;
+    setLaunchFailed(false);
+    bridge.call('library.launch', { gameId: game.id }).catch(() => setLaunchFailed(true));
+  };
+
+  const playtime = (g: GameDto) => {
+    const [key, params] = homePlaytime(g.playtimeMinutes);
+    return t(key, params);
+  };
+
+  const top = (
+    <header className="home-top">
+      <FocusButton className="home-search">
+        <Icon name="search" />
+        {t('home.search')}
+      </FocusButton>
+      <FocusButton className="icon-button" aria-label={t('home.notifications')}>
+        <Icon name="bell" />
+      </FocusButton>
+      <AccountMenu />
+    </header>
+  );
+
+  if (!game || !games) {
+    return (
+      <div className="home">
+        {top}
+        <div className="home-center">
+          <p className="home-empty">{t(error ? 'home.loadFailed' : games ? 'home.noGames' : 'home.loading')}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const position = games.indexOf(game);
+  const latest = news?.[0];
 
   return (
     <div className="home">
-      <header className="home-top">
-        <FocusButton className="home-search">
-          <Icon name="search" />
-          {t('home.search')}
-        </FocusButton>
-        <FocusButton className="icon-button" aria-label={t('home.notifications')}>
-          <Icon name="bell" />
-        </FocusButton>
-        <AccountMenu />
-      </header>
+      {top}
 
       <aside className="home-games" aria-label={t('home.recentGames')}>
-        {homeGames.map((g, i) => (
+        {games.map((g, i) => (
           <FocusButton
             key={g.id}
             className="home-cover"
-            style={art(g)}
+            style={artColors(g.accentColor)}
             aria-current={g.id === game.id ? 'true' : undefined}
             onClick={() => show(i)}
             onFocused={() => show(i)}
           >
-            <Skyline palette={g.palette} seed={i} />
+            <Art url={g.heroUrl ?? g.coverUrl} seed={i} />
             <span>{g.title}</span>
           </FocusButton>
         ))}
@@ -144,28 +217,26 @@ export function HomeScreen() {
           <section
             key={game.id}
             className={`home-hero slide-${direction}`}
-            style={art(game)}
+            style={artColors(game.accentColor)}
             aria-roledescription="slide"
             aria-labelledby="home-hero-title"
           >
-            <Skyline palette={game.palette} seed={index + 7} />
+            <Art url={game.heroUrl} seed={position + 7} />
             <div className="home-hero-body">
               <p className="home-hero-logo" aria-hidden="true">
-                {game.title}
+                {game.logoUrl ? <img src={game.logoUrl} alt="" /> : game.title}
               </p>
               <h1 id="home-hero-title">{game.title}</h1>
               <p className="chips">
                 <span className="chip-plain">
                   <Icon name="disc" />
-                  {game.platform}
+                  {t(`library.platform.${game.platform}`)}
                 </span>
-                {game.tags.map((tag) => (
-                  <span key={tag}>{tag}</span>
-                ))}
+                {game.genre && <span>{t(`library.genre.${game.genre}`)}</span>}
               </p>
               <div className="home-hero-actions">
                 <div className="split-button">
-                  <FocusButton className="play">
+                  <FocusButton className="play" aria-disabled={canPlay ? undefined : 'true'} onClick={launch}>
                     <svg className="icon filled" aria-hidden="true" viewBox="0 0 24 24">
                       <path d="M7 4v16l13-8z" />
                     </svg>
@@ -184,47 +255,50 @@ export function HomeScreen() {
                   {t('home.optimize')}
                 </FocusButton>
               </div>
+              {launchFailed && (
+                <p className="home-empty" role="alert">
+                  {t('home.launchFailed')}
+                </p>
+              )}
             </div>
             <dl className="home-hero-facts">
               <div>
                 <dt>{t('home.played')}</dt>
-                <dd>{t('home.hours', { hours: game.hours })}</dd>
+                <dd>{playtime(game)}</dd>
               </div>
               <div>
                 <dt>
                   <Icon name="trophy" />
                   <span className="visually-hidden">{t('home.achievements')}</span>
                 </dt>
-                <dd>
-                  {game.achievements.done} / {game.achievements.total} <small>({percent}%)</small>
-                </dd>
+                <dd>–</dd>
               </div>
             </dl>
           </section>
           <FocusButton
             className="slide-arrow slide-arrow-prev"
             aria-label={t('home.prevGame')}
-            onClick={() => show(index - 1)}
+            onClick={() => show(position - 1)}
           >
             <Icon name="back" />
           </FocusButton>
           <FocusButton
             className="slide-arrow slide-arrow-next"
             aria-label={t('home.nextGame')}
-            onClick={() => show(index + 1)}
+            onClick={() => show(position + 1)}
           >
             <Icon name="forward" />
           </FocusButton>
           <div className="slide-dots">
-            {homeGames.map((g, i) => (
+            {games.map((g, i) => (
               <FocusButton
                 key={g.id}
                 aria-label={t('home.slide', {
                   n: i + 1,
-                  total: homeGames.length,
+                  total: games.length,
                   title: g.title,
                 })}
-                aria-current={i === index ? 'true' : undefined}
+                aria-current={i === position ? 'true' : undefined}
                 onClick={() => show(i)}
               />
             ))}
@@ -235,48 +309,45 @@ export function HomeScreen() {
           <section className="panel home-news" aria-labelledby="home-news-title">
             <header className="home-news-head">
               <h2 id="home-news-title">{t('home.whatsNew')}</h2>
-              <FocusButton className="link">
-                {t('home.patchNotes')}
-                <Icon name="arrow" />
-              </FocusButton>
             </header>
-            <p className="home-news-meta">
-              <span className="badge">{t('home.update', { version: game.update.version })}</span>
-              <span>{game.update.ago[lang]}</span>
-            </p>
-            <ul>
-              {game.update.notes.map((note) => (
-                <li key={note.en}>{note[lang]}</li>
-              ))}
-            </ul>
+            {latest && (
+              <p className="home-news-meta">
+                <span className="badge">{t('home.announcement')}</span>
+                <span>{relativeDay(latest.publishedAt, lang)}</span>
+              </p>
+            )}
+            {news && news.length === 0 && <p className="home-empty">{t('home.noNews')}</p>}
+            {news && news.length > 0 && (
+              <ul>
+                {news.slice(0, 4).map((item) => (
+                  <li key={item.url}>{item.title}</li>
+                ))}
+              </ul>
+            )}
           </section>
 
           <section className="panel home-progress" aria-labelledby="home-progress-title">
             <h2 id="home-progress-title">{t('home.progress')}</h2>
             <div className="home-progress-grid">
-              <Ring value={percent} label={t('home.achievements')} size="large" />
+              <Ring value={null} label={t('home.achievements')} size="large" />
               <div className="stat">
                 <span>{t('home.achievements')}</span>
                 <strong>
                   <Icon name="trophy" />
-                  {game.achievements.done} / {game.achievements.total}
+                  {t('home.noData')}
                 </strong>
               </div>
               <div className="stat">
                 <span>{t('home.played')}</span>
                 <strong>
                   <Icon name="gamepad" />
-                  {t('home.hours', { hours: game.hours })}
+                  {playtime(game)}
                 </strong>
                 <span>{t('home.lastPlayed')}</span>
-                <strong>{game.lastPlayed[lang]}</strong>
+                <strong>{game.lastPlayedAt ? relativeDay(game.lastPlayedAt, lang) : t('home.noData')}</strong>
               </div>
             </div>
-            <div className="bars" aria-hidden="true">
-              {game.activity.map((v, i) => (
-                <span key={i} style={{ height: `${Math.max(v, 0.06) * 100}%` }} />
-              ))}
-            </div>
+            <p className="home-empty">{t('home.noActivity')}</p>
           </section>
         </div>
 
@@ -294,10 +365,7 @@ export function HomeScreen() {
             <div>
               <h2>{t('home.card.coach.title')}</h2>
               <p>{t('home.card.coach.short')}</p>
-              <span className="gain">
-                {t('home.fpsGain', { gain: game.fpsGain })}
-                <Icon name="check" />
-              </span>
+              <p>{t('home.noData')}</p>
             </div>
           </section>
           <section className="panel ai-card">

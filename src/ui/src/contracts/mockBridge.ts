@@ -1,4 +1,4 @@
-import type { BoostStateDto, Bridge, GameDto, Genre, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto } from './api';
+import type { ActivityStatsDto, BoostStateDto, Bridge, GameDto, Genre, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto } from './api';
 
 type MockTitle = Pick<GameDto, 'id' | 'title' | 'platform' | 'installed' | 'playtimeMinutes' | 'accentColor'> &
   Partial<Pick<GameDto, 'lastPlayedAt' | 'favorite' | 'hidden' | 'collections' | 'genres'>>;
@@ -54,6 +54,49 @@ function applyBoost({ highPerformance, closeApps }: { highPerformance: boolean; 
   };
   return boost;
 }
+
+const localDate = (day: Date) =>
+  `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+
+/** Made-up play history ending today; a few days without play so the chart has gaps and the streak is short. */
+function mockStats(today = new Date()): ActivityStatsDto {
+  const day = (back: number) => new Date(today.getFullYear(), today.getMonth(), today.getDate() - back);
+  const minutesOn = (back: number) => (back % 7 === 3 || back % 11 === 5 ? 0 : 20 + ((back * 37) % 140));
+  const days = Array.from({ length: 30 }, (_, i) => ({ date: localDate(day(29 - i)), minutes: minutesOn(29 - i) }));
+  const sinceMonday = (today.getDay() + 6) % 7;
+  const weeks = Array.from({ length: 12 }, (_, i) => {
+    const back = (11 - i) * 7 + sinceMonday;
+    return { date: localDate(day(back)), minutes: 300 + ((i * 173) % 600) };
+  });
+  const sum = (count: number) => Array.from({ length: count }, (_, back) => minutesOn(back)).reduce((a, b) => a + b, 0);
+  return {
+    hasSessions: true,
+    weekMinutes: sum(sinceMonday + 1),
+    monthMinutes: sum(today.getDate()),
+    days,
+    weeks,
+    topGames: [
+      { gameId: 1, minutes: 1240 },
+      { gameId: 6, minutes: 610 },
+      { gameId: 3, minutes: 385 },
+      { gameId: 5, minutes: 120 },
+      { gameId: 8, minutes: 30 },
+    ],
+    currentStreak: 3,
+    longestStreak: 9,
+  };
+}
+
+const noSessions = (stats: ActivityStatsDto): ActivityStatsDto => ({
+  hasSessions: false,
+  weekMinutes: 0,
+  monthMinutes: 0,
+  days: stats.days.map((d) => ({ ...d, minutes: 0 })),
+  weeks: stats.weeks.map((w) => ({ ...w, minutes: 0 })),
+  topGames: [],
+  currentStreak: 0,
+  longestStreak: 0,
+});
 
 const allPlatforms: Platform[] = ['steam', 'epic', 'gog', 'ubisoft', 'ea', 'battlenet', 'rockstar', 'xbox', 'manual'];
 
@@ -239,6 +282,9 @@ export function createMockBridge(
       boost = { ...boost, active: false, powerPlan: 'Balanced', highPerformance: false, closedApps: [], apps: backgroundApps };
       return boost;
     },
+    // The developer's real games have no recorded sessions in the browser, so the snapshot preview shows the empty state.
+    'activity.stats': (): ActivityStatsDto =>
+      detected ? noSessions(mockStats()) : mockStats(),
     // Every second game has news, so both states of the UI can be seen.
     // Made-up news would look real next to real games, so the snapshot preview shows none.
     'intel.news': ({ gameId }) =>

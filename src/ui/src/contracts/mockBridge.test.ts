@@ -2,6 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import { createMockBridge } from './mockBridge';
 
 describe('mockBridge', () => {
+  it('gives play stats for the last 30 days and 12 weeks that start on a Monday', async () => {
+    const stats = await createMockBridge().call('activity.stats');
+    expect(stats.days).toHaveLength(30);
+    expect(stats.weeks).toHaveLength(12);
+    const today = new Date();
+    expect(stats.days.at(-1)!.date).toBe(
+      `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`,
+    );
+    expect(stats.weeks.every((w) => new Date(`${w.date}T12:00`).getDay() === 1)).toBe(true);
+  });
+
   it('lists every platform and says only Steam can list owned games', async () => {
     const platforms = await createMockBridge().call('library.platforms');
     expect(platforms).toHaveLength(9);
