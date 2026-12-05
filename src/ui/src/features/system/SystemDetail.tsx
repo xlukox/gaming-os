@@ -49,7 +49,7 @@ export function SystemDetail({ load }: { load: LoadDto | null }) {
   const driverOld = isDriverOld(info?.driverDate ?? null, new Date());
 
   return (
-    <div id="system-detail" className="system-detail panel" aria-label={t('system.detail')}>
+    <div id="system-detail" className="system-detail panel" role="dialog" aria-label={t('system.detail')}>
       <div className="system-detail-body">
         <section className="system-block">
           <h3>{t('system.pc')}</h3>

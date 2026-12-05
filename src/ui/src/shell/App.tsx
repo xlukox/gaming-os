@@ -3,11 +3,15 @@ import { useEffect, useState } from 'react';
 import { features } from './features';
 import { FocusButton, FocusGroup } from './Focusable';
 import { startGamepad } from './input';
+import { openPowerMenu, PowerMenu } from './PowerMenu';
 import { SystemStatus } from '../features/system/SystemStatus';
 import { useT } from './settings';
 
 // DOM focus follows spatial focus, so :focus-visible, Enter and screen readers work as usual.
 init({ shouldFocusDOMNode: true });
+
+// Pop-ups that close on Escape themselves; Escape inside them must not jump to the side menu.
+const POPUP = '[role="dialog"], [role="listbox"]';
 
 export function App() {
   const t = useT();
@@ -17,17 +21,26 @@ export function App() {
   useEffect(
     () =>
       startGamepad((action) => {
-        if (action === 'confirm') (document.activeElement as HTMLElement | null)?.click();
-        else if (action === 'back') setFocus('nav');
+        const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        if (action === 'confirm') focused?.click();
+        // B is Escape: open pop-ups close themselves, otherwise the handler below goes to the side menu.
+        else if (action === 'back')
+          (focused ?? document.body).dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+        else if (action === 'menu') openPowerMenu();
+        // Focus was lost (its button disappeared): the first direction brings it back to the screen.
+        else if (!focused || focused === document.body) setFocus('content');
         else navigateByDirection(action, {});
       }),
     [],
   );
 
+  // Capture phase: runs before a pop-up closes on the same Escape, so a pop-up does not also send focus away.
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => event.key === 'Escape' && setFocus('nav');
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !document.activeElement?.closest(POPUP)) setFocus('nav');
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
   }, []);
 
   return (
@@ -65,6 +78,7 @@ export function App() {
           </FocusGroup>
         )}
       </main>
+      <PowerMenu />
     </div>
   );
 }

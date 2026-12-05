@@ -1,5 +1,11 @@
 {
   "app.name": "Gaming OS",
   "shell.system": "System",
-  "shell.comingSoon": "Coming soon. This screen arrives in a later task."
+  "shell.comingSoon": "Coming soon. This screen arrives in a later task.",
+  "shell.power.minimize": "Minimize to desktop",
+  "shell.power.quit": "Quit Gaming OS",
+  "shell.power.cancel": "Cancel",
+  "shell.power.confirm": "Quit Gaming OS?",
+  "shell.power.confirmHint": "Your games, settings and play history stay saved.",
+  "shell.power.menuHint": "Quit or minimize"
 }
