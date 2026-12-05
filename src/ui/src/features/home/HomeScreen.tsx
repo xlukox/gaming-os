@@ -1,8 +1,9 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
+import { AccountMenu } from './AccountMenu';
 import './home.css';
-import { homeGames, homeProfile, type HomeGame } from './homeMock';
+import { homeGames, type HomeGame } from './homeMock';
 
 // UI draft of the Home dashboard. Buttons only look right for now: no action is wired up yet.
 
@@ -119,16 +120,7 @@ export function HomeScreen() {
         <FocusButton className="icon-button" aria-label={t('home.notifications')}>
           <Icon name="bell" />
         </FocusButton>
-        <FocusButton className="home-profile">
-          <span className="avatar" aria-hidden="true">
-            {homeProfile.name[0]}
-          </span>
-          <span>
-            <strong>{homeProfile.name}</strong>
-            <small>{t('home.level', { level: homeProfile.level })}</small>
-          </span>
-          <Icon name="chevron" />
-        </FocusButton>
+        <AccountMenu />
       </header>
 
       <aside className="home-games" aria-label={t('home.recentGames')}>
