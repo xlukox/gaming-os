@@ -28,6 +28,8 @@ export interface Api {
   'library.launch': { params: { gameId: number }; result: void };
   /** Latest official announcements for a game, newest first. Empty when offline or the platform has none. */
   'intel.news': { params: { gameId: number }; result: NewsItemDto[] };
+  /** false = borderless window over the desktop work area (taskbar visible), true = whole monitor. */
+  'window.setFullscreen': { params: { fullscreen: boolean }; result: void };
 }
 
 export interface Events {
