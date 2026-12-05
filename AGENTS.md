@@ -43,6 +43,15 @@ Host, spúšťa sa v koreni repozitára:
 - `src/ui/src/contracts/` – jediné miesto, kde UI hovorí s hostom. `api.ts` je kontrakt, `bridge.ts` vyberie skutočný host alebo ukážkové dáta.
 - Ovládateľné prvky sú `FocusButton` zo `shell/Focusable.tsx`, inak sa na ne nedá dostať gamepadom.
 
+## Vzhľad
+
+Záväzný vzor pre celé rozhranie je obrazovka **Domov** (`src/ui/src/features/home/`, štýly v `home.css`) a bočné menu so stavom systému v `src/ui/src/shell/`. Tím ju vybral ako cieľový vzhľad.
+
+- Každá nová alebo upravovaná obrazovka vyzerá ako Domov: rovnaké sklenené panely, tlačidlá (plné „Spustiť“, obrysové, priehľadné), štítky, kruhové ukazovatele, odstupy, farby a písmo. Nevymýšľaj nové farby ani štýl tlačidiel.
+- Štýly Domova sú dnes viazané na `.home`. Keď ich potrebuje iná obrazovka, presuň spoločné kúsky (panel, tlačidlá, štítky, kruhový ukazovateľ) do `src/ui/src/shell/` samostatným malým PR a použi ich z oboch miest. Nekopíruj ich.
+- Keď vzoru niečo chýba, doplň to v rovnakom duchu a napíš to do popisu PR, aby to tím videl.
+- Staršie dizajnové návrhy (plátno s variantmi A, B, C a neónový návrh) už neplatia.
+
 ## Stack
 
 - Host: .NET 10, WPF okno + WebView2 (C#)
@@ -75,7 +84,7 @@ Tieto súbory menia viacerí ľudia, preto sa v nich najľahšie stretnú zmeny.
 | `src/ui/src/contracts/api.ts`, DTO v `src/core` | samostatný PR `contract/...` |
 | `src/ui/package.json`, `package-lock.json`, `PackageReference` v `*.csproj` | samostatný PR so závislosťou |
 | `GamingOS.sln`, registrácia modulov v `src/host/GamingOS.Host/MainWindow.xaml.cs` | nový modul najprv ako malý PR „kostra modulu“ |
-| `src/ui/src/shell/*` (tokeny v `shell.css`, navigácia) | po dohode s vlastníkom shellu |
+| `src/ui/src/shell/*` (tokeny v `shell.css`, navigácia), `src/ui/src/features/home/home.css` (vzor vzhľadu) | po dohode s vlastníkom shellu |
 | `AGENTS.md`, `CONTRIBUTING.md`, `.github/*`, `docs/PLAN.md` | iba po dohode tímu |
 
 ## Nemenné bezpečnostné pravidlá
