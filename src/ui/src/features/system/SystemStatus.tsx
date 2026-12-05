@@ -4,16 +4,39 @@ import type { LoadDto } from '../../contracts/api';
 import { FocusButton } from '../../shell/Focusable';
 import { useT } from '../../shell/settings';
 import { SystemDetail } from './SystemDetail';
+import { sparkPath, useTween } from './smooth';
 import './systemStatus.css';
 
-const REFRESH_MS = 2000;
-const HISTORY = 30; // one minute of samples
+const REFRESH_MS = 1000;
+const HISTORY = 60; // one minute of samples
+const STEP = 140 / (HISTORY - 1); // graph width between two samples
+
+/** One ring with its percentage; both glide to each new reading instead of jumping. */
+function Gauge({ label, value, color }: { label: string; value: number | null | undefined; color: string }) {
+  const shown = useTween(value, REFRESH_MS * 0.9);
+  const text = value == null ? '–' : `${value}%`;
+  return (
+    <span className="system-gauge" role="img" aria-label={`${label} ${text}`}>
+      <span className="system-ring" style={{ color }}>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <circle cx="20" cy="20" r="17" />
+          <circle cx="20" cy="20" r="17" pathLength="100" strokeDasharray={`${shown ?? 0} 100`} />
+        </svg>
+        <span aria-hidden="true">{label}</span>
+      </span>
+      <span className="system-value" aria-hidden="true">
+        {shown == null ? '–' : `${Math.round(shown)}%`}
+      </span>
+    </span>
+  );
+}
 
 /** Live system load at the bottom of the navigation rail; opens the detail with Boost. */
 export function SystemStatus() {
   const t = useT();
   const [load, setLoad] = useState<LoadDto | null>(null);
   const [history, setHistory] = useState<number[]>([]);
+  const [samples, setSamples] = useState(0);
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLElement>(null);
 
@@ -22,7 +45,9 @@ export function SystemStatus() {
       bridge.call('hardware.load').then(
         (next) => {
           setLoad(next);
-          setHistory((previous) => [...previous, next.cpu].slice(-HISTORY));
+          // One sample more than fits: it sits just left of the graph while the line slides in.
+          setHistory((previous) => [...previous, next.cpu].slice(-(HISTORY + 1)));
+          setSamples((count) => count + 1);
         },
         () => setLoad(null),
       );
@@ -53,10 +78,6 @@ export function SystemStatus() {
     { id: 'gpu', label: 'GPU', value: load?.gpu, color: '#36e3a6' },
     { id: 'ram', label: 'RAM', value: load?.ram, color: '#9be15d' },
   ];
-  const points = history
-    .map((v, i) => `${(i + HISTORY - history.length) * (140 / (HISTORY - 1))},${30 - (v / 100) * 26}`)
-    .join(' ');
-
   return (
     <section className="system-status" ref={root} aria-labelledby="system-status-title">
       <FocusButton
@@ -72,26 +93,15 @@ export function SystemStatus() {
           </svg>
         </span>
         <span className="system-gauges">
-          {gauges.map((gauge) => {
-            const text = gauge.value == null ? '–' : `${gauge.value}%`;
-            return (
-              <span key={gauge.id} className="system-gauge" role="img" aria-label={`${gauge.label} ${text}`}>
-                <span className="system-ring" style={{ color: gauge.color }}>
-                  <svg viewBox="0 0 40 40" aria-hidden="true">
-                    <circle cx="20" cy="20" r="17" />
-                    <circle cx="20" cy="20" r="17" pathLength="100" strokeDasharray={`${gauge.value ?? 0} 100`} />
-                  </svg>
-                  <span aria-hidden="true">{gauge.label}</span>
-                </span>
-                <span className="system-value" aria-hidden="true">
-                  {text}
-                </span>
-              </span>
-            );
-          })}
+          {gauges.map((gauge) => (
+            <Gauge key={gauge.id} label={gauge.label} value={gauge.value} color={gauge.color} />
+          ))}
         </span>
         <svg className="system-sparkline" viewBox="0 0 140 32" preserveAspectRatio="none" aria-hidden="true">
-          <polyline points={points} />
+          {/* Each new sample slides the line one step left (key restarts the animation). */}
+          <g key={samples} className="system-spark-shift" style={{ '--step': `${STEP}px` } as React.CSSProperties}>
+            <path d={sparkPath(history, 140, 32, STEP)} />
+          </g>
         </svg>
       </FocusButton>
       {open && <SystemDetail load={load} />}
