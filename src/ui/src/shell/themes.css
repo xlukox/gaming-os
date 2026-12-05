@@ -1,0 +1,271 @@
+/* Themes: each block only overrides the palette tokens declared in shell.css. The default (violet) is shell.css itself. */
+
+/* ---------- Classic: colours only ---------- */
+:root[data-theme='ocean'] {
+  --ink: #040a18; --text: #eaf4ff; --muted: #a6c0e6;
+  --violet: #3d9bff; --blue: #1f5fe0; --lilac: #9fd0ff;
+  --glow-rgb: 40 120 255; --edge-rgb: 150 200 255; --soft-rgb: 90 150 255;
+  --shade-rgb: 6 12 28; --shade2-rgb: 10 20 44;
+  --grad-a: #2f7bff; --grad-b: #17a3d8; --bar-a: #5ec4ff; --bar-b: #2563d9; --ring: #5ef0e0;
+  --solid-hi: #0f2040; --solid-mid: #0a1730; --solid-lo: #060f20;
+  --bg-2: rgb(0 150 255 / 0.3); --bg-3: rgb(30 90 255 / 0.22);
+  --theme-lock: #5ef0e0; --theme-lock-soft: #c4fbf5;
+}
+
+:root[data-theme='emerald'] {
+  --ink: #04120e; --text: #e9fff5; --muted: #a3d4c0;
+  --violet: #2fe08a; --blue: #12a37a; --lilac: #9ff0c8;
+  --glow-rgb: 30 200 120; --edge-rgb: 150 240 200; --soft-rgb: 90 210 160;
+  --shade-rgb: 5 18 16; --shade2-rgb: 8 28 24;
+  --grad-a: #17a463; --grad-b: #0b8a7a; --bar-a: #5af0a8; --bar-b: #0f8f66; --ring: #7dffb0;
+  --solid-hi: #0f2a22; --solid-mid: #0a1f19; --solid-lo: #06140f;
+  --bg-2: rgb(20 200 120 / 0.28); --bg-3: rgb(0 150 140 / 0.22);
+  --theme-lock: #ffe14a; --theme-lock-soft: #fff3b0;
+}
+
+:root[data-theme='crimson'] {
+  --ink: #12040a; --text: #fff0f1; --muted: #e0aab0;
+  --violet: #ff4d5e; --blue: #c4143c; --lilac: #ffa8b3;
+  --glow-rgb: 255 60 80; --edge-rgb: 255 170 180; --soft-rgb: 255 110 120;
+  --shade-rgb: 20 6 10; --shade2-rgb: 34 10 16;
+  --grad-a: #d91f3c; --grad-b: #a3122f; --bar-a: #ff7a85; --bar-b: #b8102e; --ring: #ff9a5c;
+  --solid-hi: #2e0f18; --solid-mid: #220a12; --solid-lo: #16060c;
+  --bg-2: rgb(255 40 70 / 0.28); --bg-3: rgb(190 20 60 / 0.22);
+  --theme-lock: #ffd24a; --theme-lock-soft: #fff0b8;
+}
+
+:root[data-theme='amber'] {
+  --ink: #100a02; --text: #fff6e6; --muted: #d9c29a;
+  --violet: #ffb02e; --blue: #e8750c; --lilac: #ffd98a;
+  --glow-rgb: 255 160 30; --edge-rgb: 255 220 150; --soft-rgb: 255 190 90;
+  --shade-rgb: 18 11 4; --shade2-rgb: 30 19 6;
+  --grad-a: #d97706; --grad-b: #c2410c; --bar-a: #ffc65a; --bar-b: #d9640a; --ring: #ffe066;
+  --solid-hi: #2c1d0a; --solid-mid: #201407; --solid-lo: #150d04;
+  --bg-2: rgb(255 150 20 / 0.26); --bg-3: rgb(230 90 10 / 0.2);
+  --theme-lock: #5cf0b0; --theme-lock-soft: #c8fbe6;
+}
+
+/* ---------- Special: colours plus scenery (see ThemeBackdrop.tsx) ---------- */
+:root[data-theme='christmas'] {
+  --ink: #050f09; --text: #fff8ee; --muted: #cfe3d4;
+  --violet: #ff3b4a; --blue: #1f9d55; --lilac: #ffe08a;
+  --glow-rgb: 230 40 60; --edge-rgb: 255 215 130; --soft-rgb: 120 220 150;
+  --shade-rgb: 6 18 12; --shade2-rgb: 10 30 20;
+  --grad-a: #c8102e; --grad-b: #137a3f; --bar-a: #ff5a64; --bar-b: #1f9d55; --ring: #ffd76a;
+  --solid-hi: #12301f; --solid-mid: #0c2216; --solid-lo: #07150d;
+  --bg-2: rgb(220 30 50 / 0.28); --bg-3: rgb(30 160 90 / 0.26);
+  --theme-lock: #ffd76a; --theme-lock-soft: #fff0bd;
+}
+
+:root[data-theme='sakura'] {
+  --ink: #14060e; --text: #fff0f6; --muted: #e3b5c9;
+  --violet: #ff7eb6; --blue: #e0457b; --lilac: #ffc2dc;
+  --glow-rgb: 255 110 170; --edge-rgb: 255 205 225; --soft-rgb: 255 150 190;
+  --shade-rgb: 24 8 16; --shade2-rgb: 38 14 26;
+  --grad-a: #e0457b; --grad-b: #b8305f; --bar-a: #ff9cc7; --bar-b: #c93a6f; --ring: #ffb7d5;
+  --solid-hi: #351428; --solid-mid: #280e1d; --solid-lo: #1a0812;
+  --bg-2: rgb(255 120 175 / 0.3); --bg-3: rgb(200 40 90 / 0.22);
+  --bg-extra: radial-gradient(circle at 86% 24%, rgb(230 40 70 / 0.3) 0 5.5rem, transparent 5.8rem);
+  --theme-lock: #ffb7d5; --theme-lock-soft: #ffe3ef;
+}
+
+:root[data-theme='sunset'] {
+  --ink: #120614; --text: #fff2ea; --muted: #e6bfb5;
+  --violet: #ff8a3d; --blue: #d6336c; --lilac: #ffc9a0;
+  --glow-rgb: 255 110 60; --edge-rgb: 255 200 160; --soft-rgb: 255 140 110;
+  --shade-rgb: 22 8 22; --shade2-rgb: 36 12 34;
+  --grad-a: #f0562a; --grad-b: #b8225a; --bar-a: #ffb35c; --bar-b: #d6336c; --ring: #ffd166;
+  --solid-hi: #3a1530; --solid-mid: #2a0f26; --solid-lo: #1a0818;
+  --bg-2: rgb(255 120 60 / 0.3); --bg-3: rgb(190 40 120 / 0.28);
+  --bg-extra: linear-gradient(180deg, transparent 50%, rgb(255 110 60 / 0.2) 80%, rgb(214 51 108 / 0.32));
+  --theme-lock: #ffd166; --theme-lock-soft: #fff0c4;
+}
+
+:root[data-theme='neon'] {
+  --ink: #0a0220; --text: #fff0fb; --muted: #d6a8e6;
+  --violet: #ff3fb4; --blue: #00b8e6; --lilac: #7ff3ff;
+  --glow-rgb: 255 50 180; --edge-rgb: 120 240 255; --soft-rgb: 255 90 200;
+  --shade-rgb: 12 4 26; --shade2-rgb: 22 8 44;
+  --grad-a: #ff2fa8; --grad-b: #00a6d6; --bar-a: #ff6fd0; --bar-b: #00c8f0; --ring: #00f0ff;
+  --solid-hi: #241046; --solid-mid: #1a0a36; --solid-lo: #100524;
+  --bg-2: rgb(255 40 170 / 0.32); --bg-3: rgb(0 220 255 / 0.22);
+  --theme-lock: #00f0ff; --theme-lock-soft: #b3fbff;
+}
+
+:root[data-theme='tactical'] {
+  --ink: #080a06; --text: #eef2e4; --muted: #b4bda0;
+  --violet: #9bbf3c; --blue: #5c6b3a; --lilac: #d6e58a;
+  --glow-rgb: 150 190 50; --edge-rgb: 210 230 140; --soft-rgb: 150 170 100;
+  --shade-rgb: 10 12 8; --shade2-rgb: 20 24 14;
+  --grad-a: #6f8f23; --grad-b: #4a5a2a; --bar-a: #b5d44a; --bar-b: #5a6b2b; --ring: #ffb020;
+  --solid-hi: #1b2314; --solid-mid: #141a0f; --solid-lo: #0d110a;
+  --bg-2: rgb(140 180 40 / 0.2); --bg-3: rgb(90 100 60 / 0.22);
+  --theme-lock: #ffb020; --theme-lock-soft: #ffe0a0;
+}
+
+/* ---------- Scenery ---------- */
+.theme-scene,
+.theme-particles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+/* Behind the interface, above the page background. */
+.theme-scene {
+  z-index: -1;
+  overflow: hidden;
+}
+
+.theme-scene::before,
+.theme-scene::after {
+  content: '';
+  position: absolute;
+}
+
+/* Falling snow and petals: on top of the interface, small and faint so text stays readable. */
+.theme-particles {
+  z-index: 3;
+  overflow: hidden;
+}
+
+.theme-particles span {
+  position: absolute;
+  top: -1.5rem;
+  animation: theme-fall linear infinite;
+}
+
+.theme-particles[data-fx='snow'] span {
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0.4rem rgb(255 255 255 / 0.7);
+  --drift: 3rem;
+}
+
+.theme-particles[data-fx='petals'] span {
+  border-radius: 80% 0 80% 0;
+  background: linear-gradient(135deg, #ffd3e6, #ff8fbf);
+  --drift: 9rem;
+  animation-name: theme-fall, theme-spin;
+  animation-timing-function: linear, ease-in-out;
+}
+
+@keyframes theme-fall {
+  from {
+    transform: translate3d(0, -2rem, 0);
+  }
+  to {
+    transform: translate3d(var(--drift, 3rem), 110vh, 0);
+  }
+}
+
+@keyframes theme-spin {
+  0%,
+  100% {
+    rotate: -40deg;
+  }
+  50% {
+    rotate: 70deg;
+  }
+}
+
+/* Christmas: a warm band of fairy lights along the top edge. */
+.theme-scene[data-fx='snow']::before {
+  inset: 0 0 auto 0;
+  height: 0.35rem;
+  background: repeating-linear-gradient(90deg, #ff3b4a 0 2rem, #ffd76a 2rem 4rem, #2fe08a 4rem 6rem, #49c6ff 6rem 8rem);
+  box-shadow: 0 0 1.2rem rgb(255 215 106 / 0.6);
+  opacity: 0.85;
+  animation: theme-twinkle 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes theme-twinkle {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+
+/* Sakura: a pale ring around the red sun (the sun itself is in --bg-extra). */
+.theme-scene[data-fx='petals']::before {
+  right: 7%;
+  top: 9%;
+  width: 14rem;
+  height: 14rem;
+  border-radius: 50%;
+  border: 1px solid rgb(255 205 225 / 0.18);
+  box-shadow: 0 0 5rem rgb(255 110 170 / 0.18);
+}
+
+/* Sunset: a striped sun sinking into the horizon. */
+.theme-scene[data-fx='sunset']::before {
+  right: 12%;
+  bottom: -9rem;
+  width: 30rem;
+  height: 30rem;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe27a, #ff8a3d 45%, #d6336c);
+  opacity: 0.42;
+  filter: blur(0.5px);
+  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 1.6rem, transparent 1.6rem 2rem);
+  mask-image: repeating-linear-gradient(180deg, #000 0 1.6rem, transparent 1.6rem 2rem);
+  -webkit-mask-composite: source-over;
+}
+
+.theme-scene[data-fx='sunset']::after {
+  inset: auto 0 0 0;
+  height: 6rem;
+  background: linear-gradient(0deg, rgb(18 6 20 / 0.85), transparent);
+}
+
+/* Neon: a glowing retro sun above a perspective grid floor. */
+.theme-scene[data-fx='neon']::before {
+  left: 50%;
+  bottom: 8%;
+  width: 20rem;
+  height: 20rem;
+  margin-left: -10rem;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ffe45e, #ff3fb4 70%);
+  opacity: 0.3;
+  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 1.4rem, transparent 1.4rem 1.8rem);
+  mask-image: repeating-linear-gradient(180deg, #000 0 1.4rem, transparent 1.4rem 1.8rem);
+  box-shadow: 0 0 6rem rgb(255 63 180 / 0.5);
+}
+
+.theme-scene[data-fx='neon']::after {
+  inset: auto -20% 0 -20%;
+  height: 34%;
+  background:
+    repeating-linear-gradient(90deg, rgb(0 240 255 / 0.55) 0 1px, transparent 1px 4.5rem),
+    repeating-linear-gradient(0deg, rgb(255 63 180 / 0.5) 0 1px, transparent 1px 2.6rem);
+  transform: perspective(26rem) rotateX(62deg);
+  transform-origin: 50% 100%;
+  -webkit-mask-image: linear-gradient(0deg, #000 10%, transparent);
+  mask-image: linear-gradient(0deg, #000 10%, transparent);
+  opacity: 0.55;
+}
+
+/* Tactical: scanlines, a dark vignette and a hazard strip along the bottom edge. */
+.theme-scene[data-fx='tactical']::before {
+  inset: 0;
+  background:
+    repeating-linear-gradient(0deg, rgb(0 0 0 / 0.16) 0 2px, transparent 2px 4px),
+    radial-gradient(ellipse at 50% 50%, transparent 55%, rgb(0 0 0 / 0.55));
+}
+
+.theme-scene[data-fx='tactical']::after {
+  inset: auto 0 0 0;
+  height: 0.4rem;
+  background: repeating-linear-gradient(135deg, #ffb020 0 0.9rem, #11140c 0.9rem 1.8rem);
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-particles span,
+  .theme-scene::before {
+    animation: none;
+  }
+}

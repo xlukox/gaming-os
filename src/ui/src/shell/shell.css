@@ -11,12 +11,31 @@
   --muted: #b9b0e2;
   --violet: #9b6bff;
   --blue: #4a52f5;
+  --accent: var(--violet);
+  /* Theme palette. Every theme in themes.css overrides these; nothing else hardcodes the violet look.
+     The *-rgb tokens are bare triplets so a screen can add its own opacity: rgb(var(--glow-rgb) / 0.4). */
+  --lilac: #b8a4ff;
+  --glow-rgb: 123 75 255;
+  --edge-rgb: 190 160 255;
+  --soft-rgb: 140 110 255;
+  --shade-rgb: 10 8 28;
+  --shade2-rgb: 18 14 44;
+  --grad-a: #7b4dff;
+  --grad-b: #5a5cf5;
+  --bar-a: #a77bff;
+  --bar-b: #5a4ae0;
+  --ring: #49c6ff;
+  --solid-hi: #1a1538;
+  --solid-mid: #120f2b;
+  --solid-lo: #0b0920;
+  --bg-2: rgb(150 70 255 / 0.34);
+  --bg-3: rgb(74 96 255 / 0.22);
   /* Theme colours of the "target lock" animation (Show more). A future theme overrides just these two. */
   --theme-lock: #3dff8b;
   --theme-lock-soft: #b9ffd6;
   /* Glass panels: translucent fill, thin violet edge. */
-  --panel: rgb(22 18 52 / 0.72);
-  --line: rgb(140 110 255 / 0.28);
+  --panel: rgb(var(--shade2-rgb) / 0.72);
+  --line: rgb(var(--soft-rgb) / 0.28);
   --gutter: clamp(1.25rem, 2.5vw, 2.5rem);
 
   /* Everything is sized in rem, so the interface grows with the screen: 16px at 1080p,
@@ -44,8 +63,9 @@ body {
   overflow: hidden;
   background:
     radial-gradient(56rem 32rem at 88% 0%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 70%),
-    radial-gradient(48rem 32rem at 8% 100%, rgb(150 70 255 / 0.34), transparent 70%),
-    radial-gradient(40rem 28rem at 50% 120%, rgb(74 96 255 / 0.22), transparent 70%),
+    radial-gradient(48rem 32rem at 8% 100%, var(--bg-2), transparent 70%),
+    radial-gradient(40rem 28rem at 50% 120%, var(--bg-3), transparent 70%),
+    var(--bg-extra, none),
     var(--ink);
   color: var(--text);
 }
@@ -76,7 +96,7 @@ body::before {
   width: 13.5rem;
   padding: 1.75rem 1rem;
   border-right: 1px solid var(--line);
-  background: rgb(10 8 28 / 0.72);
+  background: rgb(var(--shade-rgb) / 0.72);
 }
 
 .rail-name {
@@ -135,7 +155,7 @@ body::before {
   margin-left: auto;
   padding: 0.05rem 0.55rem;
   border-radius: 999px;
-  background: rgb(110 80 230 / 0.45);
+  background: rgb(var(--soft-rgb) / 0.45);
   color: var(--text);
   font-size: 0.85rem;
 }
@@ -145,9 +165,9 @@ body::before {
 }
 
 .rail-item[aria-current='page'] {
-  border-color: rgb(190 160 255 / 0.55);
-  background: linear-gradient(90deg, #6b3bf0, var(--blue));
-  box-shadow: 0 0 1.4rem rgb(123 75 255 / 0.55);
+  border-color: rgb(var(--edge-rgb) / 0.55);
+  background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
+  box-shadow: 0 0 1.4rem rgb(var(--glow-rgb) / 0.55);
   color: #fff;
 }
 
@@ -243,9 +263,9 @@ body::before {
 }
 
 .ring-value {
-  stroke: #49c6ff;
+  stroke: var(--ring);
   stroke-linecap: round;
-  filter: drop-shadow(0 0 2px #49c6ff);
+  filter: drop-shadow(0 0 2px var(--ring));
 }
 
 .stat {
@@ -265,7 +285,7 @@ body::before {
 }
 
 .stat .icon {
-  color: #b8a4ff;
+  color: var(--lilac);
 }
 
 .bars {
@@ -279,19 +299,19 @@ body::before {
 .bars span {
   flex: 1;
   border-radius: 0.2rem 0.2rem 0 0;
-  background: linear-gradient(180deg, #a77bff, #5a4ae0);
-  box-shadow: 0 0 0.4rem rgb(150 110 255 / 0.5);
+  background: linear-gradient(180deg, var(--bar-a), var(--bar-b));
+  box-shadow: 0 0 0.4rem rgb(var(--glow-rgb) / 0.5);
 }
 
 .outline {
   padding: 0.4rem 1.4rem;
   border: 1px solid var(--line);
   border-radius: 0.5rem;
-  background: rgb(60 40 140 / 0.35);
+  background: rgb(var(--soft-rgb) / 0.35);
   font-weight: 600 !important;
   font-size: 0.9rem !important;
 }
 
 .outline:hover {
-  border-color: rgb(190 160 255 / 0.65);
+  border-color: rgb(var(--edge-rgb) / 0.65);
 }

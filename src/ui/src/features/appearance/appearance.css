@@ -1,0 +1,99 @@
+.appearance {
+  padding: 4rem var(--gutter);
+  overflow-y: auto;
+}
+
+.appearance h1 {
+  margin: 0 0 2.5rem;
+  font-size: 3rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.appearance section {
+  margin-bottom: 3rem;
+}
+
+.appearance h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.appearance section > p {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+}
+
+.theme-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 1rem;
+  margin-top: 1.25rem;
+}
+
+.theme-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.75rem 1rem;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease-out,
+    box-shadow 0.2s ease-out;
+}
+
+.theme-card:hover {
+  border-color: rgb(var(--edge-rgb) / 0.65);
+}
+
+.theme-card[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: 0 0 1.4rem rgb(var(--glow-rgb) / 0.45);
+}
+
+.theme-card:focus-visible {
+  outline: 0.2rem solid #fff;
+  outline-offset: 0.15rem;
+}
+
+/* A miniature of the theme, painted with its own colours whatever theme is active now. */
+.theme-preview {
+  position: relative;
+  display: block;
+  height: 5.5rem;
+  margin-bottom: 0.4rem;
+  border-radius: 0.65rem;
+  background:
+    radial-gradient(circle at 85% 10%, color-mix(in oklab, var(--p-main) 55%, transparent), transparent 60%),
+    radial-gradient(circle at 10% 100%, color-mix(in oklab, var(--p-second) 55%, transparent), transparent 60%),
+    var(--p-base);
+  overflow: hidden;
+}
+
+.theme-preview-bar {
+  position: absolute;
+  left: 0.75rem;
+  bottom: 0.75rem;
+  width: 45%;
+  height: 0.9rem;
+  border-radius: 0.3rem;
+  background: linear-gradient(90deg, var(--p-main), var(--p-second));
+  box-shadow: 0 0 0.8rem color-mix(in oklab, var(--p-main) 60%, transparent);
+}
+
+.theme-name {
+  padding: 0 0.25rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.theme-desc {
+  padding: 0 0.25rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
