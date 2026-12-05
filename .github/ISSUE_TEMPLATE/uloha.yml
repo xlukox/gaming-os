@@ -1,0 +1,37 @@
+name: Úloha
+description: Jedna úloha pre jedného človeka, hotová za deň-dva.
+body:
+  - type: dropdown
+    id: modul
+    attributes:
+      label: Modul
+      options:
+        - Platforma (host, Core, databáza, CI)
+        - Rozhranie (shell, dizajn, obrazovky)
+        - Library (knižnica hier)
+        - Activity (relácie a štatistiky)
+        - Intel (novinky)
+        - System (hardvér a ovládače)
+        - Doctor / AI
+        - Iné
+    validations:
+      required: true
+  - type: textarea
+    id: co
+    attributes:
+      label: Čo treba spraviť
+      description: Z pohľadu hráča, nie kódu.
+    validations:
+      required: true
+  - type: textarea
+    id: hotovo
+    attributes:
+      label: Hotovo, keď
+      description: Podľa čoho sa dá overiť, že je úloha splnená.
+    validations:
+      required: true
+  - type: textarea
+    id: pozor
+    attributes:
+      label: Na čo si dať pozor
+      description: Zdieľané súbory, závislosti na iných úlohách, odkaz na kapitolu v docs/PLAN.md.
