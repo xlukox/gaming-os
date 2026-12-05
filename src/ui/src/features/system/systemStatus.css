@@ -22,8 +22,8 @@
 .system-toggle:hover,
 .system-toggle:focus-visible,
 .system-toggle[aria-expanded='true'] {
-  border-color: rgb(190 160 255 / 0.45);
-  background: rgb(110 80 230 / 0.18);
+  border-color: rgb(var(--edge-rgb) / 0.45);
+  background: rgb(var(--soft-rgb) / 0.18);
   outline: none;
 }
 
@@ -108,10 +108,10 @@
 
 .system-sparkline path {
   fill: none;
-  stroke: #49c6ff;
+  stroke: var(--ring);
   stroke-width: 1.5;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 3px #49c6ff);
+  filter: drop-shadow(0 0 3px var(--ring));
 }
 
 .system-spark-shift {
@@ -136,11 +136,11 @@
   padding: 1rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
-  background: rgb(18 14 44 / 0.94);
+  background: rgb(var(--shade2-rgb) / 0.94);
   backdrop-filter: blur(1rem);
   box-shadow:
     0 1.2rem 2.5rem rgb(0 0 0 / 0.55),
-    0 0 1.8rem rgb(123 75 255 / 0.25);
+    0 0 1.8rem rgb(var(--glow-rgb) / 0.25);
   animation: system-open 0.16s ease-out;
   transform-origin: bottom left;
   scrollbar-width: thin;
@@ -240,8 +240,8 @@
 
 .system-item:hover,
 .system-item:focus-visible {
-  border-color: rgb(190 160 255 / 0.45);
-  background: rgb(110 80 230 / 0.22);
+  border-color: rgb(var(--edge-rgb) / 0.45);
+  background: rgb(var(--soft-rgb) / 0.22);
   outline: none;
 }
 
@@ -249,12 +249,12 @@
   flex: none;
   width: 1.1rem;
   height: 1.1rem;
-  border: 2px solid #b8a4ff;
+  border: 2px solid var(--lilac);
   border-radius: 0.3rem;
 }
 
 .system-item[aria-pressed='true'] .system-check {
-  background: #9b6bff
+  background: var(--violet)
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12l5 5 9-10' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
     center / 80% no-repeat;
 }
@@ -262,14 +262,14 @@
 .system-action {
   justify-content: center;
   margin-top: 0.4rem;
-  background: linear-gradient(90deg, #7b4bff, #4a52f5);
+  background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
   font-weight: 700;
 }
 
 .system-action:hover,
 .system-action:focus-visible {
   border-color: rgb(255 255 255 / 0.6);
-  box-shadow: 0 0 1.2rem rgb(123 75 255 / 0.55);
+  box-shadow: 0 0 1.2rem rgb(var(--glow-rgb) / 0.55);
   outline: none;
 }
 

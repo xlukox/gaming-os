@@ -62,8 +62,8 @@
 }
 
 .chip.primary {
-  border-color: rgb(210 190 255 / 0.7);
-  background: linear-gradient(90deg, #7b3ff2, var(--blue));
+  border-color: rgb(var(--edge-rgb) / 0.7);
+  background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
 }
 
 /* Add game uses the same turquoise as the Play button hover, with a soft fade into a deeper turquoise. */
@@ -114,9 +114,9 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgb(9 7 28 / 0.95) 0%, rgb(9 7 28 / 0.55) 40%, transparent 75%),
-    radial-gradient(30rem 30rem at 78% 40%, rgb(123 75 255 / 0.28), transparent 65%),
-    linear-gradient(160deg, #1a1538, #0b0920);
+    linear-gradient(90deg, rgb(var(--shade-rgb) / 0.95) 0%, rgb(var(--shade-rgb) / 0.55) 40%, transparent 75%),
+    radial-gradient(30rem 30rem at 78% 40%, rgb(var(--glow-rgb) / 0.28), transparent 65%),
+    linear-gradient(160deg, var(--solid-hi), var(--solid-lo));
   animation: hero-in 0.5s ease-out;
 }
 
@@ -128,13 +128,13 @@
   width: min(16rem, 28%);
   opacity: 0.5;
   transform: translateY(-50%);
-  filter: drop-shadow(0 0 2.5rem rgb(123 75 255 / 0.5));
+  filter: drop-shadow(0 0 2.5rem rgb(var(--glow-rgb) / 0.5));
 }
 
 .spotlight-art.has-art {
   background:
-    linear-gradient(90deg, rgb(9 7 28 / 0.92) 0%, rgb(9 7 28 / 0.45) 38%, transparent 70%),
-    linear-gradient(0deg, rgb(9 7 28 / 0.7), transparent 45%),
+    linear-gradient(90deg, rgb(var(--shade-rgb) / 0.92) 0%, rgb(var(--shade-rgb) / 0.45) 38%, transparent 70%),
+    linear-gradient(0deg, rgb(var(--shade-rgb) / 0.7), transparent 45%),
     var(--hero) right center / cover no-repeat;
   animation:
     hero-in 0.5s ease-out,
@@ -297,7 +297,7 @@
 .hero-chips span {
   padding: 0.25rem 0.65rem;
   border-radius: 0.5rem;
-  background: rgb(140 110 255 / 0.24);
+  background: rgb(var(--soft-rgb) / 0.24);
 }
 
 .collections-list {
@@ -321,7 +321,7 @@
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 0.6rem;
-  background: rgb(7 6 22 / 0.7);
+  background: rgb(var(--shade-rgb) / 0.7);
   color: var(--text);
   font: inherit;
 }
@@ -375,7 +375,7 @@
   border: 1px solid var(--line);
   border-radius: 0.9rem;
   /* Solid, not see-through: same colour as --panel without its 72% alpha. */
-  background: color-mix(in oklab, rgb(22 18 52) 92%, black);
+  background: color-mix(in oklab, rgb(var(--shade2-rgb)) 92%, black);
   box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.5);
   scrollbar-width: thin;
 }
@@ -497,7 +497,7 @@
   width: 0.22rem;
   border-radius: 999px;
   background: rgb(255 255 255 / 0.9);
-  box-shadow: 0 0 0.8rem rgb(123 75 255 / 0.9);
+  box-shadow: 0 0 0.8rem rgb(var(--glow-rgb) / 0.9);
   pointer-events: none;
 }
 
@@ -521,7 +521,7 @@
   padding: 0 0 0.2rem;
   border: 1px solid rgb(255 255 255 / 0.25);
   border-radius: 50%;
-  background: rgb(7 6 22 / 0.8);
+  background: rgb(var(--shade-rgb) / 0.8);
   color: #fff;
   font: inherit;
   font-size: 1.9rem;
@@ -557,7 +557,7 @@
 }
 
 .shelf-arrow:hover {
-  background: rgb(123 75 255 / 0.9);
+  background: rgb(var(--glow-rgb) / 0.9);
 }
 
 .cover {
@@ -571,9 +571,9 @@
   border-radius: 0.85rem;
   /* Default card for a game without artwork: dark, with the Gaming OS mark (see .cover-mark). */
   background:
-    linear-gradient(to top, rgb(7 6 22 / 0.9), transparent 55%),
-    radial-gradient(10rem 10rem at 50% 35%, rgb(123 75 255 / 0.22), transparent 70%),
-    linear-gradient(160deg, #1a1538, #0b0920);
+    linear-gradient(to top, rgb(var(--shade-rgb) / 0.9), transparent 55%),
+    radial-gradient(10rem 10rem at 50% 35%, rgb(var(--glow-rgb) / 0.22), transparent 70%),
+    linear-gradient(160deg, var(--solid-hi), var(--solid-lo));
   background-size: cover;
   background-position: center;
   box-shadow: 0 0.6rem 1.5rem rgb(0 0 0 / 0.35);
@@ -600,7 +600,7 @@
   width: 42%;
   opacity: 0.85;
   transform: translate(-50%, -50%);
-  filter: drop-shadow(0 0 1rem rgb(123 75 255 / 0.45));
+  filter: drop-shadow(0 0 1rem rgb(var(--glow-rgb) / 0.45));
   pointer-events: none;
 }
 
@@ -621,7 +621,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgb(7 6 22 / 0.55);
+  background: rgb(var(--shade-rgb) / 0.55);
   color: rgb(255 255 255 / 0.85);
   font: inherit;
   font-size: 1.15rem;
@@ -635,7 +635,7 @@
 }
 
 .card-star:hover {
-  background: rgb(7 6 22 / 0.85);
+  background: rgb(var(--shade-rgb) / 0.85);
   color: #ffd76a;
 }
 
@@ -663,7 +663,7 @@
   padding: 1.5rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
-  background: #120f2b;
+  background: var(--solid-mid);
   box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
 }
 
@@ -1192,7 +1192,7 @@
   overflow-y: auto;
   border: 1px solid color-mix(in oklab, var(--lock) 55%, transparent);
   border-radius: 0.6rem;
-  background: #0d0b22;
+  background: var(--solid-lo);
   box-shadow:
     0 0 3rem color-mix(in oklab, var(--lock) 22%, transparent),
     0 1.5rem 4rem rgb(0 0 0 / 0.65);
@@ -1205,7 +1205,7 @@
   height: 12rem;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #1a1540, #0d0b22);
+  background: linear-gradient(135deg, var(--solid-hi), var(--solid-lo));
   background-size: cover;
   background-position: center 25%;
   mask-image: linear-gradient(#000 55%, transparent);
@@ -1285,7 +1285,7 @@
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 50%;
-  background: rgb(10 8 28 / 0.7);
+  background: rgb(var(--shade-rgb) / 0.7);
   color: inherit;
 }
 
@@ -1331,7 +1331,7 @@
   padding: 1rem 1.2rem;
   border: 1px solid var(--line);
   border-radius: 0.8rem;
-  background: rgb(140 110 255 / 0.08);
+  background: rgb(var(--soft-rgb) / 0.08);
   max-height: 14rem;
   overflow-y: auto;
 }
@@ -1528,7 +1528,7 @@
 /* Same dark fill as the card stars in the top right corner of each card. */
 .spotlight-actions .card-star:hover,
 .spotlight-actions .card-star:focus-visible {
-  background: rgb(7 6 22 / 0.85);
+  background: rgb(var(--shade-rgb) / 0.85);
   color: #ffd76a;
 }
 
@@ -1554,7 +1554,7 @@
   top: 0.8rem;
   left: 0.8rem;
   z-index: 2;
-  background: rgb(10 8 28 / 0.7);
+  background: rgb(var(--shade-rgb) / 0.7);
 }
 
 /* The game's categories, side by side (at most five, each shortened when too long). */
@@ -1575,7 +1575,7 @@
   padding: 0.25rem 0.8rem;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgb(140 110 255 / 0.12);
+  background: rgb(var(--soft-rgb) / 0.12);
   font-size: 0.85rem;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1629,7 +1629,7 @@
   padding: 0;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: rgb(140 110 255 / 0.12);
+  background: rgb(var(--soft-rgb) / 0.12);
   color: inherit;
   cursor: pointer;
   transition:
