@@ -28,5 +28,12 @@
   "home.card.memory.short": "Pripomenie ti príbeh, postup a ciele, keď sa k hre vrátiš.",
   "home.prevGame": "Predchádzajúca hra",
   "home.nextGame": "Ďalšia hra",
-  "home.slide": "Hra {n} z {total}: {title}"
+  "home.slide": "Hra {n} z {total}: {title}",
+  "home.account.menu": "Účet a nastavenia",
+  "home.account.profile": "Môj profil",
+  "home.account.soon": "Čoskoro",
+  "home.account.app": "Aplikácia",
+  "home.account.language": "Jazyk",
+  "home.account.languageName": "Slovenčina",
+  "home.account.size": "Veľkosť rozhrania"
 }
