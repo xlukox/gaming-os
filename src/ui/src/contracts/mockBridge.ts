@@ -1,16 +1,16 @@
-import type { BoostStateDto, Bridge, GameDto, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto } from './api';
+import type { BoostStateDto, Bridge, GameDto, Genre, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto } from './api';
 
 type MockTitle = Pick<GameDto, 'id' | 'title' | 'platform' | 'installed' | 'playtimeMinutes' | 'accentColor'> &
-  Partial<Pick<GameDto, 'lastPlayedAt' | 'favorite' | 'collections'>>;
+  Partial<Pick<GameDto, 'lastPlayedAt' | 'favorite' | 'collections' | 'genre'>>;
 
 // Fictional titles on purpose: no real game names or artwork in the repository.
 const titles: MockTitle[] = [
-  { id: 1, title: 'Neon Drift', platform: 'steam', installed: true, playtimeMinutes: 2530, accentColor: '#2fe6de', lastPlayedAt: '2026-12-04T20:15:00Z', favorite: true, collections: ['With friends'] },
-  { id: 2, title: 'Hollow Tides', platform: 'epic', installed: true, playtimeMinutes: null, accentColor: '#3d7bff' },
-  { id: 3, title: 'Iron Orchard', platform: 'gog', installed: true, playtimeMinutes: 410, accentColor: '#9b5cff', lastPlayedAt: '2026-11-28T18:00:00Z' },
-  { id: 4, title: 'Starfall Protocol', platform: 'steam', installed: false, playtimeMinutes: 6120, accentColor: '#ff5ca8', collections: ['With friends'] },
-  { id: 5, title: 'Paper Kingdoms', platform: 'gog', installed: true, playtimeMinutes: 95, accentColor: '#5cc8ff' },
-  { id: 6, title: 'Deep Signal', platform: 'steam', installed: true, playtimeMinutes: 1280, accentColor: '#7a6bff', favorite: true },
+  { id: 1, title: 'Neon Drift', platform: 'steam', installed: true, playtimeMinutes: 2530, accentColor: '#2fe6de', genre: 'racing', lastPlayedAt: '2026-12-04T20:15:00Z', favorite: true, collections: ['With friends'] },
+  { id: 2, title: 'Hollow Tides', platform: 'epic', installed: true, playtimeMinutes: null, accentColor: '#3d7bff', genre: 'rpg' },
+  { id: 3, title: 'Iron Orchard', platform: 'gog', installed: true, playtimeMinutes: 410, accentColor: '#9b5cff', genre: 'strategy', lastPlayedAt: '2026-11-28T18:00:00Z' },
+  { id: 4, title: 'Starfall Protocol', platform: 'steam', installed: false, playtimeMinutes: 6120, accentColor: '#ff5ca8', genre: 'shooter', collections: ['With friends'] },
+  { id: 5, title: 'Paper Kingdoms', platform: 'gog', installed: true, playtimeMinutes: 95, accentColor: '#5cc8ff', genre: 'strategy' },
+  { id: 6, title: 'Deep Signal', platform: 'steam', installed: true, playtimeMinutes: 1280, accentColor: '#7a6bff', genre: 'horror', favorite: true },
   { id: 7, title: 'Ashen Circuit', platform: 'epic', installed: true, playtimeMinutes: null, accentColor: '#22d3a6' },
   { id: 8, title: 'Lantern Road', platform: 'manual', installed: true, playtimeMinutes: 30, accentColor: '#c05cff' },
   { id: 9, title: 'Velvet Heist', platform: 'rockstar', installed: true, playtimeMinutes: null, accentColor: '#ffb347' },
@@ -73,6 +73,7 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
   const games: GameDto[] = titles.map((game) => ({
     lastPlayedAt: null,
     favorite: false,
+    genre: null,
     collections: [],
     ...game,
     coverUrl: null,
@@ -88,6 +89,7 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
     steamLinked = false; // the snapshot has installed games only
   }, () => {});
   let nextId = 100;
+  let pickedExe: string | null = null;
   const listeners = new Set<(data: void) => void>();
   const changed = () => listeners.forEach((listener) => listener(undefined));
 
@@ -104,15 +106,26 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
     gameCount: games.filter((g) => g.platform === platform && (platform !== 'steam' || steamLinked || g.installed)).length,
   });
 
-  type Params = { gameId: number; favorite: boolean; collections: string[]; apiKey: string } & Parameters<typeof applyBoost>[0];
+  type Params = { gameId: number; title: string; genre: Genre | null; favorite: boolean; collections: string[]; apiKey: string } & Parameters<typeof applyBoost>[0];
   const handlers: Record<string, (params: Params) => unknown> = {
     'library.list': () => games.filter((g) => g.platform !== 'steam' || steamLinked || g.installed),
     'library.launch': () => undefined,
     'library.platforms': () => allPlatforms.map(status),
-    'library.addGame': () => {
+    // The browser's file picker stands in for the host's. A browser never reveals the folder, and a game added
+    // here cannot be launched: only the Gaming OS window can start programs.
+    'library.pickExe': async () => {
+      const name = await pickProgramName();
+      if (!name) return null;
+      pickedExe = name;
+      return { fileName: name, suggestedTitle: name.replace(/.exe$/i, ''), folder: '(browser preview)' };
+    },
+    'library.addGame': ({ title, genre }) => {
+      if (!pickedExe) throw new Error('Pick a program first.');
+      const picked = pickedExe;
+      pickedExe = null;
       const game: GameDto = {
-        id: nextId++, title: 'Picked Game', platform: 'manual', installed: true, playtimeMinutes: null, lastPlayedAt: null,
-        accentColor: '#e05cff', coverUrl: null, heroUrl: null, logoUrl: null, favorite: false, collections: [],
+        id: nextId++, title: title.trim() || picked.replace(/.exe$/i, ''), platform: 'manual', installed: true, playtimeMinutes: null, lastPlayedAt: null,
+        accentColor: '#e05cff', coverUrl: null, heroUrl: null, logoUrl: null, favorite: false, genre, collections: [],
       };
       games.push(game);
       changed();
@@ -131,6 +144,7 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
       changed();
       return find(gameId);
     },
+    'library.setGenre': ({ gameId, genre }) => void (find(gameId).genre = genre),
     'library.setFavorite': ({ gameId, favorite }) => void (find(gameId).favorite = favorite),
     'library.setCollections': ({ gameId, collections }) => void (find(gameId).collections = [...new Set(collections)]),
     'library.linkSteam': ({ apiKey }) => {
@@ -174,6 +188,19 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
       return () => listeners.delete(handler);
     },
   } as Bridge;
+}
+
+/** The file name of a program chosen in the browser; null when cancelled or outside a browser (tests pretend). */
+function pickProgramName(): Promise<string | null> {
+  if (typeof document === 'undefined') return Promise.resolve('picked-game.exe');
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.exe';
+    input.addEventListener('cancel', () => resolve(null));
+    input.addEventListener('change', () => resolve(input.files?.[0]?.name ?? null));
+    input.click();
+  });
 }
 
 /** A picture chosen in the browser, as a data address; null when cancelled or outside a browser (tests). */

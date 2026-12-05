@@ -1,4 +1,4 @@
-import type { GameDto, Platform } from '../../contracts/api';
+import type { GameDto, Genre } from '../../contracts/api';
 
 /** One entry of the category bar. `label` is a translation key, except for the user's own collections. */
 export interface Category {
@@ -8,18 +8,20 @@ export interface Category {
   count: number;
 }
 
+/** The genres in the order their rows appear. A game without one is filed under 'other'. */
+export const GENRES: Genre[] = [
+  'action', 'shooter', 'rpg', 'adventure', 'strategy', 'simulation', 'racing', 'sports', 'horror', 'puzzle', 'casual', 'indie',
+];
+
 /** How long a game counts as "recently played". */
 export const RECENT_DAYS = 14;
-
-// Fixed order, so a platform does not jump around when its game count changes.
-const platformOrder: Platform[] = ['steam', 'epic', 'gog', 'ubisoft', 'ea', 'battlenet', 'rockstar', 'xbox', 'manual'];
 
 const isRecent = (game: GameDto, now: Date) =>
   game.lastPlayedAt !== null && now.getTime() - new Date(game.lastPlayedAt).getTime() <= RECENT_DAYS * 86_400_000;
 
 /**
- * Categories for the bar: the fixed ones always, then each platform and each of the user's collections
- * that has at least one game. Empty fixed categories stay so the bar does not change shape.
+ * Categories: the fixed ones, then each genre and each of the user's collections that has at least one game.
+ * Platforms are deliberately not categories: a game shows its platform as a label instead.
  */
 export function buildCategories(games: GameDto[], now = new Date()): Category[] {
   const fixed: Category[] = [
@@ -32,14 +34,16 @@ export function buildCategories(games: GameDto[], now = new Date()): Category[] 
   if (notInstalled > 0)
     fixed.splice(2, 0, { id: 'notInstalled', label: 'library.category.notInstalled', translate: true, count: notInstalled });
 
-  const platforms = platformOrder
-    .map((platform) => ({
-      id: `platform:${platform}`,
-      label: `library.platform.${platform}`,
-      translate: true,
-      count: games.filter((g) => g.platform === platform).length,
-    }))
-    .filter((c) => c.count > 0);
+  const genres: Category[] = GENRES.map((genre) => ({
+    id: `genre:${genre}`,
+    label: `library.genre.${genre}`,
+    translate: true,
+    count: games.filter((g) => g.genre === genre).length,
+  })).filter((c) => c.count > 0);
+  // Games without a genre only get a row of their own when there are genre rows to tell them apart from.
+  const noGenre = games.filter((g) => !g.genre).length;
+  if (genres.length > 0 && noGenre > 0)
+    genres.push({ id: 'genre:other', label: 'library.genre.other', translate: true, count: noGenre });
 
   const names = [...new Set(games.flatMap((g) => g.collections))].sort((a, b) => a.localeCompare(b));
   const collections = names.map((name) => ({
@@ -49,7 +53,7 @@ export function buildCategories(games: GameDto[], now = new Date()): Category[] 
     count: games.filter((g) => g.collections.includes(name)).length,
   }));
 
-  return [...fixed, ...platforms, ...collections];
+  return [...fixed, ...genres, ...collections];
 }
 
 /** The games of one category. "Recently played" is sorted newest first; everything else keeps the library's order. */
@@ -61,7 +65,8 @@ export function filterGames(games: GameDto[], categoryId: string, now = new Date
     return games
       .filter((g) => isRecent(g, now))
       .sort((a, b) => new Date(b.lastPlayedAt!).getTime() - new Date(a.lastPlayedAt!).getTime());
-  if (categoryId.startsWith('platform:')) return games.filter((g) => g.platform === categoryId.slice('platform:'.length));
+  if (categoryId === 'genre:other') return games.filter((g) => !g.genre);
+  if (categoryId.startsWith('genre:')) return games.filter((g) => g.genre === categoryId.slice('genre:'.length));
   if (categoryId.startsWith('collection:')) {
     const name = categoryId.slice('collection:'.length);
     return games.filter((g) => g.collections.includes(name));
@@ -86,11 +91,11 @@ export interface Shelf {
 }
 
 /**
- * The rows of the library screen, top to bottom: ready to play, recently played, favourites, not downloaded,
- * then one row per platform and per collection. Empty rows are left out; "all" is not a row of its own.
+ * The rows of the library screen, top to bottom: ready to play, favourites (only once a game is starred), recently played, not downloaded,
+ * then one row per genre and per collection. Empty rows are left out; "all" is not a row of its own.
  */
 export function buildShelves(games: GameDto[], now = new Date()): Shelf[] {
-  const order = ['installed', 'recent', 'favorites', 'notInstalled'];
+  const order = ['installed', 'favorites', 'recent', 'notInstalled'];
   const categories = buildCategories(games, now).filter((c) => c.id !== 'all' && c.count > 0);
   const fixed = order.flatMap((id) => categories.filter((c) => c.id === id));
   const rest = categories.filter((c) => !order.includes(c.id));

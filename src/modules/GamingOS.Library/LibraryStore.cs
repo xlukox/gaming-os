@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using GamingOS.Core;
+using GamingOS.Library.Artwork;
 using GamingOS.Library.Steam;
 
 namespace GamingOS.Library;
@@ -9,7 +10,8 @@ namespace GamingOS.Library;
 public sealed record ManualGame(long Id, string Title, string ExePath);
 
 /// <summary>What the user chose for a game.</summary>
-public sealed record GamePrefs(bool Favorite, IReadOnlyList<string> Collections);
+/// <param name="Genre">The genre the user picked; null = none picked (the automatic one is used).</param>
+public sealed record GamePrefs(bool Favorite, IReadOnlyList<string> Collections, string? Genre = null);
 
 /// <summary>The library's own tables (prefix lib_): manual games, favourites and collections, and the cached Steam owned list.</summary>
 public sealed class LibraryStore
@@ -38,6 +40,14 @@ public sealed class LibraryStore
         """
         CREATE TABLE lib_artwork_checks ( -- when SteamGridDB was last asked about a game; images themselves are files
             game_id    INTEGER PRIMARY KEY,
+            checked_at TEXT NOT NULL
+        );
+        """,
+        """
+        ALTER TABLE lib_game_prefs ADD COLUMN genre TEXT; -- the user's own choice; wins over lib_game_genres
+        CREATE TABLE lib_game_genres ( -- found automatically; genre is NULL when nothing was found at checked_at
+            game_id    INTEGER PRIMARY KEY,
+            genre      TEXT,
             checked_at TEXT NOT NULL
         );
         """,
@@ -91,7 +101,7 @@ public sealed class LibraryStore
     {
         using var connection = _db.Open();
         using var read = connection.CreateCommand();
-        read.CommandText = "SELECT game_id, favorite, collections FROM lib_game_prefs";
+        read.CommandText = "SELECT game_id, favorite, collections, genre FROM lib_game_prefs";
         using var rows = read.ExecuteReader();
         var prefs = new Dictionary<long, GamePrefs>();
         while (rows.Read())
@@ -105,13 +115,45 @@ public sealed class LibraryStore
             {
                 collections = [];
             }
-            prefs[rows.GetInt64(0)] = new GamePrefs(rows.GetInt64(1) != 0, collections);
+            var genre = rows.IsDBNull(3) ? null : rows.GetString(3);
+            prefs[rows.GetInt64(0)] = new GamePrefs(rows.GetInt64(1) != 0, collections, GameGenres.IsKnown(genre) ? genre : null);
         }
         return prefs;
     }
 
     public void SetFavorite(long gameId, bool favorite) =>
         Upsert(gameId, "favorite", favorite ? 1 : 0);
+
+    /// <summary>Stores the user's genre for a game; null goes back to the automatic one. Unknown genres are refused.</summary>
+    public void SetGenre(long gameId, string? genre)
+    {
+        if (genre is not null && !GameGenres.IsKnown(genre)) throw new ArgumentException($"Unknown genre '{genre}'.");
+        Upsert(gameId, "genre", (object?)genre ?? DBNull.Value);
+    }
+
+    /// <summary>Genres found automatically, with when each game was checked; a null genre means nothing was found.</summary>
+    public IReadOnlyDictionary<long, (string? Genre, DateTimeOffset CheckedAt)> AutoGenres()
+    {
+        using var connection = _db.Open();
+        using var read = connection.CreateCommand();
+        read.CommandText = "SELECT game_id, genre, checked_at FROM lib_game_genres";
+        using var rows = read.ExecuteReader();
+        var genres = new Dictionary<long, (string?, DateTimeOffset)>();
+        while (rows.Read())
+            genres[rows.GetInt64(0)] = (rows.IsDBNull(1) ? null : rows.GetString(1), DateTimeOffset.Parse(rows.GetString(2), CultureInfo.InvariantCulture));
+        return genres;
+    }
+
+    public void SetAutoGenre(long gameId, string? genre, DateTimeOffset at)
+    {
+        using var connection = _db.Open();
+        using var write = connection.CreateCommand();
+        write.CommandText = "INSERT OR REPLACE INTO lib_game_genres (game_id, genre, checked_at) VALUES ($id, $genre, $at)";
+        write.Parameters.AddWithValue("$id", gameId);
+        write.Parameters.AddWithValue("$genre", (object?)genre ?? DBNull.Value);
+        write.Parameters.AddWithValue("$at", at.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
+        write.ExecuteNonQuery();
+    }
 
     /// <summary>Stores trimmed, distinct, non-empty names; at most 40 characters each.</summary>
     public void SetCollections(long gameId, IEnumerable<string> collections) =>
@@ -124,7 +166,7 @@ public sealed class LibraryStore
     {
         using var connection = _db.Open();
         using var write = connection.CreateCommand();
-        // column is one of two fixed names chosen above, never text from the UI.
+        // column is one of three fixed names chosen above, never text from the UI.
         write.CommandText = $"INSERT INTO lib_game_prefs (game_id, {column}) VALUES ($id, $v) ON CONFLICT (game_id) DO UPDATE SET {column} = excluded.{column}";
         write.Parameters.AddWithValue("$id", gameId);
         write.Parameters.AddWithValue("$v", value);

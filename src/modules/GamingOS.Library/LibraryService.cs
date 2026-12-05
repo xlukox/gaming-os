@@ -20,17 +20,22 @@ public sealed class LibraryService
 
     private readonly Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)>> _activity;
     private readonly Action _changed;
+    private readonly Action? _launched;
     private readonly IReadOnlyList<IPlatformConnector> _connectors;
     private readonly ArtworkCache _artwork;
+    private readonly GenreCache _genres;
 
     public LibraryService(
         LibraryStore store,
         Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)>> activity,
         Action changed,
-        string artworkFolder)
+        string artworkFolder,
+        Action? launched = null)
     {
+        _launched = launched;
         Store = store;
         _artwork = new ArtworkCache(artworkFolder, store);
+        _genres = new GenreCache(store);
         _activity = activity;
         _changed = changed;
         // Order matters for duplicates: the first platform that reports a game's folder keeps it (GameCatalog.Merge).
@@ -73,16 +78,36 @@ public sealed class LibraryService
         var prefs = Store.Prefs();
         var tracked = _activity();
         var artwork = SteamLibrary.FindSteamPath() is { } steamPath ? SteamArtwork.CacheFolder(steamPath) : null;
+        var autoGenres = Store.AutoGenres();
         var entries = Scan();
         GameDto[] games = [.. entries.Select(entry => LibraryModule.ToDto(
             entry,
             prefs.GetValueOrDefault(entry.Id),
             tracked.TryGetValue(entry.Id, out var t) ? t : null,
             artwork,
-            _artwork.Url))];
+            _artwork.Url,
+            autoGenres.TryGetValue(entry.Id, out var auto) ? auto.Genre : null))];
         var missing = games.Where(g => g.CoverUrl is null).Select(g => g.Id).ToHashSet();
         FillArtworkInBackground([.. entries.Where(e => missing.Contains(e.Id)).Select(ArtworkRequestFor)]);
+        FillGenresInBackground([.. entries.Where(e => prefs.GetValueOrDefault(e.Id)?.Genre is null).Select(ArtworkRequestFor)]);
         return games;
+    }
+
+    /// <summary>Looks up genres of games the user has not classified; the UI reloads when any was found.</summary>
+    private void FillGenresInBackground(IReadOnlyList<ArtworkRequest> games)
+    {
+        if (games.Count == 0) return;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                if (await _genres.FillMissingAsync(games)) _changed();
+            }
+            catch (Exception e)
+            {
+                LibraryLog.Write($"genre refresh failed: {e.GetType().Name}: {e.Message}");
+            }
+        });
     }
 
     /// <summary>What the artwork lookup needs for one game: its title, and its Steam app id when it is a Steam game.</summary>
@@ -130,14 +155,40 @@ public sealed class LibraryService
         return List().First(dto => dto.Id == gameId);
     }
 
-    public void Launch(long gameId) => LibraryModule.Start(LibraryModule.LaunchSpecFor(gameId, Scan()));
-
-    /// <summary>Adds a program the user picked in the host's file picker.</summary>
-    public GameDto AddManual(string exePath)
+    /// <summary>Starts the game through its own platform (or its own program, for games added by hand), then tells the host.</summary>
+    public void Launch(long gameId)
     {
-        if (!exePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(exePath))
+        LibraryModule.Start(LibraryModule.LaunchSpecFor(gameId, Scan()));
+        _launched?.Invoke();
+    }
+
+    private string? _pendingExe;
+
+    /// <summary>
+    /// First step of "Add game": remembers the program the user chose in the host's picker. The UI only learns
+    /// its file name and a suggested title, never the path. Null when the user cancelled (an earlier pick is kept).
+    /// </summary>
+    public PickedExeDto? PickExe(Func<string?> pickExe)
+    {
+        if (pickExe() is not { } exe) return null;
+        if (!exe.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) || !File.Exists(exe))
             throw new ArgumentException("Only an existing .exe file can be added.");
-        var game = Store.AddManualGame(ManualTitle(exePath), Path.GetFullPath(exePath), DateTimeOffset.UtcNow);
+        _pendingExe = Path.GetFullPath(exe);
+        return new PickedExeDto(Path.GetFileName(_pendingExe), ManualTitle(_pendingExe), Path.GetDirectoryName(_pendingExe) ?? "");
+    }
+
+    /// <summary>
+    /// Second step: adds the picked program under the title the user typed (blank = the suggested title) and the
+    /// genre they chose (null = found automatically, when possible).
+    /// </summary>
+    public GameDto AddManual(string? title, string? genre = null)
+    {
+        var exe = _pendingExe ?? throw new InvalidOperationException("Pick a program first.");
+        if (genre is not null && !GameGenres.IsKnown(genre)) throw new ArgumentException($"Unknown genre '{genre}'.");
+        var name = string.IsNullOrWhiteSpace(title) ? ManualTitle(exe) : title.Trim();
+        var game = Store.AddManualGame(name.Length > 80 ? name[..80] : name, exe, DateTimeOffset.UtcNow);
+        if (genre is not null) Store.SetGenre(game.Id, genre);
+        _pendingExe = null;
         _changed();
         return List().First(dto => dto.Id == game.Id);
     }

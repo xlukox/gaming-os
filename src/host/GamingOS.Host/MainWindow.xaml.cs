@@ -31,7 +31,7 @@ public partial class MainWindow : Window
         _db = new Database(Path.Combine(_dataDir, "gamingos.db"));
 
         LibraryModule.Register(_router, _db, PickGameExe, () => ActivityModule.Totals(_db), Path.Combine(_dataDir, "artwork"),
-            PickImage);
+            PickImage, onLaunched: MinimizeForGame);
         IntelModule.Register(_router);
         HardwareModule.Register(_router);
         _router.Register("window.setFullscreen", parameters =>
@@ -121,6 +121,12 @@ public partial class MainWindow : Window
         Width = area.Width;
         Height = area.Height;
     }
+
+    /// <summary>
+    /// After a game was started, steps out of the way: our window fills the screen and would otherwise keep the
+    /// launcher or the game hidden behind it. The user comes back through the taskbar or Alt+Tab.
+    /// </summary>
+    private void MinimizeForGame() => Dispatcher.InvokeAsync(() => WindowState = WindowState.Minimized);
 
     /// <summary>
     /// The window's own file picker for "Add game". The path never comes from the UI, so the UI cannot make

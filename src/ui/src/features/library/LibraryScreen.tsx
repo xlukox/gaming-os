@@ -1,14 +1,20 @@
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation';
-import { useEffect, useMemo, useState } from 'react';
-import type { GameDto, NewsItemDto } from '../../contracts/api';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { GameDto, Genre, NewsItemDto } from '../../contracts/api';
 import { bridge } from '../../contracts/bridge';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
+import { AddGameDialog } from './AddGameDialog';
 import { BrandMark } from './BrandMark';
-import { buildShelves, featuredGame, toggleCollection } from './categories';
+import { CategoryJump } from './CategoryJump';
+import { GameDetail } from './GameDetail';
+import { buildShelves, featuredGame } from './categories';
 import './library.css';
 import { PlatformsPanel } from './PlatformsPanel';
 import { playtimeLabel } from './playtime';
+import { applyOrder, loadOrders, saveOrders, swapGames, type ShelfOrders } from './shelfOrder';
+import { ShelfRow } from './ShelfRow';
+import { TargetLock } from './TargetLock';
 
 export function LibraryScreen() {
   const t = useT();
@@ -16,10 +22,13 @@ export function LibraryScreen() {
   const [error, setError] = useState(false);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [launchedId, setLaunchedId] = useState<number | null>(null);
+  const [launchFailedId, setLaunchFailedId] = useState<number | null>(null);
   const [news, setNews] = useState<NewsItemDto[]>([]);
   const [infoOpen, setInfoOpen] = useState(false);
+  // 'locking' = the green targeting brackets close in on the card and info pop-up; then the big detail opens.
+  const [phase, setPhase] = useState<'none' | 'locking' | 'detail'>('none');
   const [showPlatforms, setShowPlatforms] = useState(false);
-  const [newCollection, setNewCollection] = useState('');
+  const [addOpen, setAddOpen] = useState(false);
   const { lang } = useSettings();
 
   const load = () => bridge.call('library.list').then(setGames, () => setError(true));
@@ -28,7 +37,18 @@ export function LibraryScreen() {
     return bridge.on('library.changed', load);
   }, []);
 
-  const shelves = useMemo(() => (games ? buildShelves(games) : []), [games]);
+  const [orders, setOrders] = useState<ShelfOrders>(loadOrders);
+  const shelves = useMemo(
+    () => (games ? buildShelves(games).map((s) => ({ ...s, games: applyOrder(s.games, orders[s.id]) })) : []),
+    [games, orders],
+  );
+
+  // Two cards traded places: remember the whole row's order, so later changes to the library keep it.
+  const swapInShelf = (shelfId: string, shown: GameDto[], from: number, to: number) => {
+    const next = { ...orders, [shelfId]: swapGames(shown.map((g) => g.id), from, to) };
+    setOrders(next);
+    saveOrders(next);
+  };
   const featured = useMemo(() => (games ? featuredGame(games) : null), [games]);
   const game = games?.find((g) => g.id === selectedId) ?? featured;
 
@@ -80,6 +100,8 @@ export function LibraryScreen() {
     };
   }, [gameId]);
 
+  const locked = useCallback(() => setPhase('detail'), []);
+
   if (error) return <p className="library-note">{t('library.loadFailed')}</p>;
   if (!games) return <p className="library-note">{t('library.loading')}</p>;
 
@@ -91,13 +113,16 @@ export function LibraryScreen() {
 
   const launch = (target: GameDto) => {
     if (!canPlay(target)) return;
+    setLaunchFailedId(null);
     setLaunchedId(target.id);
-    bridge.call('library.launch', { gameId: target.id }).catch(() => setLaunchedId(null));
+    bridge.call('library.launch', { gameId: target.id }).catch(() => {
+      setLaunchedId(null);
+      setLaunchFailedId(target.id);
+    });
   };
 
-  const addGame = async () => {
-    const added = await bridge.call('library.addGame').catch(() => null);
-    if (!added) return;
+  const gameAdded = async (added: GameDto) => {
+    setAddOpen(false);
     await load();
     setShowPlatforms(false);
     setSelectedId(added.id);
@@ -118,9 +143,23 @@ export function LibraryScreen() {
     bridge.call('library.setCollections', { gameId: target.id, collections }).catch(load);
   };
 
+  const setGenre = (target: GameDto, genre: Genre | null) => {
+    update(target.id, { genre });
+    // Clearing goes back to the automatic genre, which only the host knows: ask for the list again.
+    bridge.call('library.setGenre', { gameId: target.id, genre }).then(genre ? () => {} : load, load);
+  };
+
+  const closeDetail = () => {
+    setPhase('none');
+    setInfoOpen(false);
+    // Back to the shelves: put focus on the card the user was looking at.
+    setTimeout(() => setFocus('content'), 0);
+  };
+
   const remove = (target: GameDto) => {
     setSelectedId(null);
     setInfoOpen(false);
+    setPhase('none');
     bridge.call('library.removeGame', { gameId: target.id }).then(load, load);
   };
 
@@ -132,17 +171,19 @@ export function LibraryScreen() {
       <FocusButton className="chip" aria-pressed={showPlatforms} onClick={() => setShowPlatforms((v) => !v)}>
         {showPlatforms ? t('library.backToGames') : t('library.platforms.title')}
       </FocusButton>
-      <FocusButton className="chip primary" onClick={() => void addGame()}>
+      <FocusButton className="chip primary" onClick={() => setAddOpen(true)}>
         + {t('library.addGame')}
       </FocusButton>
     </div>
   );
+  const dialog = addOpen && <AddGameDialog onAdded={(added) => void gameAdded(added)} onClose={() => setAddOpen(false)} />;
 
   if (showPlatforms)
     return (
       <div className="library library-platforms">
         {toolbar}
         <PlatformsPanel />
+        {dialog}
       </div>
     );
 
@@ -151,11 +192,31 @@ export function LibraryScreen() {
       <div className="library">
         {toolbar}
         <p className="library-note">{t('library.empty')}</p>
+        {dialog}
       </div>
     );
 
   return (
     <div className="library">
+      {dialog}
+      {phase === 'locking' && (
+        <TargetLock selectors={[`[data-game-id="${game.id}"]`, '.spotlight-info']} onLocked={locked} />
+      )}
+      {phase === 'detail' && (
+        <GameDetail
+          game={game}
+          news={news}
+          allCollections={allCollections}
+          onSetGenre={(genre) => setGenre(game, genre)}
+          onSetCollections={(collections) => setCollections(game, collections)}
+          canPlay={canPlay(game)}
+          onPlay={() => launch(game)}
+          onToggleFavorite={() => toggleFavorite(game)}
+          onPickCover={() => void pickCover(game)}
+          onRemove={() => remove(game)}
+          onClose={closeDetail}
+        />
+      )}
       <section className="spotlight" aria-label={game.title}>
         {/* Keyed so the artwork and title fade in again for every game. */}
         <div
@@ -184,7 +245,10 @@ export function LibraryScreen() {
                 className="round"
                 aria-label={t('library.info')}
                 aria-expanded={infoOpen}
-                onClick={() => setInfoOpen((v) => !v)}
+                onClick={() => {
+                  setInfoOpen((v) => !v);
+                  setPhase('none');
+                }}
               >
                 i
               </FocusButton>
@@ -197,7 +261,11 @@ export function LibraryScreen() {
                 {game.favorite ? '★' : '☆'}
               </FocusButton>
               <p className="hero-status" aria-live="polite">
-                {launchedId === game.id ? t('library.launching', { title: game.title }) : ''}
+                {launchFailedId === game.id
+                  ? t('library.launchFailed', { title: game.title })
+                  : launchedId === game.id
+                    ? t('library.launching', { title: game.title })
+                    : ''}
               </p>
             </div>
           </div>
@@ -208,67 +276,25 @@ export function LibraryScreen() {
                 <span>{t(`library.platform.${game.platform}`)}</span>
                 <span>{game.installed ? t('library.installed') : t('library.notInstalled')}</span>
                 <span>{t(...playtimeLabel(game.playtimeMinutes))}</span>
+                {game.genre && <span>{t(`library.genre.${game.genre}`)}</span>}
               </p>
-              <h2>{t('library.collections')}</h2>
-              <div className="collections-list">
-                {allCollections.map((name) => (
-                  <FocusButton
-                    key={name}
-                    className="chip"
-                    aria-pressed={game.collections.includes(name)}
-                    onClick={() => setCollections(game, toggleCollection(game.collections, name))}
-                  >
-                    {name}
-                  </FocusButton>
-                ))}
-              </div>
-              <form
-                className="collections-form"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  if (!newCollection.trim()) return;
-                  setCollections(game, toggleCollection(game.collections, newCollection));
-                  setNewCollection('');
-                }}
-              >
-                <input
-                  value={newCollection}
-                  maxLength={40}
-                  onChange={(event) => setNewCollection(event.target.value)}
-                  placeholder={t('library.newCollection')}
-                  aria-label={t('library.newCollection')}
-                />
-                <button type="submit" className="chip">
-                  {t('library.addCollection')}
-                </button>
-              </form>
-              {news.length > 0 && (
-                <>
-                  <h2>{t('library.whatsNew')}</h2>
-                  <ul className="news-list">
-                    {news.map((item) => (
-                      <li key={item.url}>
-                        <span>{item.title}</span>
-                        <time dateTime={item.publishedAt}>
-                          {new Date(item.publishedAt).toLocaleDateString(lang, { day: 'numeric', month: 'long' })}
-                        </time>
-                      </li>
-                    ))}
-                  </ul>
-                </>
-              )}
-              <FocusButton className="chip" onClick={() => void pickCover(game)}>
-                {t('library.changeCover')}
+              <p className="info-last">
+                {t('library.detail.lastPlayed')}:{' '}
+                {game.lastPlayedAt
+                  ? new Date(game.lastPlayedAt).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
+                  : t('library.detail.never')}
+              </p>
+              <FocusButton className="chip primary show-more" disabled={phase !== 'none'} onClick={() => setPhase('locking')}>
+                {t('library.showMore')}
               </FocusButton>
-              {game.platform === 'manual' && (
-                <FocusButton className="chip" onClick={() => remove(game)}>
-                  {t('library.remove')}
-                </FocusButton>
-              )}
             </aside>
           )}
         </div>
       </section>
+
+      <CategoryJump
+        targets={shelves.map((s) => ({ id: s.id, label: s.translate ? t(s.label) : s.label, count: s.games.length }))}
+      />
 
       {shelves.map((shelf) => (
         <section key={shelf.id} className="shelf" aria-labelledby={`shelf-${shelf.id}`}>
@@ -276,13 +302,16 @@ export function LibraryScreen() {
             {shelf.translate ? t(shelf.label) : shelf.label}
             <span className="shelf-count">{shelf.games.length}</span>
           </h2>
-          <div className="shelf-row">
-            {shelf.games.map((item) => (
-              <div key={item.id} className="card">
+          <ShelfRow
+            games={shelf.games}
+            onSwap={(from, to) => swapInShelf(shelf.id, shelf.games, from, to)}
+            renderCard={(item) => (
+              <>
                 <FocusButton
                   className={item.coverUrl ? 'cover has-art' : 'cover'}
                   style={item.coverUrl ? { backgroundImage: `url("${item.coverUrl}")` } : undefined}
                   aria-label={item.title}
+                  data-game-id={item.id}
                   aria-current={item.id === game.id ? 'true' : undefined}
                   aria-disabled={!item.installed}
                   onClick={() => (item.id === game.id ? launch(item) : setSelectedId(item.id))}
@@ -290,21 +319,24 @@ export function LibraryScreen() {
                   onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
                 >
                   {!item.coverUrl && <BrandMark className="cover-mark" />}
-                  {item.favorite && (
-                    <span className="cover-star" aria-hidden="true">
-                      ★
-                    </span>
-                  )}
                   <span className="cover-title">{item.title}</span>
+                </FocusButton>
+                <FocusButton
+                  className="card-star"
+                  aria-pressed={item.favorite}
+                  aria-label={`${item.favorite ? t('library.unfavorite') : t('library.favorite')}: ${item.title}`}
+                  onClick={() => toggleFavorite(item)}
+                >
+                  {item.favorite ? '★' : '☆'}
                 </FocusButton>
                 <p className="card-title">{item.title}</p>
                 <p className="card-meta">
                   {t(`library.platform.${item.platform}`)}
                   {item.playtimeMinutes ? ` · ${t(...playtimeLabel(item.playtimeMinutes))}` : ''}
                 </p>
-              </div>
-            ))}
-          </div>
+              </>
+            )}
+          />
         </section>
       ))}
     </div>
