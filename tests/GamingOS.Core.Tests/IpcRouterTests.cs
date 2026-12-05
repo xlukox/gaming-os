@@ -61,4 +61,16 @@ public class IpcRouterTests
     {
         Assert.Null(await new IpcRouter().HandleAsync(request));
     }
+
+    [Fact]
+    public void Emit_sends_the_event_in_the_shape_the_ui_expects()
+    {
+        var router = new IpcRouter();
+        string? sent = null;
+        router.EventRaised += json => sent = json;
+
+        router.Emit("library.changed");
+
+        Assert.Equal("""{"event":"library.changed","data":null}""", sent);
+    }
 }

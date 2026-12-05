@@ -48,6 +48,23 @@ export function SettingsScreen() {
           ))}
         </div>
       </section>
+
+      <section aria-labelledby="settings-window">
+        <h2 id="settings-window">{t('settings.window')}</h2>
+        <p>{t('settings.windowHint')}</p>
+        <div className="settings-options">
+          {([false, true] as const).map((fullscreen) => (
+            <FocusButton
+              key={String(fullscreen)}
+              className="option"
+              aria-pressed={settings.fullscreen === fullscreen}
+              onClick={() => updateSettings({ fullscreen })}
+            >
+              {t(fullscreen ? 'settings.windowFullscreen' : 'settings.windowBorderless')}
+            </FocusButton>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

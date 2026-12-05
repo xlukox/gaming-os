@@ -28,5 +28,12 @@
   "home.card.memory.short": "Reminds you of the story, progress and goals when you come back.",
   "home.prevGame": "Previous game",
   "home.nextGame": "Next game",
-  "home.slide": "Game {n} of {total}: {title}"
+  "home.slide": "Game {n} of {total}: {title}",
+  "home.account.menu": "Account and settings",
+  "home.account.profile": "My profile",
+  "home.account.soon": "Soon",
+  "home.account.app": "App",
+  "home.account.language": "Language",
+  "home.account.languageName": "English",
+  "home.account.size": "Interface size"
 }

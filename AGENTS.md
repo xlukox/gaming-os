@@ -111,7 +111,6 @@ Tieto súbory menia viacerí ľudia, preto sa v nich najľahšie stretnú zmeny.
 - Názvy vetiev: `feat/<modul>-<popis>`, `fix/<modul>-<popis>`, `contract/<modul>-<popis>`, `chore/<oblasť>-<popis>`.
 - Commit správy: Conventional Commits, napr. `feat(library): add Epic connector`.
 - Všetci majú rovnaké práva. Autor zlúči svoj PR sám, keď prejdú testy na GitHube; schválenie kolegom sa nevyžaduje. Zlučuje sa cez „Squash and merge“; vetva sa potom zmaže sama.
-- Výnimka bez čakania: PR, ktorý mení zdieľaný súbor, ohlás v skupine a daj kolegom do druhého dňa šancu ozvať sa. Ak nikto nenamieta, zlúč ho.
 - Osobné poznámky patria do `CLAUDE.local.md` (nie je v gite).
 
 ## Postupy
@@ -141,7 +140,7 @@ Keď ťa človek požiada o jeden z týchto krokov, urob ho presne takto. Na Git
 3. Spusti `dotnet test GamingOS.sln`, v `src/ui` `npm test` a `npm run build`. Čo zlyhá, oprav, alebo to povedz.
 4. Skontroluj, či PR mení niektorý zo zdieľaných súborov. Ak áno, upozorni na to človeka a napíš to na začiatok popisu.
 5. `git push -u origin <vetva>` a `gh pr create` s popisom po slovensky podľa `.github/pull_request_template.md`; na koniec popisu `Closes #N`.
-6. Daj človeku odkaz. Keď testy na GitHube prejdú (`gh pr checks`), opýtaj sa, či zlúčiť, a po súhlase `gh pr merge --squash --delete-branch`. Pri zdieľaných súboroch platí výnimka z časti Git.
+6. Daj človeku odkaz. Keď testy na GitHube prejdú (`gh pr checks`), opýtaj sa, či zlúčiť, a po súhlase `gh pr merge --squash --delete-branch`.
 
 **„Skontroluj PR #N“** (dobrovoľná kontrola práce kolegu, napríklad pri väčšej alebo riskantnej zmene)
 

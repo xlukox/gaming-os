@@ -50,7 +50,7 @@ Najjednoduchšie: pošli svojmu asistentovi súbor [docs/NOVY-CLEN.md](docs/NOVY
 | 4. Odovzdaj | – | *„Priprav PR.“* Dotiahne najnovší `main`, spustí testy a otvorí pull request. |
 | 5. Zlúčenie | Keď testy na GitHube zozelenejú, zlúč. | *„Zlúč to.“* (alebo v PR **Squash and merge**) |
 
-Schvaľovanie kolegom nie je povinné, nikto na nikoho nečaká. Výnimka: keď meníš **zdieľaný súbor**, ohlás to v skupine a nechaj ostatným do druhého dňa čas ozvať sa.
+Schvaľovanie kolegom nie je povinné, nikto na nikoho nečaká, ani pri zdieľaných súboroch: tím sa dohaduje priebežne. Zmenu zdieľaného súboru len ohlás v skupine, aby si ju ostatní hneď dotiahli.
 
 Kontrolu si vypýtaj, kedy chceš druhý pohľad (väčšia alebo riskantná zmena). Kolega povie svojmu asistentovi *„Skontroluj PR #15“*; ten mu vysvetlí, čo PR robí a na čo si dať pozor.
 

@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using GamingOS.Core;
+using GamingOS.Library.Artwork;
+using GamingOS.Library.Connectors;
 using GamingOS.Library.Steam;
 
 namespace GamingOS.Library;
@@ -7,63 +9,131 @@ namespace GamingOS.Library;
 /// <summary>The game library: answers the UI's library.* requests.</summary>
 public static class LibraryModule
 {
-    public static void Register(IpcRouter router)
+    private static LibraryService? _service;
+
+    /// <param name="pickExe">Shows the host's own file picker for an .exe; null when the user cancels.</param>
+    /// <param name="activity">Minutes played and last played per game id, as Gaming OS tracked them.</param>
+    /// <param name="artworkFolder">Where downloaded game artwork is kept.</param>
+    /// <param name="pickImage">Shows the host's own file picker for a picture; null when the user cancels.</param>
+    public static void Register(
+        IpcRouter router,
+        Database db,
+        Func<string?> pickExe,
+        Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)>> activity,
+        string artworkFolder,
+        Func<string?>? pickImage = null)
     {
-        router.Register("library.list", _ => Task.FromResult<object?>(List()));
+        var service = new LibraryService(new LibraryStore(db), activity, () => router.Emit("library.changed"), artworkFolder);
+        _service = service;
+
+        // Scanning reads many files and registry keys: keep it off the window's thread.
+        router.Register("library.list", _ => Task.Run<object?>(service.List));
+        router.Register("library.platforms", _ => Task.Run<object?>(service.Platforms));
         router.Register("library.launch", parameters =>
         {
-            var gameId = parameters?.GetProperty("gameId").GetInt64() ?? throw new ArgumentException("gameId is required.");
-            var steamPath = SteamLibrary.FindSteamPath() ?? throw new InvalidOperationException("Steam is not installed.");
-            Process.Start(new ProcessStartInfo(LaunchUri(gameId, SteamLibrary.Scan(steamPath))) { UseShellExecute = true });
+            service.Launch(GameId(parameters));
             return Task.FromResult<object?>(null);
         });
+        router.Register("library.addGame", _ => Task.Run<object?>(() => pickExe() is { } exe ? service.AddManual(exe) : null));
+        router.Register("library.removeGame", parameters =>
+        {
+            service.RemoveManual(GameId(parameters));
+            return Task.FromResult<object?>(null);
+        });
+        router.Register("library.setFavorite", parameters =>
+        {
+            var favorite = parameters?.GetProperty("favorite").GetBoolean() ?? throw new ArgumentException("favorite is required.");
+            service.Store.SetFavorite(GameId(parameters), favorite);
+            return Task.FromResult<object?>(null);
+        });
+        router.Register("library.setCollections", parameters =>
+        {
+            var list = parameters?.GetProperty("collections") ?? throw new ArgumentException("collections is required.");
+            service.Store.SetCollections(GameId(parameters), list.EnumerateArray().Select(c => c.GetString() ?? ""));
+            return Task.FromResult<object?>(null);
+        });
+        router.Register("library.pickCover", parameters =>
+        {
+            var gameId = GameId(parameters);
+            return Task.Run<object?>(() => pickImage is null ? null : service.PickCover(gameId, pickImage));
+        });
+        router.Register("library.linkSteam", async parameters =>
+            await service.LinkSteamAsync(parameters?.GetProperty("apiKey").GetString() ?? throw new ArgumentException("apiKey is required.")));
+        router.Register("library.unlinkSteam", _ => Task.FromResult<object?>(service.UnlinkSteam()));
+
+        service.RefreshSteamOwnedInBackground();
     }
+
+    private static long GameId(System.Text.Json.JsonElement? parameters) =>
+        parameters?.GetProperty("gameId").GetInt64() ?? throw new ArgumentException("gameId is required.");
 
     /// <summary>Installed games and their folders, for tracking which one is being played.</summary>
     public static IReadOnlyList<InstalledGame> InstalledGames() =>
-        SteamLibrary.FindSteamPath() is { } steamPath
-            ? [.. SteamLibrary.Scan(steamPath).Where(game => game.Installed).Select(game => new InstalledGame(game.AppId, "steam", game.InstallPath))]
-            : [];
+        _service is null ? [] : [.. _service.Scan()
+            .Where(e => e.Game.Installed && e.Game.InstallPath is not null)
+            .Select(e => new InstalledGame(e.Id, e.Game.Platform, e.Game.InstallPath!))];
 
     /// <summary>
     /// Folders of images the host should serve to the UI, keyed by the host name used in artwork addresses.
     /// </summary>
-    public static IReadOnlyDictionary<string, string> ArtworkFolders() =>
-        SteamLibrary.FindSteamPath() is { } steamPath && Directory.Exists(SteamArtwork.CacheFolder(steamPath))
-            ? new Dictionary<string, string> { [SteamArtwork.Host] = SteamArtwork.CacheFolder(steamPath) }
-            : [];
-
-    // shortcut: rescans on every request, cache in the database once it exists and libraries get large.
-    private static GameDto[] List()
+    public static IReadOnlyDictionary<string, string> ArtworkFolders()
     {
-        if (SteamLibrary.FindSteamPath() is not { } steamPath) return [];
-        var artwork = SteamArtwork.CacheFolder(steamPath);
-        var playtime = SteamPlaytime.Load(steamPath);
-        return [.. SteamLibrary.Scan(steamPath).Select(game =>
-            ToDto(game, artwork, playtime.TryGetValue(game.AppId, out var minutes) ? minutes : null))];
+        var folders = new Dictionary<string, string>();
+        if (SteamLibrary.FindSteamPath() is { } steamPath && Directory.Exists(SteamArtwork.CacheFolder(steamPath)))
+            folders[SteamArtwork.Host] = SteamArtwork.CacheFolder(steamPath);
+        if (_service is not null)
+        {
+            // Created up front: the host maps the folder once at start, before any image is downloaded.
+            Directory.CreateDirectory(_service.ArtworkFolder);
+            folders[ArtworkCache.Host] = _service.ArtworkFolder;
+        }
+        return folders;
     }
 
-    // shortcut: the Steam app id doubles as the game id, replace with a database id when Epic and GOG arrive.
-    public static GameDto ToDto(SteamGame game, string? artworkFolder = null, int? playtimeMinutes = null) =>
-        new(game.AppId, game.Name, "steam", game.Installed, playtimeMinutes, AccentColor(game.AppId))
+    /// <summary>The UI's view of one library entry.</summary>
+    public static GameDto ToDto(
+        CatalogEntry entry,
+        GamePrefs? prefs = null,
+        (int Minutes, DateTimeOffset LastPlayedAt)? tracked = null,
+        string? steamArtworkFolder = null,
+        Func<long, ArtKind, string?>? downloadedArt = null)
+    {
+        var game = entry.Game;
+        var (minutes, lastPlayed) = GameCatalog.Playtime(game, tracked);
+        var appId = GameIds.SteamAppId(entry.Id);
+        var art = appId is { } id && steamArtworkFolder is not null;
+        return new GameDto(entry.Id, game.Title, game.Platform, game.Installed, minutes, AccentColor(entry.Id))
         {
             // Steam renamed the portrait cover over time; both names are still found on disk.
-            CoverUrl = artworkFolder is null ? null : SteamArtwork.Find(artworkFolder, game.AppId, "library_600x900.jpg", "library_capsule.jpg"),
-            HeroUrl = artworkFolder is null ? null : SteamArtwork.Find(artworkFolder, game.AppId, "library_hero.jpg"),
-            LogoUrl = artworkFolder is null ? null : SteamArtwork.Find(artworkFolder, game.AppId, "logo.png"),
+            // The user's own picture wins; then Steam's own images on disk; images looked up by title fill in what is missing (all of it for other platforms).
+            CoverUrl = downloadedArt?.Invoke(entry.Id, ArtKind.Custom) ?? (art ? SteamArtwork.Find(steamArtworkFolder!, appId!.Value, "library_600x900.jpg", "library_capsule.jpg") : null) ?? downloadedArt?.Invoke(entry.Id, ArtKind.Cover),
+            HeroUrl = (art ? SteamArtwork.Find(steamArtworkFolder!, appId!.Value, "library_hero.jpg") : null) ?? downloadedArt?.Invoke(entry.Id, ArtKind.Hero),
+            LogoUrl = (art ? SteamArtwork.Find(steamArtworkFolder!, appId!.Value, "logo.png") : null) ?? downloadedArt?.Invoke(entry.Id, ArtKind.Logo),
+            LastPlayedAt = lastPlayed,
+            Favorite = prefs?.Favorite ?? false,
+            Collections = prefs?.Collections ?? [],
         };
+    }
 
     /// <summary>A stable, distinct colour per game until real artwork provides one.</summary>
-    public static string AccentColor(long appId) => $"hsl({appId * 137 % 360} 85% 62%)";
+    public static string AccentColor(long gameId) => $"hsl({(gameId % 1_000_003) * 137 % 360} 85% 62%)";
 
     /// <summary>
-    /// The steam:// address that starts a game. Only ids of games found on this PC are accepted,
-    /// so the UI can never make the host open an arbitrary address.
+    /// The launch details for a game id. Only games found on this PC are accepted, so the UI can never make
+    /// the host open an arbitrary address or program. Games that are not installed may only open an install page.
     /// </summary>
-    public static string LaunchUri(long gameId, IEnumerable<SteamGame> knownGames)
+    public static LaunchSpec LaunchSpecFor(long gameId, IEnumerable<CatalogEntry> known)
     {
-        var game = knownGames.FirstOrDefault(g => g.AppId == gameId) ?? throw new ArgumentException($"Unknown game {gameId}.");
-        if (!game.Installed) throw new InvalidOperationException($"{game.Name} is not installed.");
-        return $"steam://rungameid/{game.AppId}";
+        var entry = known.FirstOrDefault(e => e.Id == gameId) ?? throw new ArgumentException($"Unknown game {gameId}.");
+        if (!entry.Game.Installed && entry.Game.Platform != "steam") throw new InvalidOperationException($"{entry.Game.Title} is not installed.");
+        return entry.Game.Launch;
+    }
+
+    internal static void Start(LaunchSpec spec)
+    {
+        var info = new ProcessStartInfo(spec.Target) { UseShellExecute = true };
+        if (spec.Arguments is { Length: > 0 } arguments) info.Arguments = arguments;
+        if (spec.WorkingDirectory is { Length: > 0 } dir && Directory.Exists(dir)) info.WorkingDirectory = dir;
+        Process.Start(info)?.Dispose();
     }
 }
