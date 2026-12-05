@@ -12,6 +12,19 @@ public static class ActivityModule
     /// Starts the background checks. <paramref name="installedGames"/> comes from the library; it is asked
     /// once a minute, so a newly installed game is noticed within a minute.
     /// </summary>
+    /// <summary>Minutes played and last time played per game id, for the library. Empty before <see cref="Start"/>.</summary>
+    public static IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)> Totals(Database db)
+    {
+        try
+        {
+            return SessionTracker.Totals(db);
+        }
+        catch (Microsoft.Data.Sqlite.SqliteException)
+        {
+            return new Dictionary<long, (int, DateTimeOffset)>(); // table not created yet
+        }
+    }
+
     public static void Start(Database db, Func<IReadOnlyList<InstalledGame>> installedGames)
     {
         db.Migrate("activity", SessionTracker.Migrations);

@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import type { GameDto } from '../../contracts/api';
+import { buildCategories, buildShelves, featuredGame, filterGames, toggleCollection } from './categories';
+
+const now = new Date('2026-12-05T12:00:00Z');
+
+const game = (id: number, extra: Partial<GameDto> = {}): GameDto => ({
+  id,
+  title: `Game ${id}`,
+  platform: 'steam',
+  installed: true,
+  playtimeMinutes: null,
+  lastPlayedAt: null,
+  accentColor: '#fff',
+  coverUrl: null,
+  heroUrl: null,
+  logoUrl: null,
+  favorite: false,
+  collections: [],
+  ...extra,
+});
+
+const games = [
+  game(1, { lastPlayedAt: '2026-12-04T20:00:00Z', favorite: true, collections: ['Co-op'] }),
+  game(2, { platform: 'epic', lastPlayedAt: '2026-12-05T08:00:00Z' }),
+  game(3, { platform: 'gog', lastPlayedAt: '2026-10-01T08:00:00Z', collections: ['Co-op', 'Arcade'] }),
+  game(4, { installed: false }),
+];
+
+describe('library categories', () => {
+  it('lists fixed categories, then platforms and collections that have games', () => {
+    const ids = buildCategories(games, now).map((c) => `${c.id}=${c.count}`);
+    expect(ids).toEqual([
+      'all=4',
+      'installed=3',
+      'notInstalled=1',
+      'recent=2',
+      'favorites=1',
+      'platform:steam=2',
+      'platform:epic=1',
+      'platform:gog=1',
+      'collection:Arcade=1',
+      'collection:Co-op=2',
+    ]);
+  });
+
+  it('hides "not installed" when every game is installed', () => {
+    expect(buildCategories([game(1)], now).some((c) => c.id === 'notInstalled')).toBe(false);
+  });
+
+  it('filters each kind of category', () => {
+    const ids = (category: string) => filterGames(games, category, now).map((g) => g.id);
+    expect(ids('all')).toEqual([1, 2, 3, 4]);
+    expect(ids('installed')).toEqual([1, 2, 3]);
+    expect(ids('notInstalled')).toEqual([4]);
+    expect(ids('recent')).toEqual([2, 1]); // newest first, older than two weeks left out
+    expect(ids('favorites')).toEqual([1]);
+    expect(ids('platform:gog')).toEqual([3]);
+    expect(ids('collection:Co-op')).toEqual([1, 3]);
+  });
+
+  it('toggles collection names without regard to case and ignores empty names', () => {
+    expect(toggleCollection(['Co-op'], ' Weekend ')).toEqual(['Co-op', 'Weekend']);
+    expect(toggleCollection(['Co-op', 'Weekend'], 'co-op')).toEqual(['Weekend']);
+    expect(toggleCollection(['Co-op'], '  ')).toEqual(['Co-op']);
+  });
+
+  it('builds rows in a fixed order and leaves out empty ones', () => {
+    const rows = buildShelves(games, now).map((s) => `${s.id}=${s.games.map((g) => g.id).join(",")}`);
+    expect(rows).toEqual([
+      'installed=1,2,3',
+      'recent=2,1',
+      'favorites=1',
+      'notInstalled=4',
+      'platform:steam=1,4',
+      'platform:epic=2',
+      'platform:gog=3',
+      'collection:Arcade=3',
+      'collection:Co-op=1,3',
+    ]);
+    expect(buildShelves(games, now)[0].label).toBe('library.shelf.ready');
+    expect(buildShelves([], now)).toEqual([]);
+  });
+
+  it('features the game played last, else the first installed one', () => {
+    expect(featuredGame(games)?.id).toBe(2);
+    expect(featuredGame([game(7, { installed: false }), game(8)])?.id).toBe(8);
+    expect(featuredGame([])).toBeNull();
+  });
+});

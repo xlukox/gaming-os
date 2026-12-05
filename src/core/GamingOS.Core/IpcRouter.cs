@@ -14,6 +14,13 @@ public sealed class IpcRouter
 
     public void Register(string method, Func<JsonElement?, Task<object?>> handler) => _handlers.Add(method, handler);
 
+    /// <summary>Raised with the JSON of every event a module sends; the host passes it on to the UI.</summary>
+    public event Action<string>? EventRaised;
+
+    /// <summary>Tells the UI something happened, e.g. "library.changed". Message: {"event": "...", "data": ...}.</summary>
+    public void Emit(string eventName, object? data = null) =>
+        EventRaised?.Invoke(JsonSerializer.Serialize(new { @event = eventName, data }, Json));
+
     /// <returns>The response JSON, or null when the request is so malformed that it has no id to answer.</returns>
     public async Task<string?> HandleAsync(string requestJson)
     {

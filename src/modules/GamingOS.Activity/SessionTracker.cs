@@ -96,6 +96,27 @@ public sealed class SessionTracker(Database db)
         return running;
     }
 
+    /// <summary>Minutes played and the last time seen running, per game id, over all recorded sessions.</summary>
+    public static IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)> Totals(Database db)
+    {
+        var seconds = new Dictionary<long, double>();
+        var last = new Dictionary<long, DateTimeOffset>();
+        using var connection = db.Open();
+        using var read = connection.CreateCommand();
+        read.CommandText = "SELECT game_id, started_at, ended_at FROM act_sessions";
+        using var rows = read.ExecuteReader();
+        while (rows.Read())
+        {
+            var gameId = rows.GetInt64(0);
+            if (!DateTimeOffset.TryParse(rows.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var started)
+                || !DateTimeOffset.TryParse(rows.GetString(2), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var ended))
+                continue;
+            seconds[gameId] = seconds.GetValueOrDefault(gameId) + Math.Max(0, (ended - started).TotalSeconds);
+            if (!last.TryGetValue(gameId, out var seen) || ended > seen) last[gameId] = ended;
+        }
+        return seconds.ToDictionary(pair => pair.Key, pair => ((int)Math.Round(pair.Value / 60), last[pair.Key]));
+    }
+
     // Fixed-length UTC text, so comparing the stored strings compares the times.
     private static string Timestamp(DateTimeOffset time) => time.UtcDateTime.ToString("O", CultureInfo.InvariantCulture);
 }

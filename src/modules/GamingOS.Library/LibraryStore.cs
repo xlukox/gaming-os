@@ -1,0 +1,196 @@
+using System.Globalization;
+using System.Text.Json;
+using GamingOS.Core;
+using GamingOS.Library.Steam;
+
+namespace GamingOS.Library;
+
+/// <summary>A program the user added with "Add game".</summary>
+public sealed record ManualGame(long Id, string Title, string ExePath);
+
+/// <summary>What the user chose for a game.</summary>
+public sealed record GamePrefs(bool Favorite, IReadOnlyList<string> Collections);
+
+/// <summary>The library's own tables (prefix lib_): manual games, favourites and collections, and the cached Steam owned list.</summary>
+public sealed class LibraryStore
+{
+    public static readonly string[] Migrations =
+    [
+        """
+        CREATE TABLE lib_manual_games (
+            id       INTEGER PRIMARY KEY, -- GameIds.For("manual", exe_path)
+            title    TEXT NOT NULL,
+            exe_path TEXT NOT NULL UNIQUE COLLATE NOCASE,
+            added_at TEXT NOT NULL
+        );
+        CREATE TABLE lib_game_prefs (
+            game_id     INTEGER PRIMARY KEY,
+            favorite    INTEGER NOT NULL DEFAULT 0,
+            collections TEXT NOT NULL DEFAULT '[]' -- JSON array of names
+        );
+        CREATE TABLE lib_steam_owned ( -- last answer of the Steam Web API; secrets are never stored here
+            app_id       INTEGER PRIMARY KEY,
+            name         TEXT NOT NULL,
+            playtime_min INTEGER,
+            last_played  TEXT
+        );
+        """,
+        """
+        CREATE TABLE lib_artwork_checks ( -- when SteamGridDB was last asked about a game; images themselves are files
+            game_id    INTEGER PRIMARY KEY,
+            checked_at TEXT NOT NULL
+        );
+        """,
+    ];
+
+    private readonly Database _db;
+
+    public LibraryStore(Database db)
+    {
+        _db = db;
+        db.Migrate("library", Migrations);
+    }
+
+    public IReadOnlyList<ManualGame> ManualGames()
+    {
+        using var connection = _db.Open();
+        using var read = connection.CreateCommand();
+        read.CommandText = "SELECT id, title, exe_path FROM lib_manual_games ORDER BY title";
+        using var rows = read.ExecuteReader();
+        var games = new List<ManualGame>();
+        while (rows.Read()) games.Add(new ManualGame(rows.GetInt64(0), rows.GetString(1), rows.GetString(2)));
+        return games;
+    }
+
+    /// <summary>Adds the program, or returns the existing entry when it was added before.</summary>
+    public ManualGame AddManualGame(string title, string exePath, DateTimeOffset now)
+    {
+        var game = new ManualGame(GameIds.For("manual", exePath), title, exePath);
+        using var connection = _db.Open();
+        using var insert = connection.CreateCommand();
+        insert.CommandText = "INSERT INTO lib_manual_games (id, title, exe_path, added_at) VALUES ($id, $title, $exe, $at) ON CONFLICT DO NOTHING";
+        insert.Parameters.AddWithValue("$id", game.Id);
+        insert.Parameters.AddWithValue("$title", title);
+        insert.Parameters.AddWithValue("$exe", exePath);
+        insert.Parameters.AddWithValue("$at", now.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
+        insert.ExecuteNonQuery();
+        return ManualGames().First(g => g.Id == game.Id);
+    }
+
+    /// <returns>False when no manual game has this id.</returns>
+    public bool RemoveManualGame(long id)
+    {
+        using var connection = _db.Open();
+        using var delete = connection.CreateCommand();
+        delete.CommandText = "DELETE FROM lib_manual_games WHERE id = $id; DELETE FROM lib_game_prefs WHERE game_id = $id";
+        delete.Parameters.AddWithValue("$id", id);
+        return delete.ExecuteNonQuery() > 0;
+    }
+
+    public IReadOnlyDictionary<long, GamePrefs> Prefs()
+    {
+        using var connection = _db.Open();
+        using var read = connection.CreateCommand();
+        read.CommandText = "SELECT game_id, favorite, collections FROM lib_game_prefs";
+        using var rows = read.ExecuteReader();
+        var prefs = new Dictionary<long, GamePrefs>();
+        while (rows.Read())
+        {
+            IReadOnlyList<string> collections;
+            try
+            {
+                collections = JsonSerializer.Deserialize<string[]>(rows.GetString(2)) ?? [];
+            }
+            catch (JsonException)
+            {
+                collections = [];
+            }
+            prefs[rows.GetInt64(0)] = new GamePrefs(rows.GetInt64(1) != 0, collections);
+        }
+        return prefs;
+    }
+
+    public void SetFavorite(long gameId, bool favorite) =>
+        Upsert(gameId, "favorite", favorite ? 1 : 0);
+
+    /// <summary>Stores trimmed, distinct, non-empty names; at most 40 characters each.</summary>
+    public void SetCollections(long gameId, IEnumerable<string> collections) =>
+        Upsert(gameId, "collections", JsonSerializer.Serialize(CleanCollections(collections)));
+
+    public static string[] CleanCollections(IEnumerable<string> collections) =>
+        [.. collections.Select(c => c.Trim()).Where(c => c.Length > 0).Select(c => c.Length > 40 ? c[..40] : c).Distinct(StringComparer.CurrentCultureIgnoreCase)];
+
+    private void Upsert(long gameId, string column, object value)
+    {
+        using var connection = _db.Open();
+        using var write = connection.CreateCommand();
+        // column is one of two fixed names chosen above, never text from the UI.
+        write.CommandText = $"INSERT INTO lib_game_prefs (game_id, {column}) VALUES ($id, $v) ON CONFLICT (game_id) DO UPDATE SET {column} = excluded.{column}";
+        write.Parameters.AddWithValue("$id", gameId);
+        write.Parameters.AddWithValue("$v", value);
+        write.ExecuteNonQuery();
+    }
+
+    public IReadOnlyList<SteamOwnedGame> SteamOwned()
+    {
+        using var connection = _db.Open();
+        using var read = connection.CreateCommand();
+        read.CommandText = "SELECT app_id, name, playtime_min, last_played FROM lib_steam_owned";
+        using var rows = read.ExecuteReader();
+        var games = new List<SteamOwnedGame>();
+        while (rows.Read())
+        {
+            games.Add(new SteamOwnedGame(
+                rows.GetInt64(0), rows.GetString(1),
+                rows.IsDBNull(2) ? null : rows.GetInt32(2),
+                rows.IsDBNull(3) ? null : DateTimeOffset.Parse(rows.GetString(3), CultureInfo.InvariantCulture)));
+        }
+        return games;
+    }
+
+    /// <summary>Replaces the cached owned list; an empty list clears it (used when unlinking).</summary>
+    public void ReplaceSteamOwned(IReadOnlyList<SteamOwnedGame> games)
+    {
+        using var connection = _db.Open();
+        using var transaction = connection.BeginTransaction();
+        using (var clear = connection.CreateCommand())
+        {
+            clear.Transaction = transaction;
+            clear.CommandText = "DELETE FROM lib_steam_owned";
+            clear.ExecuteNonQuery();
+        }
+        foreach (var game in games)
+        {
+            using var insert = connection.CreateCommand();
+            insert.Transaction = transaction;
+            insert.CommandText = "INSERT OR REPLACE INTO lib_steam_owned (app_id, name, playtime_min, last_played) VALUES ($id, $name, $min, $last)";
+            insert.Parameters.AddWithValue("$id", game.AppId);
+            insert.Parameters.AddWithValue("$name", game.Name);
+            insert.Parameters.AddWithValue("$min", (object?)game.PlaytimeMinutes ?? DBNull.Value);
+            insert.Parameters.AddWithValue("$last", game.LastPlayedAt is { } at ? at.UtcDateTime.ToString("O", CultureInfo.InvariantCulture) : DBNull.Value);
+            insert.ExecuteNonQuery();
+        }
+        transaction.Commit();
+    }
+
+    public IReadOnlyDictionary<long, DateTimeOffset> ArtworkChecks()
+    {
+        using var connection = _db.Open();
+        using var read = connection.CreateCommand();
+        read.CommandText = "SELECT game_id, checked_at FROM lib_artwork_checks";
+        using var rows = read.ExecuteReader();
+        var checks = new Dictionary<long, DateTimeOffset>();
+        while (rows.Read()) checks[rows.GetInt64(0)] = DateTimeOffset.Parse(rows.GetString(1), CultureInfo.InvariantCulture);
+        return checks;
+    }
+
+    public void MarkArtworkChecked(long gameId, DateTimeOffset at)
+    {
+        using var connection = _db.Open();
+        using var write = connection.CreateCommand();
+        write.CommandText = "INSERT OR REPLACE INTO lib_artwork_checks (game_id, checked_at) VALUES ($id, $at)";
+        write.Parameters.AddWithValue("$id", gameId);
+        write.Parameters.AddWithValue("$at", at.UtcDateTime.ToString("O", CultureInfo.InvariantCulture));
+        write.ExecuteNonQuery();
+    }
+}
