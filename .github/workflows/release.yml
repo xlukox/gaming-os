@@ -1,0 +1,65 @@
+name: Release
+
+# Pushing a tag like v0.1.0 builds the app, packs the installer with Velopack
+# and publishes it as a GitHub Release.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+env:
+  VPK_VERSION: 1.2.161 # keep equal to the Velopack package version in GamingOS.Host.csproj
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: src/ui/package-lock.json
+      - name: Build UI
+        working-directory: src/ui
+        run: npm ci && npm run build
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Publish host
+        run: |
+          echo "VERSION=${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+          dotnet publish src/host/GamingOS.Host -c Release -r win-x64 --self-contained -o publish -p:Version=${GITHUB_REF_NAME#v}
+
+      # Code signing (SignPath Foundation) goes here once our project is approved:
+      # upload ./publish with actions/upload-artifact, sign it with
+      # signpath/github-action-submit-signing-request and replace ./publish with the signed files.
+      # See CODE_SIGNING_POLICY.md.
+
+      - name: Pack installer
+        run: |
+          dotnet tool install -g vpk --version "$VPK_VERSION"
+          vpk download github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --token "$GH_TOKEN"
+          vpk pack --packId GamingOS --packTitle "Gaming OS" --packVersion "$VERSION" --packDir publish --mainExe GamingOS.exe
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publish GitHub Release
+        run: vpk upload github --repoUrl "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" --token "$GH_TOKEN" --publish --tag "$GITHUB_REF_NAME" --releaseName "Gaming OS $VERSION"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Add release notes
+        run: |
+          gh release edit "$GITHUB_REF_NAME" --notes "Install: download and run \`GamingOS-win-Setup.exe\`. Gaming OS then updates itself.
+
+          [Code signing policy](https://github.com/$GITHUB_REPOSITORY/blob/main/CODE_SIGNING_POLICY.md)"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
