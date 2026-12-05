@@ -13,8 +13,12 @@ describe('mockBridge', () => {
     const onChanged = vi.fn();
     bridge.on('library.changed', onChanged);
 
-    const added = await bridge.call('library.addGame');
+    await expect(bridge.call('library.addGame', { title: 'x', genre: null })).rejects.toThrow(); // nothing picked yet
+    expect(await bridge.call('library.pickExe')).toMatchObject({ fileName: 'picked-game.exe', suggestedTitle: 'picked-game' });
+    const added = await bridge.call('library.addGame', { title: ' My Game ', genre: 'puzzle' });
     expect(added?.platform).toBe('manual');
+    expect(added.title).toBe('My Game');
+    expect(added.genre).toBe('puzzle');
     expect((await bridge.call('library.list')).some((g) => g.id === added?.id)).toBe(true);
 
     await bridge.call('library.removeGame', { gameId: added!.id });

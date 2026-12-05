@@ -17,18 +17,19 @@ const game = (id: number, extra: Partial<GameDto> = {}): GameDto => ({
   logoUrl: null,
   favorite: false,
   collections: [],
+  genre: null,
   ...extra,
 });
 
 const games = [
   game(1, { lastPlayedAt: '2026-12-04T20:00:00Z', favorite: true, collections: ['Co-op'] }),
-  game(2, { platform: 'epic', lastPlayedAt: '2026-12-05T08:00:00Z' }),
-  game(3, { platform: 'gog', lastPlayedAt: '2026-10-01T08:00:00Z', collections: ['Co-op', 'Arcade'] }),
+  game(2, { platform: 'epic', lastPlayedAt: '2026-12-05T08:00:00Z', genre: 'rpg' }),
+  game(3, { platform: 'gog', lastPlayedAt: '2026-10-01T08:00:00Z', genre: 'rpg', collections: ['Co-op', 'Arcade'] }),
   game(4, { installed: false }),
 ];
 
 describe('library categories', () => {
-  it('lists fixed categories, then platforms and collections that have games', () => {
+  it('lists fixed categories, then collections that have games (never platforms)', () => {
     const ids = buildCategories(games, now).map((c) => `${c.id}=${c.count}`);
     expect(ids).toEqual([
       'all=4',
@@ -36,9 +37,8 @@ describe('library categories', () => {
       'notInstalled=1',
       'recent=2',
       'favorites=1',
-      'platform:steam=2',
-      'platform:epic=1',
-      'platform:gog=1',
+      'genre:rpg=2',
+      'genre:other=2',
       'collection:Arcade=1',
       'collection:Co-op=2',
     ]);
@@ -55,7 +55,8 @@ describe('library categories', () => {
     expect(ids('notInstalled')).toEqual([4]);
     expect(ids('recent')).toEqual([2, 1]); // newest first, older than two weeks left out
     expect(ids('favorites')).toEqual([1]);
-    expect(ids('platform:gog')).toEqual([3]);
+    expect(ids('genre:rpg')).toEqual([2, 3]);
+    expect(ids('genre:other')).toEqual([1, 4]);
     expect(ids('collection:Co-op')).toEqual([1, 3]);
   });
 
@@ -68,18 +69,22 @@ describe('library categories', () => {
   it('builds rows in a fixed order and leaves out empty ones', () => {
     const rows = buildShelves(games, now).map((s) => `${s.id}=${s.games.map((g) => g.id).join(",")}`);
     expect(rows).toEqual([
+      'favorites=1',
       'installed=1,2,3',
       'recent=2,1',
-      'favorites=1',
       'notInstalled=4',
-      'platform:steam=1,4',
-      'platform:epic=2',
-      'platform:gog=3',
+      'genre:rpg=2,3',
+      'genre:other=1,4',
       'collection:Arcade=3',
       'collection:Co-op=1,3',
     ]);
-    expect(buildShelves(games, now)[0].label).toBe('library.shelf.ready');
+    expect(buildShelves(games, now)[1].label).toBe('library.shelf.ready');
     expect(buildShelves([], now)).toEqual([]);
+  });
+
+  it('has no row for games without a genre when no game has one', () => {
+    const ids = buildShelves([game(1), game(2)], now).map((s) => s.id);
+    expect(ids).toEqual(['installed']);
   });
 
   it('features the game played last, else the first installed one', () => {

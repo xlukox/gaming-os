@@ -34,7 +34,14 @@ public static class LibraryModule
             service.Launch(GameId(parameters));
             return Task.FromResult<object?>(null);
         });
-        router.Register("library.addGame", _ => Task.Run<object?>(() => pickExe() is { } exe ? service.AddManual(exe) : null));
+        router.Register("library.pickExe", _ => Task.Run<object?>(() => service.PickExe(pickExe)));
+        router.Register("library.addGame", parameters =>
+            Task.Run<object?>(() => service.AddManual(parameters?.GetProperty("title").GetString(), OptionalGenre(parameters))));
+        router.Register("library.setGenre", parameters =>
+        {
+            service.Store.SetGenre(GameId(parameters), OptionalGenre(parameters));
+            return Task.FromResult<object?>(null);
+        });
         router.Register("library.removeGame", parameters =>
         {
             service.RemoveManual(GameId(parameters));
@@ -63,6 +70,10 @@ public static class LibraryModule
 
         service.RefreshSteamOwnedInBackground();
     }
+
+    /// <summary>The "genre" parameter: absent or null = none.</summary>
+    private static string? OptionalGenre(System.Text.Json.JsonElement? parameters) =>
+        parameters is { } p && p.TryGetProperty("genre", out var genre) && genre.ValueKind == System.Text.Json.JsonValueKind.String ? genre.GetString() : null;
 
     private static long GameId(System.Text.Json.JsonElement? parameters) =>
         parameters?.GetProperty("gameId").GetInt64() ?? throw new ArgumentException("gameId is required.");
@@ -96,7 +107,8 @@ public static class LibraryModule
         GamePrefs? prefs = null,
         (int Minutes, DateTimeOffset LastPlayedAt)? tracked = null,
         string? steamArtworkFolder = null,
-        Func<long, ArtKind, string?>? downloadedArt = null)
+        Func<long, ArtKind, string?>? downloadedArt = null,
+        string? autoGenre = null)
     {
         var game = entry.Game;
         var (minutes, lastPlayed) = GameCatalog.Playtime(game, tracked);
@@ -111,6 +123,7 @@ public static class LibraryModule
             LogoUrl = (art ? SteamArtwork.Find(steamArtworkFolder!, appId!.Value, "logo.png") : null) ?? downloadedArt?.Invoke(entry.Id, ArtKind.Logo),
             LastPlayedAt = lastPlayed,
             Favorite = prefs?.Favorite ?? false,
+            Genre = prefs?.Genre ?? autoGenre,
             Collections = prefs?.Collections ?? [],
         };
     }

@@ -1,14 +1,18 @@
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation';
 import { useEffect, useMemo, useState } from 'react';
-import type { GameDto, NewsItemDto } from '../../contracts/api';
+import type { GameDto, Genre, NewsItemDto } from '../../contracts/api';
 import { bridge } from '../../contracts/bridge';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
+import { AddGameDialog } from './AddGameDialog';
 import { BrandMark } from './BrandMark';
 import { buildShelves, featuredGame, toggleCollection } from './categories';
 import './library.css';
+import { GenrePicker } from './GenrePicker';
 import { PlatformsPanel } from './PlatformsPanel';
 import { playtimeLabel } from './playtime';
+import { applyOrder, loadOrders, saveOrders, swapGames, type ShelfOrders } from './shelfOrder';
+import { ShelfRow } from './ShelfRow';
 
 export function LibraryScreen() {
   const t = useT();
@@ -19,6 +23,7 @@ export function LibraryScreen() {
   const [news, setNews] = useState<NewsItemDto[]>([]);
   const [infoOpen, setInfoOpen] = useState(false);
   const [showPlatforms, setShowPlatforms] = useState(false);
+  const [addOpen, setAddOpen] = useState(false);
   const [newCollection, setNewCollection] = useState('');
   const { lang } = useSettings();
 
@@ -28,7 +33,18 @@ export function LibraryScreen() {
     return bridge.on('library.changed', load);
   }, []);
 
-  const shelves = useMemo(() => (games ? buildShelves(games) : []), [games]);
+  const [orders, setOrders] = useState<ShelfOrders>(loadOrders);
+  const shelves = useMemo(
+    () => (games ? buildShelves(games).map((s) => ({ ...s, games: applyOrder(s.games, orders[s.id]) })) : []),
+    [games, orders],
+  );
+
+  // Two cards traded places: remember the whole row's order, so later changes to the library keep it.
+  const swapInShelf = (shelfId: string, shown: GameDto[], from: number, to: number) => {
+    const next = { ...orders, [shelfId]: swapGames(shown.map((g) => g.id), from, to) };
+    setOrders(next);
+    saveOrders(next);
+  };
   const featured = useMemo(() => (games ? featuredGame(games) : null), [games]);
   const game = games?.find((g) => g.id === selectedId) ?? featured;
 
@@ -95,9 +111,8 @@ export function LibraryScreen() {
     bridge.call('library.launch', { gameId: target.id }).catch(() => setLaunchedId(null));
   };
 
-  const addGame = async () => {
-    const added = await bridge.call('library.addGame').catch(() => null);
-    if (!added) return;
+  const gameAdded = async (added: GameDto) => {
+    setAddOpen(false);
     await load();
     setShowPlatforms(false);
     setSelectedId(added.id);
@@ -118,6 +133,12 @@ export function LibraryScreen() {
     bridge.call('library.setCollections', { gameId: target.id, collections }).catch(load);
   };
 
+  const setGenre = (target: GameDto, genre: Genre | null) => {
+    update(target.id, { genre });
+    // Clearing goes back to the automatic genre, which only the host knows: ask for the list again.
+    bridge.call('library.setGenre', { gameId: target.id, genre }).then(genre ? () => {} : load, load);
+  };
+
   const remove = (target: GameDto) => {
     setSelectedId(null);
     setInfoOpen(false);
@@ -132,17 +153,19 @@ export function LibraryScreen() {
       <FocusButton className="chip" aria-pressed={showPlatforms} onClick={() => setShowPlatforms((v) => !v)}>
         {showPlatforms ? t('library.backToGames') : t('library.platforms.title')}
       </FocusButton>
-      <FocusButton className="chip primary" onClick={() => void addGame()}>
+      <FocusButton className="chip primary" onClick={() => setAddOpen(true)}>
         + {t('library.addGame')}
       </FocusButton>
     </div>
   );
+  const dialog = addOpen && <AddGameDialog onAdded={(added) => void gameAdded(added)} onClose={() => setAddOpen(false)} />;
 
   if (showPlatforms)
     return (
       <div className="library library-platforms">
         {toolbar}
         <PlatformsPanel />
+        {dialog}
       </div>
     );
 
@@ -151,11 +174,13 @@ export function LibraryScreen() {
       <div className="library">
         {toolbar}
         <p className="library-note">{t('library.empty')}</p>
+        {dialog}
       </div>
     );
 
   return (
     <div className="library">
+      {dialog}
       <section className="spotlight" aria-label={game.title}>
         {/* Keyed so the artwork and title fade in again for every game. */}
         <div
@@ -209,6 +234,8 @@ export function LibraryScreen() {
                 <span>{game.installed ? t('library.installed') : t('library.notInstalled')}</span>
                 <span>{t(...playtimeLabel(game.playtimeMinutes))}</span>
               </p>
+              <h2>{t('library.genre')}</h2>
+              <GenrePicker value={game.genre ?? null} onChange={(genre) => setGenre(game, genre)} />
               <h2>{t('library.collections')}</h2>
               <div className="collections-list">
                 {allCollections.map((name) => (
@@ -276,9 +303,11 @@ export function LibraryScreen() {
             {shelf.translate ? t(shelf.label) : shelf.label}
             <span className="shelf-count">{shelf.games.length}</span>
           </h2>
-          <div className="shelf-row">
-            {shelf.games.map((item) => (
-              <div key={item.id} className="card">
+          <ShelfRow
+            games={shelf.games}
+            onSwap={(from, to) => swapInShelf(shelf.id, shelf.games, from, to)}
+            renderCard={(item) => (
+              <>
                 <FocusButton
                   className={item.coverUrl ? 'cover has-art' : 'cover'}
                   style={item.coverUrl ? { backgroundImage: `url("${item.coverUrl}")` } : undefined}
@@ -290,21 +319,24 @@ export function LibraryScreen() {
                   onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
                 >
                   {!item.coverUrl && <BrandMark className="cover-mark" />}
-                  {item.favorite && (
-                    <span className="cover-star" aria-hidden="true">
-                      ★
-                    </span>
-                  )}
                   <span className="cover-title">{item.title}</span>
+                </FocusButton>
+                <FocusButton
+                  className="card-star"
+                  aria-pressed={item.favorite}
+                  aria-label={`${item.favorite ? t('library.unfavorite') : t('library.favorite')}: ${item.title}`}
+                  onClick={() => toggleFavorite(item)}
+                >
+                  {item.favorite ? '★' : '☆'}
                 </FocusButton>
                 <p className="card-title">{item.title}</p>
                 <p className="card-meta">
                   {t(`library.platform.${item.platform}`)}
                   {item.playtimeMinutes ? ` · ${t(...playtimeLabel(item.playtimeMinutes))}` : ''}
                 </p>
-              </div>
-            ))}
-          </div>
+              </>
+            )}
+          />
         </section>
       ))}
     </div>

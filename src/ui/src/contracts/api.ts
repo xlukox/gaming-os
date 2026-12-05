@@ -5,6 +5,11 @@
 /** Where a game comes from. 'manual' = a program the user picked on disk with "Add game". */
 export type Platform = 'steam' | 'epic' | 'gog' | 'ubisoft' | 'ea' | 'battlenet' | 'rockstar' | 'xbox' | 'manual';
 
+/** What kind of game it is. Found automatically (Steam's genre list) or chosen by the user; a game without one is "other". */
+export type Genre =
+  | 'action' | 'shooter' | 'rpg' | 'adventure' | 'strategy' | 'simulation'
+  | 'racing' | 'sports' | 'horror' | 'puzzle' | 'casual' | 'indie';
+
 export interface GameDto {
   /**
    * Gaming OS's own id for the game, the same across restarts. It is not a Steam app id or any other
@@ -22,7 +27,15 @@ export interface GameDto {
   heroUrl: string | null; // wide background image
   logoUrl: string | null; // game logo with transparent background
   favorite: boolean;
+  genre: Genre | null; // the user's choice, else the automatic one; null = unknown
   collections: string[]; // names of the user's own collections this game is in, e.g. "With friends"
+}
+
+/** A program chosen in "Add game". The path stays in the host. */
+export interface PickedExeDto {
+  fileName: string;
+  suggestedTitle: string;
+  folder: string; // shown so the user can tell similar files apart; never sent back
 }
 
 /** What Gaming OS can do with one platform on this PC, so the UI can say it plainly instead of showing empty data. */
@@ -84,10 +97,17 @@ export interface Api {
   /** One entry per supported platform, detected or not. */
   'library.platforms': { params: void; result: PlatformStatusDto[] };
   /**
-   * The host opens its own file picker for a game's .exe and adds it as a 'manual' game. The UI never sends
-   * a path, so it cannot make the host start an arbitrary program. null = the user cancelled.
+   * Step 1 of "Add game": the host opens its own file picker for a program (.exe) and remembers the choice.
+   * The UI never sends a path, so it cannot make the host start an arbitrary program. null = the user cancelled.
    */
-  'library.addGame': { params: void; result: GameDto | null };
+  'library.pickExe': { params: void; result: PickedExeDto | null };
+  /**
+   * Step 2: adds the program from library.pickExe as a 'manual' game under this title (blank = the suggested
+   * one) and genre (null = found automatically when possible). Fails when no program was picked.
+   */
+  'library.addGame': { params: { title: string; genre: Genre | null }; result: GameDto };
+  /** Sets the game's genre; null goes back to the automatic one. */
+  'library.setGenre': { params: { gameId: number; genre: Genre | null }; result: void };
   /** Removes a 'manual' game from the library (never deletes files). Other platforms' games cannot be removed. */
   'library.removeGame': { params: { gameId: number }; result: void };
   /**

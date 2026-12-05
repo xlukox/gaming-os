@@ -27,6 +27,12 @@ public sealed record GameDto(
 
     public bool Favorite { get; init; }
 
+    /// <summary>
+    /// The game's genre: "action", "shooter", "rpg", "adventure", "strategy", "simulation", "racing", "sports",
+    /// "horror", "puzzle", "casual" or "indie". The user's choice, else the one found automatically; null = unknown.
+    /// </summary>
+    public string? Genre { get; init; }
+
     /// <summary>Names of the user's own collections this game is in.</summary>
     public IReadOnlyList<string> Collections { get; init; } = [];
 }

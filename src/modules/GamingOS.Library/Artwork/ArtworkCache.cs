@@ -18,7 +18,7 @@ public sealed class ArtworkCache(string folder, LibraryStore store)
     public const string Host = "art.gamingos.local";
     private const long MaxImageBytes = 15 * 1024 * 1024;
     private static readonly TimeSpan RetryMissingAfter = TimeSpan.FromDays(7);
-    private static readonly HttpClient Http = CreateClient();
+    internal static readonly HttpClient Http = CreateClient();
     private readonly SemaphoreSlim _running = new(1, 1);
 
     public string Folder => folder;
@@ -94,7 +94,7 @@ public sealed class ArtworkCache(string folder, LibraryStore store)
     }
 
     /// <summary>Asks Wikidata for each search title in turn until one names a game with a Steam app id.</summary>
-    private static async Task<long?> FindSteamAppIdAsync(string title, CancellationToken ct)
+    internal static async Task<long?> FindSteamAppIdAsync(string title, CancellationToken ct)
     {
         foreach (var search in Wikidata.SearchTitles(title))
         {
