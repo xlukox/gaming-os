@@ -8,7 +8,7 @@ using Microsoft.Web.WebView2.Core;
 
 namespace GamingOS.Host;
 
-/// <summary>Borderless full-screen window that hosts the React UI in WebView2 and answers its requests.</summary>
+/// <summary>Borderless window (or full screen, see SetFullscreen) that hosts the React UI in WebView2 and answers its requests.</summary>
 public partial class MainWindow : Window
 {
     private const string UiOrigin = "https://app.gamingos.local";
@@ -19,8 +19,16 @@ public partial class MainWindow : Window
         InitializeComponent();
         WebView.DefaultBackgroundColor = System.Drawing.Color.FromArgb(7, 6, 22);
 
+        SetFullscreen(false);
+
         LibraryModule.Register(_router);
         IntelModule.Register(_router);
+        _router.Register("window.setFullscreen", parameters =>
+        {
+            var fullscreen = parameters?.GetProperty("fullscreen").GetBoolean() ?? throw new ArgumentException("fullscreen is required.");
+            Dispatcher.Invoke(() => SetFullscreen(fullscreen));
+            return Task.FromResult<object?>(null);
+        });
 
         Loaded += async (_, _) =>
         {
@@ -81,6 +89,26 @@ public partial class MainWindow : Window
 
         web.SetVirtualHostNameToFolderMapping(new Uri(UiOrigin).Host, uiDir, CoreWebView2HostResourceAccessKind.Deny);
         web.Navigate($"{UiOrigin}/index.html");
+    }
+
+    /// <summary>
+    /// Borderless (default): fills the desktop work area, so the taskbar stays visible.
+    /// Full screen: covers the whole monitor, taskbar included (what a maximized window without a frame does in WPF).
+    /// </summary>
+    private void SetFullscreen(bool fullscreen)
+    {
+        WindowState = WindowState.Normal;
+        if (fullscreen)
+        {
+            WindowState = WindowState.Maximized;
+            return;
+        }
+
+        var area = SystemParameters.WorkArea;
+        Left = area.Left;
+        Top = area.Top;
+        Width = area.Width;
+        Height = area.Height;
     }
 
     private static bool IsFrom(string origin, string uri) =>
