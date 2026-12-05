@@ -14,6 +14,7 @@
   "library.installed": "Installed",
   "library.notInstalled": "Not installed",
   "library.launching": "Starting {title}…",
+  "library.launchFailed": "Could not start {title}. Check that it is still installed.",
   "library.categories": "Categories",
   "library.category.all": "All",
   "library.category.installed": "Installed",
@@ -71,6 +72,7 @@
   "library.changeCover": "Change picture",
   "library.scrollLeft": "Scroll left",
   "library.scrollRight": "Scroll right",
+  "library.jump": "Categories",
   "library.genre": "Genre",
   "library.addGame.genre": "Genre (optional)",
   "library.genre.action": "Action",
@@ -85,5 +87,14 @@
   "library.genre.puzzle": "Puzzle",
   "library.genre.casual": "Casual",
   "library.genre.indie": "Indie",
-  "library.genre.other": "Other"
+  "library.genre.other": "Other",
+  "library.showMore": "Show more",
+  "library.detail.platform": "Platform",
+  "library.detail.status": "Status",
+  "library.detail.playtime": "Time played",
+  "library.detail.lastPlayed": "Last played",
+  "library.detail.never": "Not played yet",
+  "library.detail.unknown": "Unknown",
+  "library.detail.none": "None",
+  "library.detail.close": "Close"
 }

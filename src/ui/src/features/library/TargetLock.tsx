@@ -10,15 +10,17 @@ interface Box {
   height: number;
 }
 
-/** Screen position of every element matching the selectors that is at least partly visible. */
+/** Screen position of the first visible element for each selector (a game can sit in several shelves; one frame is enough). */
 function measure(selectors: string[]): Box[] {
   const boxes: Box[] = [];
   for (const selector of selectors) {
-    document.querySelectorAll(selector).forEach((element) => {
+    for (const element of document.querySelectorAll(selector)) {
       const r = element.getBoundingClientRect();
       const visible = r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth;
-      if (visible) boxes.push({ top: r.top, left: r.left, width: r.width, height: r.height });
-    });
+      if (!visible) continue;
+      boxes.push({ top: r.top, left: r.left, width: r.width, height: r.height });
+      break;
+    }
   }
   return boxes;
 }
@@ -32,7 +34,7 @@ export function TargetLock({ selectors, onLocked }: { selectors: string[]; onLoc
 
   // The card may sit half outside its row: bring it fully into view before measuring.
   useLayoutEffect(() => {
-    document.querySelectorAll(selectors[0] ?? '').forEach((element) => element.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+    document.querySelector(selectors[0] ?? '')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     setBoxes(measure(selectors));
     // Measured once, when the lock-on starts.
     // eslint-disable-next-line react-hooks/exhaustive-deps

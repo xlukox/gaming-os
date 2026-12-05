@@ -91,11 +91,11 @@ export interface Shelf {
 }
 
 /**
- * The rows of the library screen, top to bottom: favourites, ready to play, recently played, not downloaded,
+ * The rows of the library screen, top to bottom: ready to play, favourites (only once a game is starred), recently played, not downloaded,
  * then one row per genre and per collection. Empty rows are left out; "all" is not a row of its own.
  */
 export function buildShelves(games: GameDto[], now = new Date()): Shelf[] {
-  const order = ['favorites', 'installed', 'recent', 'notInstalled'];
+  const order = ['installed', 'favorites', 'recent', 'notInstalled'];
   const categories = buildCategories(games, now).filter((c) => c.id !== 'all' && c.count > 0);
   const fixed = order.flatMap((id) => categories.filter((c) => c.id === id));
   const rest = categories.filter((c) => !order.includes(c.id));

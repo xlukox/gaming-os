@@ -20,6 +20,7 @@ $ErrorActionPreference = 'Stop'
 $games = New-Object System.Collections.Generic.List[object]
 $platforms = [ordered]@{}
 $folders = New-Object System.Collections.Generic.List[string]
+$steamIdOf = @{}   # game id -> Steam app id found through Wikidata, used for the genre lookup at the end
 $nextId = [long]1099511627776   # other platforms get ids above every Steam app id, like GameIds in Core
 
 function Normalize([string]$path) {
@@ -41,7 +42,7 @@ function Add-Game($platform, $title, $folder, [bool]$installed, $appId = $null, 
         coverUrl = if ($art) { "$art/library_600x900.jpg" } else { $null }
         heroUrl = if ($art) { "$art/library_hero.jpg" } else { $null }
         logoUrl = if ($art) { "$art/logo.png" } else { $null }
-        favorite = $false; collections = @()
+        favorite = $false; genre = $null; collections = @()
     })
 }
 
@@ -193,6 +194,7 @@ if (-not $NoArtwork) {
             if ($appId) { break }
         }
         if ($appId) {
+            $steamIdOf[$g.id] = [long]$appId
             # Steam's store service names the images of every store game, also new ones whose addresses carry a hash.
             $query = [Uri]::EscapeDataString("{""ids"":[{""appid"":$appId}],""context"":{""language"":""english"",""country_code"":""US""},""data_request"":{""include_assets"":true}}")
             try { $assets = (Invoke-RestMethod -UserAgent $ua -Uri "https://api.steampowered.com/IStoreBrowseService/GetItems/v1/?input_json=$query").response.store_items[0].assets } catch { $assets = $null }
@@ -208,6 +210,21 @@ if (-not $NoArtwork) {
         }
     }
     "Artwork via Wikidata and the Steam store: $found games"
+
+    # --- Genres from Steam's public store answer (same mapping as GameGenres.cs) -----------------------
+    # Steam genre id -> our genre, most specific first. Shooter, horror and puzzle are Steam tags, not genres.
+    # A list of pairs, not a dictionary: PowerShell reads a number in a dictionary's [] as a position, not a key.
+    $genreOf = @(@(3, 'rpg'), @(2, 'strategy'), @(9, 'racing'), @(18, 'sports'), @(28, 'simulation'), @(25, 'adventure'), @(1, 'action'), @(4, 'casual'), @(23, 'indie'))
+    $withGenre = 0
+    foreach ($g in $games) {
+        $appId = if ($g.platform -eq 'steam') { $g.id } else { $steamIdOf[$g.id] }
+        if (-not $appId) { continue }
+        try { $r = Invoke-RestMethod -UserAgent $ua -Uri "https://store.steampowered.com/api/appdetails?appids=$appId&filters=genres&l=english" } catch { continue }
+        $ids = @($r."$appId".data.genres | ForEach-Object { [int]$_.id })
+        foreach ($pair in $genreOf) { if ($ids -contains $pair[0]) { $g.genre = $pair[1]; $withGenre++; break } }
+        Start-Sleep -Milliseconds 300
+    }
+    "Genres via the Steam store: $withGenre games"
 }
 
 # --- Write -------------------------------------------------------------------------------------------

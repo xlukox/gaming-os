@@ -14,6 +14,7 @@
   "library.installed": "Nainštalovaná",
   "library.notInstalled": "Hra nie je nainštalovaná",
   "library.launching": "Spúšťam {title}…",
+  "library.launchFailed": "Hru {title} sa nepodarilo spustiť. Skontroluj, či je stále nainštalovaná.",
   "library.categories": "Kategórie",
   "library.category.all": "Všetky",
   "library.category.installed": "Nainštalované",
@@ -71,6 +72,7 @@
   "library.changeCover": "Zmeniť obrázok",
   "library.scrollLeft": "Posunúť doľava",
   "library.scrollRight": "Posunúť doprava",
+  "library.jump": "Kategórie",
   "library.genre": "Druh hry",
   "library.addGame.genre": "Druh hry (nepovinné)",
   "library.genre.action": "Akčné",
@@ -85,5 +87,14 @@
   "library.genre.puzzle": "Logické",
   "library.genre.casual": "Oddychové",
   "library.genre.indie": "Indie",
-  "library.genre.other": "Ostatné"
+  "library.genre.other": "Ostatné",
+  "library.showMore": "Zobraziť viac",
+  "library.detail.platform": "Platforma",
+  "library.detail.status": "Stav",
+  "library.detail.playtime": "Odohraný čas",
+  "library.detail.lastPlayed": "Naposledy hrané",
+  "library.detail.never": "Zatiaľ nehrané",
+  "library.detail.unknown": "Neznámy",
+  "library.detail.none": "Žiadne",
+  "library.detail.close": "Zavrieť"
 }

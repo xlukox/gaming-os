@@ -48,6 +48,7 @@ public static class GameGenres
         }
         using (document)
         {
+            if (document.RootElement.ValueKind != JsonValueKind.Object) return null; // e.g. null while Steam is rate limiting
             if (!document.RootElement.TryGetProperty(appId.ToString(CultureInfo.InvariantCulture), out var entry)
                 || !entry.TryGetProperty("data", out var data)
                 || !data.TryGetProperty("genres", out var genres) || genres.ValueKind != JsonValueKind.Array) return null;

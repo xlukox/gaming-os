@@ -6,7 +6,8 @@ import { useT } from '../../shell/settings';
 const DRAG_THRESHOLD = 8;
 /** How close to a row edge (px) the dragged card must be for the row to scroll by itself. */
 const EDGE = 70;
-const MAX_LIFT = 10;
+/** How long (ms) the dragged card must rest over another card before that card is marked as the swap partner. */
+const DWELL = 110;
 
 interface DragState {
   id: number;
@@ -40,10 +41,20 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
   const [canRight, setCanRight] = useState(false);
   const [dragId, setDragId] = useState<number | null>(null);
   const [overId, setOverId] = useState<number | null>(null);
+  /** True while a just-dropped card glides home: the neighbours stay still (no hover lift) until it has settled. */
+  const [calm, setCalm] = useState(false);
+  const calmTimer = useRef(0);
   const drag = useRef<DragState | null>(null);
   const suppressClick = useRef(false);
   const frame = useRef(0);
+  const candidate = useRef<number | null>(null);
+  const dwellTimer = useRef(0);
+  const settling = useRef(new Set<number>());
   const positions = useRef(new Map<number, { x: number; y: number }>());
+  /** Where the order of the cards was last seen; cards only glide when this really changes (a swap). */
+  const lastOrder = useRef('');
+  /** Where a just-dropped card was let go, so its slide starts under the pointer. Used once, then forgotten. */
+  const dropFrom = useRef<{ id: number; x: number; y: number } | null>(null);
 
   const updateArrows = useCallback(() => {
     const row = rowRef.current;
@@ -66,19 +77,37 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
     const row = rowRef.current;
     if (!row) return;
     const next = new Map<number, { x: number; y: number }>();
+    const order = games.map((game) => game.id).join(',');
+    const reordered = lastOrder.current !== '' && order !== lastOrder.current;
+    lastOrder.current = order;
+    const dropped = dropFrom.current;
+    dropFrom.current = null;
+    // Measured against the row itself, so the page moving (a taller top panel, scrolling) never counts as cards moving.
+    const rowBox = row.getBoundingClientRect();
     for (const el of row.querySelectorAll<HTMLElement>('[data-game-id]')) {
       const id = Number(el.dataset.gameId);
-      const now = { x: el.offsetLeft, y: el.offsetTop };
+      const box = el.getBoundingClientRect();
+      const now = { x: box.left - rowBox.left + row.scrollLeft, y: box.top - rowBox.top };
       next.set(id, now);
-      const before = positions.current.get(id);
-      if (before && (Math.abs(before.x - now.x) > 1 || Math.abs(before.y - now.y) > 1)) {
-        el.animate(
-          [{ transform: `translate(${before.x - now.x}px, ${before.y - now.y}px)` }, { transform: 'translate(0, 0)' }],
-          { duration: 320, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+      let before = positions.current.get(id);
+      if (dropped && dropped.id === id) before = { x: dropped.x, y: dropped.y };
+      // Only a real reorder moves cards; clicks, stars and panels re-render the row without ever sliding anything.
+      if (reordered && before && (Math.abs(before.x - now.x) > 1 || Math.abs(before.y - now.y) > 1)) {
+        // A card that was just dropped stays above the others while it glides into its slot.
+        const raised = settling.current.delete(id);
+        if (raised) el.style.zIndex = '5';
+        const slide = el.animate(
+          [
+            { transform: `translate(${before.x - now.x}px, ${before.y - now.y}px)`, ...(raised && { scale: '1.07' }) },
+            { transform: 'translate(0, 0)', ...(raised && { scale: '1' }) },
+          ],
+          { duration: 380, easing: 'cubic-bezier(0.22, 0.9, 0.25, 1)' },
         );
+        if (raised) slide.onfinish = slide.oncancel = () => (el.style.zIndex = '');
       }
     }
     positions.current = next;
+    settling.current.clear();
   });
 
   const scrollByPage = (direction: -1 | 1) => {
@@ -86,16 +115,40 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
     if (row) row.scrollBy({ left: direction * row.clientWidth * 0.8, behavior: 'smooth' });
   };
 
-  const cardAt = (x: number, exceptId: number): number | null => {
+  /** The card under the pointer. `inset` shrinks each card's hit area so the gaps and edges belong to nobody. */
+  const cardAt = (x: number, exceptId: number, inset = 0): number | null => {
     const row = rowRef.current;
     if (!row) return null;
     for (const el of row.querySelectorAll<HTMLElement>('[data-game-id]')) {
       const id = Number(el.dataset.gameId);
       if (id === exceptId) continue;
       const rect = el.getBoundingClientRect();
-      if (x >= rect.left && x <= rect.right) return id;
+      const margin = rect.width * inset;
+      if (x >= rect.left + margin && x <= rect.right - margin) return id;
     }
     return null;
+  };
+
+  const clearTarget = () => {
+    clearTimeout(dwellTimer.current);
+    candidate.current = null;
+    setOverId(null);
+  };
+
+  /** Marks a swap partner only after the dragged card rests on it, so cards it merely passes over stay calm. */
+  const aim = (x: number, exceptId: number) => {
+    const current = candidate.current;
+    if (current !== null) {
+      const el = rowRef.current?.querySelector<HTMLElement>(`[data-game-id="${current}"]`);
+      const rect = el?.getBoundingClientRect();
+      if (rect && x >= rect.left && x <= rect.right) return;
+    }
+    const next = cardAt(x, exceptId, 0.2);
+    if (next === current) return;
+    clearTimeout(dwellTimer.current);
+    candidate.current = next;
+    setOverId(null);
+    if (next !== null) dwellTimer.current = window.setTimeout(() => setOverId(next), DWELL);
   };
 
   const place = (state: DragState) => {
@@ -103,8 +156,8 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
     if (!row) return;
     const dx = state.x - state.startX + (row.scrollLeft - state.startScroll);
     state.dx = dx;
-    state.el.style.transform = `translate(${dx}px, ${state.dy}px) scale(1.06)`;
-    setOverId(cardAt(state.x, state.id));
+    state.el.style.transform = `translate(${dx}px, ${state.dy}px)`;
+    aim(state.x, state.id);
   };
 
   const autoScroll = () => {
@@ -127,25 +180,36 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
     const row = rowRef.current;
     drag.current = null;
     cancelAnimationFrame(frame.current);
+    clearTarget();
     if (row) row.style.scrollBehavior = '';
     if (!state) return;
     if (state.active) {
       suppressClick.current = true;
       setTimeout(() => (suppressClick.current = false), 60);
-      const target = commit ? cardAt(state.x, state.id) : null;
+      const target = commit ? cardAt(state.x, state.id, 0.1) : null;
       state.el.style.transform = '';
-      state.el.style.transition = '';
       if (target !== null) {
+        settling.current.add(state.id);
         // Start the slide from where the card was let go, not from its old slot.
         const old = positions.current.get(state.id);
-        if (old) positions.current.set(state.id, { x: old.x + state.dx, y: old.y + state.dy });
+        dropFrom.current = old ? { id: state.id, x: old.x + state.dx, y: old.y } : null;
         onSwap(state.id, target);
       } else {
-        state.el.animate(
-          [{ transform: `translate(${state.dx}px, ${state.dy}px) scale(1.06)` }, { transform: 'translate(0, 0)' }],
-          { duration: 260, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+        state.el.style.zIndex = '5';
+        const back = state.el.animate(
+          [
+            { transform: `translate(${state.dx}px, 0)`, scale: '1.07' },
+            { transform: 'translate(0, 0)', scale: '1' },
+          ],
+          { duration: 320, easing: 'cubic-bezier(0.22, 0.9, 0.25, 1)' },
         );
+        back.onfinish = back.oncancel = () => (state.el.style.zIndex = '');
       }
+    }
+    if (state.active) {
+      setCalm(true);
+      clearTimeout(calmTimer.current);
+      calmTimer.current = window.setTimeout(() => setCalm(false), 450);
     }
     setDragId(null);
     setOverId(null);
@@ -182,13 +246,13 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
       setDragId(state.id);
       frame.current = requestAnimationFrame(autoScroll);
     }
-    state.dy = Math.max(-MAX_LIFT, Math.min(MAX_LIFT, event.clientY - state.startY));
+    // The card only slides sideways: lifting it up or down would push it out of the row, where its top gets cut off.
     place(state);
   };
 
   return (
     <div className="shelf-body">
-      <div ref={rowRef} className="shelf-row" onScroll={updateArrows}>
+      <div ref={rowRef} className={['shelf-row', dragId !== null && 'is-dragging', calm && 'is-calm'].filter(Boolean).join(' ')} onScroll={updateArrows}>
         {games.map((item) => (
           <div
             key={item.id}

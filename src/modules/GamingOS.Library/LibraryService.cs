@@ -20,6 +20,7 @@ public sealed class LibraryService
 
     private readonly Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)>> _activity;
     private readonly Action _changed;
+    private readonly Action? _launched;
     private readonly IReadOnlyList<IPlatformConnector> _connectors;
     private readonly ArtworkCache _artwork;
     private readonly GenreCache _genres;
@@ -28,8 +29,10 @@ public sealed class LibraryService
         LibraryStore store,
         Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)>> activity,
         Action changed,
-        string artworkFolder)
+        string artworkFolder,
+        Action? launched = null)
     {
+        _launched = launched;
         Store = store;
         _artwork = new ArtworkCache(artworkFolder, store);
         _genres = new GenreCache(store);
@@ -102,7 +105,7 @@ public sealed class LibraryService
             }
             catch (Exception e)
             {
-                Trace.TraceWarning($"Library: genre refresh failed: {e.GetType().Name}");
+                LibraryLog.Write($"genre refresh failed: {e.GetType().Name}: {e.Message}");
             }
         });
     }
@@ -152,7 +155,12 @@ public sealed class LibraryService
         return List().First(dto => dto.Id == gameId);
     }
 
-    public void Launch(long gameId) => LibraryModule.Start(LibraryModule.LaunchSpecFor(gameId, Scan()));
+    /// <summary>Starts the game through its own platform (or its own program, for games added by hand), then tells the host.</summary>
+    public void Launch(long gameId)
+    {
+        LibraryModule.Start(LibraryModule.LaunchSpecFor(gameId, Scan()));
+        _launched?.Invoke();
+    }
 
     private string? _pendingExe;
 

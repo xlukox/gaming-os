@@ -1,5 +1,3 @@
-using System.Diagnostics;
-
 namespace GamingOS.Library.Artwork;
 
 /// <summary>
@@ -22,6 +20,7 @@ public sealed class GenreCache(LibraryStore store)
             var known = store.AutoGenres();
             var now = DateTimeOffset.UtcNow;
             var found = false;
+            var failed = 0;
             foreach (var game in games)
             {
                 if (known.TryGetValue(game.GameId, out var previous) && (previous.Genre is not null || now - previous.CheckedAt < RetryAfter)) continue;
@@ -32,14 +31,17 @@ public sealed class GenreCache(LibraryStore store)
                         genre = GameGenres.ParseSteamDetails(await ArtworkCache.Http.GetStringAsync(GameGenres.SteamDetailsUri(appId), ct), appId);
                     await Task.Delay(Pause, ct);
                 }
-                catch (Exception e) when (e is HttpRequestException or TaskCanceledException or FormatException)
+                catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
-                    Trace.TraceWarning($"Library: genre for one game failed: {e.GetType().Name}");
-                    continue; // a network problem says nothing about the game: try again next time
+                    // One bad answer must not stop the other games. It says nothing about this game: try again next time.
+                    failed++;
+                    if (failed <= 3) LibraryLog.Write($"genre lookup failed: {e.GetType().Name}: {e.Message}");
+                    continue;
                 }
                 store.SetAutoGenre(game.GameId, genre, now);
                 found |= genre is not null;
             }
+            LibraryLog.Write($"genre lookup finished: checked {known.Count + 0} before, failed {failed}, found any: {found}");
             return found;
         }
         finally

@@ -1,9 +1,11 @@
 import { FocusContext, useFocusable } from '@noriginmedia/norigin-spatial-navigation';
-import { useEffect } from 'react';
-import type { GameDto, NewsItemDto } from '../../contracts/api';
+import { useEffect, useState } from 'react';
+import type { GameDto, Genre, NewsItemDto } from '../../contracts/api';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
 import { BrandMark } from './BrandMark';
+import { toggleCollection } from './categories';
+import { GenrePicker } from './GenrePicker';
 import { playtimeLabel } from './playtime';
 
 /**
@@ -13,6 +15,9 @@ import { playtimeLabel } from './playtime';
 export function GameDetail({
   game,
   news,
+  allCollections,
+  onSetGenre,
+  onSetCollections,
   canPlay,
   onPlay,
   onToggleFavorite,
@@ -22,6 +27,9 @@ export function GameDetail({
 }: {
   game: GameDto;
   news: NewsItemDto[];
+  allCollections: string[];
+  onSetGenre: (genre: Genre | null) => void;
+  onSetCollections: (collections: string[]) => void;
   canPlay: boolean;
   onPlay: () => void;
   onToggleFavorite: () => void;
@@ -31,6 +39,7 @@ export function GameDetail({
 }) {
   const t = useT();
   const { lang } = useSettings();
+  const [newCollection, setNewCollection] = useState('');
 
   // Focus stays inside the pop-up while it is open.
   const { ref, focusKey, focusSelf } = useFocusable({ focusKey: 'game-detail', isFocusBoundary: true, trackChildren: true });
@@ -61,10 +70,6 @@ export function GameDetail({
           >
             {!game.heroUrl && <BrandMark className="detail-mark" />}
           </div>
-          <span className="lock-corner tl" aria-hidden="true" />
-          <span className="lock-corner tr" aria-hidden="true" />
-          <span className="lock-corner bl" aria-hidden="true" />
-          <span className="lock-corner br" aria-hidden="true" />
 
           <div className="detail-body">
             <div
@@ -102,6 +107,43 @@ export function GameDetail({
                   </div>
                 ))}
               </dl>
+
+              <h3>{t('library.genre')}</h3>
+              <GenrePicker value={game.genre ?? null} onChange={onSetGenre} />
+
+              <h3>{t('library.collections')}</h3>
+              <div className="collections-list">
+                {allCollections.map((name) => (
+                  <FocusButton
+                    key={name}
+                    className="chip"
+                    aria-pressed={game.collections.includes(name)}
+                    onClick={() => onSetCollections(toggleCollection(game.collections, name))}
+                  >
+                    {name}
+                  </FocusButton>
+                ))}
+              </div>
+              <form
+                className="collections-form"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  if (!newCollection.trim()) return;
+                  onSetCollections(toggleCollection(game.collections, newCollection));
+                  setNewCollection('');
+                }}
+              >
+                <input
+                  value={newCollection}
+                  maxLength={40}
+                  onChange={(event) => setNewCollection(event.target.value)}
+                  placeholder={t('library.newCollection')}
+                  aria-label={t('library.newCollection')}
+                />
+                <button type="submit" className="chip">
+                  {t('library.addCollection')}
+                </button>
+              </form>
 
               {news.length > 0 && (
                 <>

@@ -69,8 +69,8 @@ describe('library categories', () => {
   it('builds rows in a fixed order and leaves out empty ones', () => {
     const rows = buildShelves(games, now).map((s) => `${s.id}=${s.games.map((g) => g.id).join(",")}`);
     expect(rows).toEqual([
-      'favorites=1',
       'installed=1,2,3',
+      'favorites=1',
       'recent=2,1',
       'notInstalled=4',
       'genre:rpg=2,3',
@@ -78,7 +78,7 @@ describe('library categories', () => {
       'collection:Arcade=3',
       'collection:Co-op=1,3',
     ]);
-    expect(buildShelves(games, now)[1].label).toBe('library.shelf.ready');
+    expect(buildShelves(games, now)[0].label).toBe('library.shelf.ready');
     expect(buildShelves([], now)).toEqual([]);
   });
 

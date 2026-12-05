@@ -21,18 +21,24 @@ public static class LibraryModule
         Func<string?> pickExe,
         Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)>> activity,
         string artworkFolder,
-        Func<string?>? pickImage = null)
+        Func<string?>? pickImage = null,
+        Action? onLaunched = null)
     {
-        var service = new LibraryService(new LibraryStore(db), activity, () => router.Emit("library.changed"), artworkFolder);
+        var service = new LibraryService(new LibraryStore(db), activity, () => router.Emit("library.changed"), artworkFolder, onLaunched);
         _service = service;
+        LibraryLog.Use(Path.GetDirectoryName(artworkFolder.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? artworkFolder);
 
         // Scanning reads many files and registry keys: keep it off the window's thread.
         router.Register("library.list", _ => Task.Run<object?>(service.List));
         router.Register("library.platforms", _ => Task.Run<object?>(service.Platforms));
         router.Register("library.launch", parameters =>
         {
-            service.Launch(GameId(parameters));
-            return Task.FromResult<object?>(null);
+            var gameId = GameId(parameters);
+            return Task.Run<object?>(() =>
+            {
+                service.Launch(gameId);
+                return null;
+            });
         });
         router.Register("library.pickExe", _ => Task.Run<object?>(() => service.PickExe(pickExe)));
         router.Register("library.addGame", parameters =>
