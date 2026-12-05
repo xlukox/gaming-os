@@ -8,7 +8,7 @@ Celý plán, architektúra a zdôvodnenia rozhodnutí: [docs/PLAN.md](docs/PLAN.
 
 ## Stav
 
-Etapa 0. Existuje kostra UI (`src/ui`) a kostra hostu (`src/host`, `src/core`): okno na celú obrazovku, ktoré zobrazí UI a odpovedá na jeho požiadavky. Modul Library číta nainštalované hry zo Steamu aj s obalmi a časom hrania a vie ich spustiť; modul Intel k nim zobrazuje novinky; Core má lokálnu databázu. Epic, GOG a obrazovky so štatistikami ešte neexistujú.
+Etapa 0. Existuje kostra UI (`src/ui`) a kostra hostu (`src/host`, `src/core`): okno na celú obrazovku, ktoré zobrazí UI a odpovedá na jeho požiadavky. Modul Library číta nainštalované hry zo Steamu aj s obalmi a časom hrania a vie ich spustiť; modul Intel k nim zobrazuje novinky; modul Activity zapisuje herné relácie do lokálnej databázy. Epic, GOG a obrazovky so štatistikami ešte neexistujú.
 
 ## Príkazy
 
@@ -32,6 +32,7 @@ Host, spúšťa sa v koreni repozitára:
 - `src/host/GamingOS.Host/` – okno (WPF + WebView2). Registruje funkcie do `IpcRouter` a púšťa dnu iba vlastné UI.
 - `src/modules/GamingOS.Library/` – knižnica hier. `LibraryModule.Register` pridá do `IpcRouter` funkcie `library.*`; `Steam/` číta lokálne súbory Steamu (`libraryfolders.vdf`, `appmanifest_*.acf`, `localconfig.vdf`).
 - `src/modules/GamingOS.Intel/` – novinky k hrám. `intel.news` číta oficiálne oznámenia z verejného rozhrania Steamu (bez kľúča; odchádza len číslo hry) a pamätá si ich 30 minút.
+- `src/modules/GamingOS.Activity/` – herné relácie. Každých 5 s pozrie, či beží program z priečinka niektorej nainštalovanej hry (iba cesta k programu, nikdy pamäť hry), a zapíše reláciu do `act_sessions`.
 - `tests/` – testy; každý projekt má vlastný testovací projekt.
 - `Directory.Build.props` – prísne nastavenia kompilátora pre všetky C# projekty.
 
@@ -100,12 +101,20 @@ Tieto súbory menia viacerí ľudia, preto sa v nich najľahšie stretnú zmeny.
 - Jedna úloha (GitHub Issue) = jedna vetva = jeden PR do ~400 riadkov. Vetva žije najviac pár dní.
 - Názvy vetiev: `feat/<modul>-<popis>`, `fix/<modul>-<popis>`, `contract/<modul>-<popis>`, `chore/<oblasť>-<popis>`.
 - Commit správy: Conventional Commits, napr. `feat(library): add Epic connector`.
-- PR schvaľuje iný človek než autor. Zlučuje sa cez „Squash and merge“; vetva sa potom zmaže sama.
+- Všetci majú rovnaké práva. Autor zlúči svoj PR sám, keď prejdú testy na GitHube; schválenie kolegom sa nevyžaduje. Zlučuje sa cez „Squash and merge“; vetva sa potom zmaže sama.
+- Výnimka bez čakania: PR, ktorý mení zdieľaný súbor, ohlás v skupine a daj kolegom do druhého dňa šancu ozvať sa. Ak nikto nenamieta, zlúč ho.
 - Osobné poznámky patria do `CLAUDE.local.md` (nie je v gite).
 
 ## Postupy
 
 Keď ťa človek požiada o jeden z týchto krokov, urob ho presne takto. Na GitHub používaj `gh`.
+
+**„Čo je nové“** – urob to aj sám, bez vyzvania, pri prvej požiadavke v novej relácii.
+
+1. `git fetch origin` a `gh pr list --state all --limit 15`.
+2. Zhrň po slovensky, po ľuďoch: čo pribudlo do `main` od posledného `git pull` (`git log --oneline HEAD..origin/main`, ak si na `main`, inak `main..origin/main`), aké PR sú otvorené a kto si zobral ktorú úlohu (`gh issue list --state open`).
+3. Upozorni, ak otvorený PR alebo novinka v `main` mení súbory, na ktorých človek práve robí.
+4. Ak si na `main` bez rozrobených zmien, sprav `git pull --ff-only`. Ak si vo vetve, navrhni dotiahnuť `main` do nej.
 
 **„Začni úlohu #N“**
 
@@ -123,9 +132,9 @@ Keď ťa človek požiada o jeden z týchto krokov, urob ho presne takto. Na Git
 3. Spusti `dotnet test GamingOS.sln`, v `src/ui` `npm test` a `npm run build`. Čo zlyhá, oprav, alebo to povedz.
 4. Skontroluj, či PR mení niektorý zo zdieľaných súborov. Ak áno, upozorni na to človeka a napíš to na začiatok popisu.
 5. `git push -u origin <vetva>` a `gh pr create` s popisom po slovensky podľa `.github/pull_request_template.md`; na koniec popisu `Closes #N`.
-6. Daj človeku odkaz a navrhni, koho požiadať o kontrolu.
+6. Daj človeku odkaz. Keď testy na GitHube prejdú (`gh pr checks`), opýtaj sa, či zlúčiť, a po súhlase `gh pr merge --squash --delete-branch`. Pri zdieľaných súboroch platí výnimka z časti Git.
 
-**„Skontroluj PR #N“** (keď kontroluješ prácu kolegu)
+**„Skontroluj PR #N“** (dobrovoľná kontrola práce kolegu, napríklad pri väčšej alebo riskantnej zmene)
 
 1. `gh pr view N`, `gh pr diff N`, `gh pr checks N`.
 2. Nemeň vlastnú rozrobenú vetvu: `git fetch origin pull/N/head:review-N` a `git worktree add ../gaming-os-review-N review-N`. Testy spusti v tom priečinku.
