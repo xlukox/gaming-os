@@ -1,0 +1,73 @@
+.system-status {
+  margin-top: auto;
+  padding: 1rem 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.system-status h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.system-gauges {
+  display: flex;
+  justify-content: space-between;
+}
+
+.system-gauges figure {
+  margin: 0;
+}
+
+.system-gauges figcaption {
+  margin-top: 0.25rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.system-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 2.9rem;
+  height: 2.9rem;
+}
+
+.system-ring span {
+  color: var(--text);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.system-ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.system-ring circle {
+  fill: none;
+  stroke-width: 3.5;
+  stroke: rgb(255 255 255 / 0.1);
+}
+
+.system-ring circle + circle {
+  stroke: currentColor;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px currentColor);
+}
+
+.system-sparkline {
+  width: 100%;
+  height: 2.75rem;
+  margin-top: 0.6rem;
+}
+
+.system-sparkline polyline {
+  fill: none;
+  stroke: #49c6ff;
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 3px #49c6ff);
+}

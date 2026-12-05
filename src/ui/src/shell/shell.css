@@ -128,6 +128,15 @@ body::before {
   stroke-linejoin: round;
 }
 
+.rail-badge {
+  margin-left: auto;
+  padding: 0.05rem 0.55rem;
+  border-radius: 999px;
+  background: rgb(110 80 230 / 0.45);
+  color: var(--text);
+  font-size: 0.85rem;
+}
+
 .rail-item:hover {
   color: var(--text);
 }
@@ -167,4 +176,12 @@ body::before {
   .rail-item {
     transition: none;
   }
+}
+
+.coming-soon {
+  padding: 2rem var(--gutter);
+}
+
+.coming-soon p {
+  color: var(--muted);
 }
