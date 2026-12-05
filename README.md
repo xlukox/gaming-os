@@ -25,3 +25,7 @@ Postup spoločnej práce (nastavenie počítača, úlohy, pull requesty, ako sa 
 ## Licencia
 
 GPL-3.0.
+
+## Code signing policy
+
+Podpisovanie vydaní a ochrana súkromia: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
