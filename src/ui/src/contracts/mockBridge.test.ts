@@ -24,12 +24,12 @@ describe('mockBridge', () => {
     const onChanged = vi.fn();
     bridge.on('library.changed', onChanged);
 
-    await expect(bridge.call('library.addGame', { title: 'x', genre: null })).rejects.toThrow(); // nothing picked yet
+    await expect(bridge.call('library.addGame', { title: 'x', genres: [] })).rejects.toThrow(); // nothing picked yet
     expect(await bridge.call('library.pickExe')).toMatchObject({ fileName: 'picked-game.exe', suggestedTitle: 'picked-game' });
-    const added = await bridge.call('library.addGame', { title: ' My Game ', genre: 'puzzle' });
+    const added = await bridge.call('library.addGame', { title: ' My Game ', genres: ['puzzle'] });
     expect(added?.platform).toBe('manual');
     expect(added.title).toBe('My Game');
-    expect(added.genre).toBe('puzzle');
+    expect(added.genres).toEqual(['puzzle']);
     expect((await bridge.call('library.list')).some((g) => g.id === added?.id)).toBe(true);
 
     await bridge.call('library.removeGame', { gameId: added!.id });
@@ -57,6 +57,40 @@ describe('mockBridge', () => {
     const game = (await bridge.call('library.list')).find((g) => g.id === 2);
     expect(game?.favorite).toBe(true);
     expect(game?.collections).toEqual(['Co-op']);
+  });
+
+  it('keeps favourites, added and removed games for the next start', async () => {
+    const data = new Map<string, string>();
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+
+    const first = createMockBridge(Promise.resolve(null), storage);
+    await first.call('library.setFavorite', { gameId: 2, favorite: true });
+    await first.call('library.setGenres', { gameId: 3, genres: ['puzzle', 'coop'] });
+    await first.call('library.pickExe');
+    const added = await first.call('library.addGame', { title: 'Mine', genres: [] });
+    await first.call('library.removeGame', { gameId: 8 });
+
+    const second = await createMockBridge(Promise.resolve(null), storage).call('library.list');
+    expect(second.find((g) => g.id === 2)?.favorite).toBe(true);
+    expect(second.find((g) => g.id === 3)?.genres).toEqual(['puzzle', 'coop']);
+    expect(second.some((g) => g.id === added.id && g.title === 'Mine')).toBe(true);
+    expect(second.some((g) => g.id === 8)).toBe(false);
+  });
+
+  it('hides any game and shows it again, for the next start too', async () => {
+    const data = new Map<string, string>();
+    const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v) };
+    const first = createMockBridge(Promise.resolve(null), storage);
+    await first.call('library.setHidden', { gameId: 1, hidden: true });
+    const second = createMockBridge(Promise.resolve(null), storage);
+    expect((await second.call('library.list')).find((g) => g.id === 1)?.hidden).toBe(true);
+    await second.call('library.setHidden', { gameId: 1, hidden: false });
+    expect((await second.call('library.list')).find((g) => g.id === 1)?.hidden).toBe(false);
+  });
+
+  it('survives broken stored data', async () => {
+    const storage = { getItem: () => '{not json', setItem: () => {} };
+    expect(await createMockBridge(Promise.resolve(null), storage).call('library.list')).toHaveLength(10);
   });
 
   it("treats a picture picker outside the browser as cancelled", async () => {

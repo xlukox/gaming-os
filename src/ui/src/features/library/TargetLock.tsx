@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 
-/** How long the green brackets take to close in. Kept in step with `.lock-frame` in library.css. */
-export const LOCK_MS = 750;
+/** How long the theme-coloured brackets take to close in. Kept in step with `.lock-frame` in library.css. */
+export const LOCK_MS = 800;
 
 interface Box {
   top: number;
@@ -48,13 +48,23 @@ export function TargetLock({ selectors, onLocked }: { selectors: string[]; onLoc
 
   return (
     <div className="lock-layer" aria-hidden="true">
+      <div className="lock-dim" />
+      <div className="lock-flash" />
       {boxes.map((box, index) => (
-        <div key={index} className="lock-frame" style={box}>
-          <span className="lock-corner tl" />
-          <span className="lock-corner tr" />
-          <span className="lock-corner bl" />
-          <span className="lock-corner br" />
-          <span className="lock-scan" />
+        <div key={index}>
+          {/* Crosshair lines sweeping through the centre of the target across the whole screen. */}
+          <span className="lock-line h" style={{ top: box.top + box.height / 2 }} />
+          <span className="lock-line v" style={{ left: box.left + box.width / 2 }} />
+          <div className="lock-frame" style={box}>
+            <span className="lock-fill" />
+            <span className="lock-ring" />
+            <span className="lock-ring late" />
+            <span className="lock-corner tl" />
+            <span className="lock-corner tr" />
+            <span className="lock-corner bl" />
+            <span className="lock-corner br" />
+            <span className="lock-scan" />
+          </div>
         </div>
       ))}
     </div>

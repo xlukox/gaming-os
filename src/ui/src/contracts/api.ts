@@ -5,10 +5,13 @@
 /** Where a game comes from. 'manual' = a program the user picked on disk with "Add game". */
 export type Platform = 'steam' | 'epic' | 'gog' | 'ubisoft' | 'ea' | 'battlenet' | 'rockstar' | 'xbox' | 'manual';
 
-/** What kind of game it is. Found automatically (Steam's genre list) or chosen by the user; a game without one is "other". */
+/**
+ * A category of a game. Found automatically (Steam's genre and category lists) or chosen by the user; a game without any is "other".
+ * Shooter, MOBA, fighting, survival, horror and puzzle are not in Steam's public store answer, so only the user can add them.
+ */
 export type Genre =
-  | 'action' | 'shooter' | 'rpg' | 'adventure' | 'strategy' | 'simulation'
-  | 'racing' | 'sports' | 'horror' | 'puzzle' | 'casual' | 'indie';
+  | 'action' | 'shooter' | 'rpg' | 'mmorpg' | 'moba' | 'coop' | 'adventure' | 'strategy' | 'simulation'
+  | 'racing' | 'sports' | 'fighting' | 'survival' | 'horror' | 'puzzle' | 'casual' | 'indie';
 
 export interface GameDto {
   /**
@@ -27,7 +30,8 @@ export interface GameDto {
   heroUrl: string | null; // wide background image
   logoUrl: string | null; // game logo with transparent background
   favorite: boolean;
-  genre: Genre | null; // the user's choice, else the automatic one; null = unknown
+  hidden: boolean; // the user hid the game: not on the shelves, but listed under "Hidden games" so it can be shown again
+  genres: Genre[]; // at most 5 (MAX_GENRES in categories.ts): the user's choice, else the automatic ones; empty = unknown
   collections: string[]; // names of the user's own collections this game is in, e.g. "With friends"
 }
 
@@ -53,6 +57,17 @@ export interface NewsItemDto {
   title: string;
   url: string;
   publishedAt: string; // ISO 8601
+}
+
+/**
+ * What the platform's store says about a game; each field is null when unknown (offline, not a Steam game, not released yet).
+ * description is plain text, one paragraph per line. storeUrl and newsUrl are the game's pages on Steam.
+ */
+export interface GameAboutDto {
+  releaseYear: number | null;
+  description: string | null;
+  storeUrl: string | null;
+  newsUrl: string | null;
 }
 
 /** Load in percent (0–100). gpu is null when Windows does not report it. */
@@ -126,11 +141,16 @@ export interface Api {
   'library.pickExe': { params: void; result: PickedExeDto | null };
   /**
    * Step 2: adds the program from library.pickExe as a 'manual' game under this title (blank = the suggested
-   * one) and genre (null = found automatically when possible). Fails when no program was picked.
+   * one) and categories (empty = found automatically when possible; at most 5). Fails when no program was picked.
    */
-  'library.addGame': { params: { title: string; genre: Genre | null }; result: GameDto };
-  /** Sets the game's genre; null goes back to the automatic one. */
-  'library.setGenre': { params: { gameId: number; genre: Genre | null }; result: void };
+  'library.addGame': { params: { title: string; genres: Genre[]; withCover?: boolean }; result: GameDto };
+  /**
+   * Optional picture for the game being added: the host opens its own picker and keeps a copy until library.addGame
+   * (called with withCover: true) makes it the game's cover. Returns the address of a preview; null = cancelled.
+   */
+  'library.pickNewCover': { params: void; result: string | null };
+  /** Sets the game's categories (at most 5; empty = none); null goes back to the automatic ones. */
+  'library.setGenres': { params: { gameId: number; genres: Genre[] | null }; result: void };
   /** Removes a 'manual' game from the library (never deletes files). Other platforms' games cannot be removed. */
   'library.removeGame': { params: { gameId: number }; result: void };
   /**
@@ -138,6 +158,8 @@ export interface Api {
    * instead of any other. The UI sends only the game id. Returns the updated game; null = the user cancelled.
    */
   'library.pickCover': { params: { gameId: number }; result: GameDto | null };
+  /** Hides a game of any platform from the shelves, or shows it again. Nothing is deleted or uninstalled. */
+  'library.setHidden': { params: { gameId: number; hidden: boolean }; result: void };
   'library.setFavorite': { params: { gameId: number; favorite: boolean }; result: void };
   /** Replaces the game's collections. A collection exists while at least one game is in it. */
   'library.setCollections': { params: { gameId: number; collections: string[] }; result: void };
@@ -149,8 +171,15 @@ export interface Api {
   'library.linkSteam': { params: { apiKey: string }; result: PlatformStatusDto };
   /** Forgets the stored key; owned games that are not installed disappear from the library. */
   'library.unlinkSteam': { params: void; result: PlatformStatusDto };
-  /** Latest official announcements for a game, newest first. Empty when offline or the platform has none. */
+  /** The 5 latest official announcements for a game, newest first. Empty when offline or the platform has none. */
   'intel.news': { params: { gameId: number }; result: NewsItemDto[] };
+  /**
+   * Release year, full description and store links in the UI language ('sk' or 'en'). Steam games are found by id, other games
+   * by an exact title match in the Steam store (only the title is sent). Empty fields when offline or nothing matched.
+   */
+  'intel.about': { params: { gameId: number; lang: string; title: string }; result: GameAboutDto };
+  /** Opens a Steam page in the default browser. The host accepts only https links to Steam's own sites. */
+  'intel.openLink': { params: { url: string }; result: void };
   /** false = borderless window over the desktop work area (taskbar visible), true = whole monitor. */
   'window.setFullscreen': { params: { fullscreen: boolean }; result: void };
   'hardware.load': { params: void; result: LoadDto };

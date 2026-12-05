@@ -14,9 +14,10 @@ export function AddGameDialog({ onAdded, onClose }: { onAdded: (game: GameDto) =
   const t = useT();
   const [picked, setPicked] = useState<PickedExeDto | null>(null);
   const [title, setTitle] = useState('');
-  const [genre, setGenre] = useState<Genre | null>(null);
+  const [genres, setGenres] = useState<Genre[]>([]);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [cover, setCover] = useState<string | null>(null); // address of the preview of the chosen picture
 
   // Focus stays inside the pop-up while it is open.
   const { ref, focusKey, focusSelf } = useFocusable({ focusKey: 'add-game', isFocusBoundary: true, trackChildren: true });
@@ -38,11 +39,20 @@ export function AddGameDialog({ onAdded, onClose }: { onAdded: (game: GameDto) =
     setTitle(exe.suggestedTitle);
   };
 
+  const pickCover = async () => {
+    setFailed(false);
+    const url = await bridge.call('library.pickNewCover').catch(() => {
+      setFailed(true);
+      return null;
+    });
+    if (url) setCover(url);
+  };
+
   const add = async () => {
     if (!picked || busy) return;
     setBusy(true);
     try {
-      onAdded(await bridge.call('library.addGame', { title, genre }));
+      onAdded(await bridge.call('library.addGame', { title, genres, withCover: cover !== null }));
     } catch {
       setFailed(true);
       setBusy(false);
@@ -67,16 +77,28 @@ export function AddGameDialog({ onAdded, onClose }: { onAdded: (game: GameDto) =
           </div>
 
           {picked && (
-            <label className="dialog-field">
-              <span>{t('library.addGame.name')}</span>
-              <input value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} />
-            </label>
-          )}
-
-          {picked && (
-            <div className="dialog-field">
-              <span>{t('library.addGame.genre')}</span>
-              <GenrePicker value={genre} onChange={setGenre} />
+            <div className="dialog-body">
+              <div className="dialog-cover">
+                <FocusButton
+                  className={cover ? 'dialog-cover-pick has-art' : 'dialog-cover-pick'}
+                  style={cover ? { backgroundImage: `url("${cover}")` } : undefined}
+                  aria-label={cover ? t('library.addGame.changeCover') : t('library.addGame.addCover')}
+                  onClick={() => void pickCover()}
+                >
+                  {!cover && <span aria-hidden="true">+</span>}
+                </FocusButton>
+                <small>{cover ? t('library.addGame.changeCover') : t('library.addGame.addCover')}</small>
+              </div>
+              <div className="dialog-fields">
+                <label className="dialog-field">
+                  <span>{t('library.addGame.name')}</span>
+                  <input value={title} maxLength={80} onChange={(event) => setTitle(event.target.value)} />
+                </label>
+                <div className="dialog-field">
+                  <span>{t('library.addGame.genre')}</span>
+                  <GenrePicker value={genres} onChange={setGenres} />
+                </div>
+              </div>
             </div>
           )}
 

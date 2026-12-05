@@ -26,6 +26,8 @@ interface Props {
   games: GameDto[];
   /** Two games of this row traded places (drag and drop). */
   onSwap: (fromId: number, toId: number) => void;
+  /** A game was dropped in a gap: it goes in front of beforeId, or to the end of the row when that is null. */
+  onMove: (id: number, beforeId: number | null) => void;
   /** The inside of one card. */
   renderCard: (game: GameDto) => React.ReactNode;
 }
@@ -34,13 +36,15 @@ interface Props {
  * One horizontal row of cards. Cards can be picked up with the mouse and dropped on another card to trade places;
  * arrows at the edges scroll a row that is wider than the screen.
  */
-export function ShelfRow({ games, onSwap, renderCard }: Props) {
+export function ShelfRow({ games, onSwap, onMove, renderCard }: Props) {
   const t = useT();
   const rowRef = useRef<HTMLDivElement>(null);
   const [canLeft, setCanLeft] = useState(false);
   const [canRight, setCanRight] = useState(false);
   const [dragId, setDragId] = useState<number | null>(null);
   const [overId, setOverId] = useState<number | null>(null);
+  /** The gap the dragged card would be inserted into: the marker sits at the given side of the card with that id. */
+  const [gap, setGap] = useState<{ id: number; side: 'before' | 'after' } | null>(null);
   /** True while a just-dropped card glides home: the neighbours stay still (no hover lift) until it has settled. */
   const [calm, setCalm] = useState(false);
   const calmTimer = useRef(0);
@@ -88,7 +92,10 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
       const id = Number(el.dataset.gameId);
       const box = el.getBoundingClientRect();
       const now = { x: box.left - rowBox.left + row.scrollLeft, y: box.top - rowBox.top };
-      next.set(id, now);
+      // The card in the hand is shifted by the drag, so its remembered slot comes from its layout, not from its pixels.
+      // Otherwise the drag offset would be counted twice when the slide back starts from the drop point.
+      const held = drag.current?.active && drag.current.id === id;
+      next.set(id, held ? { x: el.offsetLeft, y: el.offsetTop } : now);
       let before = positions.current.get(id);
       if (dropped && dropped.id === id) before = { x: dropped.x, y: dropped.y };
       // Only a real reorder moves cards; clicks, stars and panels re-render the row without ever sliding anything.
@@ -129,10 +136,28 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
     return null;
   };
 
+  /** The gap under the pointer: the card to insert in front of (null = at the end of the row), or undefined outside the row. */
+  const gapAt = (x: number, exceptId: number): { beforeId: number | null; mark: { id: number; side: 'before' | 'after' } | null } | undefined => {
+    const row = rowRef.current;
+    if (!row) return undefined;
+    const box = row.getBoundingClientRect();
+    if (x < box.left || x > box.right) return undefined;
+    let last: number | null = null;
+    for (const el of row.querySelectorAll<HTMLElement>('[data-game-id]')) {
+      const id = Number(el.dataset.gameId);
+      if (id === exceptId) continue;
+      const rect = el.getBoundingClientRect();
+      if (x < rect.left + rect.width / 2) return { beforeId: id, mark: { id, side: 'before' } };
+      last = id;
+    }
+    return { beforeId: null, mark: last === null ? null : { id: last, side: 'after' } };
+  };
+
   const clearTarget = () => {
     clearTimeout(dwellTimer.current);
     candidate.current = null;
     setOverId(null);
+    setGap(null);
   };
 
   /** Marks a swap partner only after the dragged card rests on it, so cards it merely passes over stay calm. */
@@ -144,6 +169,9 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
       if (rect && x >= rect.left && x <= rect.right) return;
     }
     const next = cardAt(x, exceptId, 0.2);
+    // Between two cards nothing is swapped: the card would be slotted in, which a marker shows right away.
+    const mark = next === null ? (gapAt(x, exceptId)?.mark ?? null) : null;
+    setGap((old) => (old?.id === mark?.id && old?.side === mark?.side ? old : mark));
     if (next === current) return;
     clearTimeout(dwellTimer.current);
     candidate.current = next;
@@ -187,12 +215,17 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
       suppressClick.current = true;
       setTimeout(() => (suppressClick.current = false), 60);
       const target = commit ? cardAt(state.x, state.id, 0.1) : null;
+      const slot = commit && target === null ? gapAt(state.x, state.id) : undefined;
       state.el.style.transform = '';
-      if (target !== null) {
+      if (slot) {
+        settling.current.add(state.id);
+        dropFrom.current = { id: state.id, x: state.el.offsetLeft + state.dx, y: state.el.offsetTop };
+        onMove(state.id, slot.beforeId);
+      } else if (target !== null) {
         settling.current.add(state.id);
         // Start the slide from where the card was let go, not from its old slot.
-        const old = positions.current.get(state.id);
-        dropFrom.current = old ? { id: state.id, x: old.x + state.dx, y: old.y } : null;
+        // The slot comes from the card's layout (transforms do not affect offsetLeft), the drag shift is added once.
+        dropFrom.current = { id: state.id, x: state.el.offsetLeft + state.dx, y: state.el.offsetTop };
         onSwap(state.id, target);
       } else {
         state.el.style.zIndex = '5';
@@ -257,7 +290,8 @@ export function ShelfRow({ games, onSwap, renderCard }: Props) {
           <div
             key={item.id}
             data-game-id={item.id}
-            className={['card', dragId === item.id && 'dragging', overId === item.id && 'drop-target']
+            className={['card', dragId === item.id && 'dragging', overId === item.id && 'drop-target',
+              gap?.id === item.id && (gap.side === 'before' ? 'gap-before' : 'gap-after')]
               .filter(Boolean)
               .join(' ')}
             onPointerDown={(event) => onPointerDown(event, item.id)}
