@@ -1,5 +1,6 @@
 using System.IO;
 using System.Windows;
+using System.Windows.Threading;
 using GamingOS.Activity;
 using GamingOS.Boost;
 using GamingOS.Core;
@@ -39,6 +40,17 @@ public partial class MainWindow : Window
         {
             var fullscreen = parameters?.GetProperty("fullscreen").GetBoolean() ?? throw new ArgumentException("fullscreen is required.");
             Dispatcher.Invoke(() => SetFullscreen(fullscreen));
+            return Task.FromResult<object?>(null);
+        });
+        // Background priority: the reply to the UI is sent before the window goes away.
+        _router.Register("window.minimize", _ =>
+        {
+            Dispatcher.InvokeAsync(() => WindowState = WindowState.Minimized, DispatcherPriority.Background);
+            return Task.FromResult<object?>(null);
+        });
+        _router.Register("window.close", _ =>
+        {
+            Dispatcher.InvokeAsync(Close, DispatcherPriority.Background);
             return Task.FromResult<object?>(null);
         });
 
