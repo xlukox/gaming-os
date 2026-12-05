@@ -53,8 +53,10 @@ public sealed class WindowsBoostSystem : IBoostSystem
                     if (PathOf(process.Id) is not { } path) continue;
                     var hasWindow = process.MainWindowHandle != IntPtr.Zero;
                     // The product name ("Google Chrome") reads better than the file name; only needed for closable programs.
-                    var name = hasWindow ? FileVersionInfo.GetVersionInfo(path).FileDescription : null;
-                    programs.Add(new RunningProgram(path, string.IsNullOrWhiteSpace(name) ? Path.GetFileNameWithoutExtension(path) : name.Trim(),
+                    var name = hasWindow ? FileVersionInfo.GetVersionInfo(path).FileDescription?.Trim() : null;
+                    // Store apps often describe themselves as just "Notepad.exe".
+                    if (string.IsNullOrEmpty(name) || name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) name = Path.GetFileNameWithoutExtension(path);
+                    programs.Add(new RunningProgram(path, name,
                         process.WorkingSet64, hasWindow));
                 }
                 catch (Exception e) when (e is InvalidOperationException or System.ComponentModel.Win32Exception or FileNotFoundException)
