@@ -11,12 +11,12 @@ const icons = {
   forward: 'M9 5l7 7-7 7',
   search: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
   bell: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 21a2 2 0 0 0 4 0',
-  chat: 'M4 5h16v11H9l-5 4z',
   chevron: 'M6 9l6 6 6-6',
   gear: 'M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1',
   bolt: 'M13 2 4 14h7l-1 8 9-12h-7z',
   trophy: 'M8 4h8v5a4 4 0 0 1-8 0zM8 6H4v1a3 3 0 0 0 4 2.8M16 6h4v1a3 3 0 0 1-4 2.8M12 13v4M8 21h8M9 17h6',
-  gamepad: 'M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 13H9l-1.6 1.8A3 3 0 0 1 2 13v-1a4 4 0 0 1 4-4zM7 10v4M5 12h4M16 11h.01M18 13h.01',
+  gamepad:
+    'M6 8h12a4 4 0 0 1 4 4v1a3 3 0 0 1-5.4 1.8L15 13H9l-1.6 1.8A3 3 0 0 1 2 13v-1a4 4 0 0 1 4-4zM7 10v4M5 12h4M16 11h.01M18 13h.01',
   tools: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.5-2.5zM4 4l5 5M15 15l5 5',
   gauge: 'M4 17a8 8 0 1 1 16 0M12 17l4-5M7 17h.01M17 17h.01',
   book: 'M2 5c3-1 7-1 10 1 3-2 7-2 10-1v14c-3-1-7-1-10 1-3-2-7-2-10-1zM12 6v14',
@@ -78,7 +78,17 @@ function Skyline({ palette, seed }: { palette: HomeGame['palette']; seed: number
 export function HomeScreen() {
   const t = useT();
   const { lang } = useSettings();
-  const [game, setGame] = useState(homeGames[0]);
+  const [index, setIndex] = useState(0);
+  // Which way the slideshow moved last, so the new slide comes in from the right side.
+  const [direction, setDirection] = useState<'next' | 'prev'>('next');
+  const game = homeGames[index];
+  const show = (target: number) => {
+    const count = homeGames.length;
+    const next = (target + count) % count;
+    if (next === index) return;
+    setDirection(target > index ? 'next' : 'prev');
+    setIndex(next);
+  };
   const percent = Math.round((game.achievements.done / game.achievements.total) * 100);
 
   // Living Interface: the shell glows in the colour of the selected game.
@@ -93,28 +103,21 @@ export function HomeScreen() {
   );
 
   const art = (g: HomeGame) =>
-    ({ '--sky': g.palette[0], '--glow': g.palette[1], '--hi': g.palette[2] }) as CSSProperties;
+    ({
+      '--sky': g.palette[0],
+      '--glow': g.palette[1],
+      '--hi': g.palette[2],
+    }) as CSSProperties;
 
   return (
     <div className="home">
       <header className="home-top">
-        <div className="home-history">
-          <FocusButton className="icon-button" aria-label={t('home.back')}>
-            <Icon name="back" />
-          </FocusButton>
-          <FocusButton className="icon-button" aria-label={t('home.forward')}>
-            <Icon name="forward" />
-          </FocusButton>
-        </div>
         <FocusButton className="home-search">
           <Icon name="search" />
           {t('home.search')}
         </FocusButton>
         <FocusButton className="icon-button" aria-label={t('home.notifications')}>
           <Icon name="bell" />
-        </FocusButton>
-        <FocusButton className="icon-button has-dot" aria-label={t('home.messages', { count: homeProfile.unread })}>
-          <Icon name="chat" />
         </FocusButton>
         <FocusButton className="home-profile">
           <span className="avatar" aria-hidden="true">
@@ -135,8 +138,8 @@ export function HomeScreen() {
             className="home-cover"
             style={art(g)}
             aria-current={g.id === game.id ? 'true' : undefined}
-            onClick={() => setGame(g)}
-            onFocused={() => setGame(g)}
+            onClick={() => show(i)}
+            onFocused={() => show(i)}
           >
             <Skyline palette={g.palette} seed={i} />
             <span>{g.title}</span>
@@ -145,60 +148,96 @@ export function HomeScreen() {
       </aside>
 
       <div className="home-center">
-        <section key={game.id} className="home-hero" style={art(game)} aria-labelledby="home-hero-title">
-          <Skyline palette={game.palette} seed={homeGames.indexOf(game) + 7} />
-          <div className="home-hero-body">
-            <p className="home-hero-logo" aria-hidden="true">
-              {game.title}
-            </p>
-            <h1 id="home-hero-title">{game.title}</h1>
-            <p className="chips">
-              <span className="chip-plain">
-                <Icon name="disc" />
-                {game.platform}
-              </span>
-              {game.tags.map((tag) => (
-                <span key={tag}>{tag}</span>
-              ))}
-            </p>
-            <div className="home-hero-actions">
-              <div className="split-button">
-                <FocusButton className="play">
-                  <svg className="icon filled" aria-hidden="true" viewBox="0 0 24 24">
-                    <path d="M7 4v16l13-8z" />
-                  </svg>
-                  {t('home.play')}
+        <div className="home-slider" aria-roledescription="carousel" aria-label={t('home.recentGames')}>
+          <section
+            key={game.id}
+            className={`home-hero slide-${direction}`}
+            style={art(game)}
+            aria-roledescription="slide"
+            aria-labelledby="home-hero-title"
+          >
+            <Skyline palette={game.palette} seed={index + 7} />
+            <div className="home-hero-body">
+              <p className="home-hero-logo" aria-hidden="true">
+                {game.title}
+              </p>
+              <h1 id="home-hero-title">{game.title}</h1>
+              <p className="chips">
+                <span className="chip-plain">
+                  <Icon name="disc" />
+                  {game.platform}
+                </span>
+                {game.tags.map((tag) => (
+                  <span key={tag}>{tag}</span>
+                ))}
+              </p>
+              <div className="home-hero-actions">
+                <div className="split-button">
+                  <FocusButton className="play">
+                    <svg className="icon filled" aria-hidden="true" viewBox="0 0 24 24">
+                      <path d="M7 4v16l13-8z" />
+                    </svg>
+                    {t('home.play')}
+                  </FocusButton>
+                  <FocusButton className="play play-more" aria-label={t('home.playOptions')}>
+                    <Icon name="chevron" />
+                  </FocusButton>
+                </div>
+                <FocusButton className="ghost">
+                  <Icon name="gear" />
+                  {t('home.settings')}
                 </FocusButton>
-                <FocusButton className="play play-more" aria-label={t('home.playOptions')}>
-                  <Icon name="chevron" />
+                <FocusButton className="ghost">
+                  <Icon name="bolt" />
+                  {t('home.optimize')}
                 </FocusButton>
               </div>
-              <FocusButton className="ghost">
-                <Icon name="gear" />
-                {t('home.settings')}
-              </FocusButton>
-              <FocusButton className="ghost">
-                <Icon name="bolt" />
-                {t('home.optimize')}
-              </FocusButton>
             </div>
+            <dl className="home-hero-facts">
+              <div>
+                <dt>{t('home.played')}</dt>
+                <dd>{t('home.hours', { hours: game.hours })}</dd>
+              </div>
+              <div>
+                <dt>
+                  <Icon name="trophy" />
+                  <span className="visually-hidden">{t('home.achievements')}</span>
+                </dt>
+                <dd>
+                  {game.achievements.done} / {game.achievements.total} <small>({percent}%)</small>
+                </dd>
+              </div>
+            </dl>
+          </section>
+          <FocusButton
+            className="slide-arrow slide-arrow-prev"
+            aria-label={t('home.prevGame')}
+            onClick={() => show(index - 1)}
+          >
+            <Icon name="back" />
+          </FocusButton>
+          <FocusButton
+            className="slide-arrow slide-arrow-next"
+            aria-label={t('home.nextGame')}
+            onClick={() => show(index + 1)}
+          >
+            <Icon name="forward" />
+          </FocusButton>
+          <div className="slide-dots">
+            {homeGames.map((g, i) => (
+              <FocusButton
+                key={g.id}
+                aria-label={t('home.slide', {
+                  n: i + 1,
+                  total: homeGames.length,
+                  title: g.title,
+                })}
+                aria-current={i === index ? 'true' : undefined}
+                onClick={() => show(i)}
+              />
+            ))}
           </div>
-          <dl className="home-hero-facts">
-            <div>
-              <dt>{t('home.played')}</dt>
-              <dd>{t('home.hours', { hours: game.hours })}</dd>
-            </div>
-            <div>
-              <dt>
-                <Icon name="trophy" />
-                <span className="visually-hidden">{t('home.achievements')}</span>
-              </dt>
-              <dd>
-                {game.achievements.done} / {game.achievements.total} <small>({percent}%)</small>
-              </dd>
-            </div>
-          </dl>
-        </section>
+        </div>
 
         <div className="home-row">
           <section className="panel home-news" aria-labelledby="home-news-title">

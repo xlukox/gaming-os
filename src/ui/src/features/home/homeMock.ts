@@ -122,5 +122,5 @@ export const homeGames: HomeGame[] = [
   },
 ];
 
-export const homeProfile = { name: 'PlayerOne', level: 42, unread: 1 };
+export const homeProfile = { name: 'PlayerOne', level: 42 };
 

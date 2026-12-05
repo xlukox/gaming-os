@@ -73,11 +73,6 @@
   gap: 0.75rem;
 }
 
-.home .home-history {
-  display: flex;
-  gap: 0.25rem;
-}
-
 .home .icon-button {
   position: relative;
   display: grid;
@@ -92,18 +87,6 @@
 
 .home .icon-button:hover {
   color: var(--text) !important;
-}
-
-.home .has-dot::after {
-  content: '';
-  position: absolute;
-  top: 0.45rem;
-  right: 0.45rem;
-  width: 0.55rem;
-  height: 0.55rem;
-  border-radius: 50%;
-  background: #ff3f8e;
-  box-shadow: 0 0 0.5rem #ff3f8e;
 }
 
 .home .home-search {
@@ -261,7 +244,8 @@
   padding: 1.25rem 1.75rem;
   border: 1px solid var(--line);
   border-radius: 1.1rem;
-  animation: home-fade 0.45s ease-out;
+  height: 100%;
+  padding-inline: 4.5rem;
 }
 
 .home .home-hero::after {
@@ -618,14 +602,101 @@
   height: 1rem;
 }
 
-@keyframes home-fade {
+/* Slideshow: the hero slides in from the side it was paged towards. */
+.home .home-slider {
+  position: relative;
+  min-height: 0;
+}
+
+.home .slide-next {
+  animation: home-slide-next 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.home .slide-prev {
+  animation: home-slide-prev 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@keyframes home-slide-next {
   from {
-    opacity: 0.4;
+    opacity: 0.3;
+    transform: translateX(6%);
   }
 }
 
+@keyframes home-slide-prev {
+  from {
+    opacity: 0.3;
+    transform: translateX(-6%);
+  }
+}
+
+.home .slide-arrow {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border: 1px solid rgb(190 160 255 / 0.4);
+  border-radius: 50%;
+  background: rgb(10 8 28 / 0.55);
+  backdrop-filter: blur(0.5rem);
+  transform: translateY(-50%);
+  transition:
+    background 0.2s ease-out,
+    box-shadow 0.2s ease-out;
+}
+
+.home .slide-arrow:hover,
+.home .slide-arrow:focus-visible {
+  background: rgb(110 70 240 / 0.7);
+  box-shadow: 0 0 1.2rem rgb(123 75 255 / 0.6);
+}
+
+.home .slide-arrow .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.home .slide-arrow-prev {
+  left: 0.9rem;
+}
+
+.home .slide-arrow-next {
+  right: 0.9rem;
+}
+
+.home .slide-dots {
+  position: absolute;
+  bottom: 0.7rem;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  gap: 0.45rem;
+  transform: translateX(-50%);
+}
+
+.home .slide-dots button {
+  width: 0.55rem;
+  height: 0.55rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.35);
+  transition:
+    width 0.25s ease-out,
+    background 0.25s ease-out;
+}
+
+.home .slide-dots button[aria-current='true'] {
+  width: 1.6rem;
+  background: #fff;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .home .home-hero {
+  .home .slide-next,
+  .home .slide-prev {
     animation: none;
   }
 

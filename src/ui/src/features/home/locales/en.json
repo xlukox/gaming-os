@@ -1,10 +1,7 @@
 {
   "home.title": "Home",
-  "home.back": "Back",
-  "home.forward": "Forward",
   "home.search": "Search games, news, guides…",
   "home.notifications": "Notifications",
-  "home.messages": "Messages, unread: {count}",
   "home.level": "Lvl {level}",
   "home.recentGames": "Recently played",
   "home.system": "System",
@@ -28,5 +25,8 @@
   "home.card.coach.title": "AI Performance Coach",
   "home.card.coach.short": "Recommended settings for your setup.",
   "home.card.memory.title": "Game Memory",
-  "home.card.memory.short": "Reminds you of the story, progress and goals when you come back."
+  "home.card.memory.short": "Reminds you of the story, progress and goals when you come back.",
+  "home.prevGame": "Previous game",
+  "home.nextGame": "Next game",
+  "home.slide": "Game {n} of {total}: {title}"
 }
