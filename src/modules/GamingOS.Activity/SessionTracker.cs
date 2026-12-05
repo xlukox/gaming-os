@@ -97,24 +97,29 @@ public sealed class SessionTracker(Database db)
     }
 
     /// <summary>Minutes played and the last time seen running, per game id, over all recorded sessions.</summary>
-    public static IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)> Totals(Database db)
+    public static IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)> Totals(Database db) =>
+        Sessions(db)
+            .GroupBy(session => session.GameId)
+            .ToDictionary(
+                game => game.Key,
+                game => ((int)Math.Round(game.Sum(session => Math.Max(0, (session.End - session.Start).TotalSeconds)) / 60),
+                    game.Max(session => session.End)));
+
+    /// <summary>Every recorded session; rows with unreadable times are skipped.</summary>
+    public static List<PlaySession> Sessions(Database db)
     {
-        var seconds = new Dictionary<long, double>();
-        var last = new Dictionary<long, DateTimeOffset>();
+        var sessions = new List<PlaySession>();
         using var connection = db.Open();
         using var read = connection.CreateCommand();
         read.CommandText = "SELECT game_id, started_at, ended_at FROM act_sessions";
         using var rows = read.ExecuteReader();
         while (rows.Read())
         {
-            var gameId = rows.GetInt64(0);
-            if (!DateTimeOffset.TryParse(rows.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var started)
-                || !DateTimeOffset.TryParse(rows.GetString(2), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var ended))
-                continue;
-            seconds[gameId] = seconds.GetValueOrDefault(gameId) + Math.Max(0, (ended - started).TotalSeconds);
-            if (!last.TryGetValue(gameId, out var seen) || ended > seen) last[gameId] = ended;
+            if (DateTimeOffset.TryParse(rows.GetString(1), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var started)
+                && DateTimeOffset.TryParse(rows.GetString(2), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var ended))
+                sessions.Add(new PlaySession(rows.GetInt64(0), started, ended));
         }
-        return seconds.ToDictionary(pair => pair.Key, pair => ((int)Math.Round(pair.Value / 60), last[pair.Key]));
+        return sessions;
     }
 
     // Fixed-length UTC text, so comparing the stored strings compares the times.

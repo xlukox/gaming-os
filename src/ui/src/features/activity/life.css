@@ -1,0 +1,170 @@
+/* My Gaming Life. Panels, .stat, .bars and .outline come from shell.css (the Home look). */
+.life {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  height: 100%;
+  min-height: 0;
+  padding: 1.25rem var(--gutter);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.life h1,
+.life h2,
+.life p,
+.life ol {
+  margin: 0;
+}
+
+.life h1 {
+  font-size: 1.9rem;
+  font-weight: 800;
+}
+
+.life h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.life-muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.life-tiles {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+}
+
+.life .life-tile {
+  padding: 1rem 1.25rem;
+}
+
+.life .life-tile strong {
+  font-size: 1.7rem;
+  font-weight: 800;
+}
+
+.life-message {
+  padding: 1.25rem;
+  color: var(--muted);
+}
+
+.life-row {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 1rem;
+  min-height: 18rem;
+}
+
+.life-chart,
+.life-top {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 0;
+  padding: 1rem 1.25rem;
+}
+
+.life-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.life-toggle {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.life button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.life button:focus-visible {
+  outline: 0.2rem solid #fff;
+  outline-offset: 0.15rem;
+}
+
+.life .outline[aria-pressed='true'] {
+  border-color: rgb(190 160 255 / 0.55);
+  background: linear-gradient(90deg, #6b3bf0, var(--blue));
+}
+
+.life .bars {
+  min-height: 8rem;
+}
+
+.life .bars .life-bar-empty {
+  background: rgb(255 255 255 / 0.1);
+  box-shadow: none;
+}
+
+.life-axis {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+}
+
+.life-top ol {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0;
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.life-top li {
+  display: grid;
+  grid-template-columns: 2.6rem 1fr;
+  align-items: center;
+  gap: 0.8rem;
+}
+
+.life-top img,
+.life-cover {
+  width: 2.6rem;
+  aspect-ratio: 2 / 3;
+  border: 1px solid var(--line);
+  border-radius: 0.4rem;
+  object-fit: cover;
+}
+
+.life-cover {
+  display: block;
+  background: linear-gradient(160deg, var(--game), color-mix(in oklab, var(--game) 30%, #05040f));
+}
+
+.life-game {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.35rem;
+}
+
+.life-game strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.life-game span {
+  flex: none;
+  color: var(--muted);
+}
+
+.life-share {
+  display: block;
+  height: 0.4rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #a77bff, #5a4ae0);
+  box-shadow: 0 0 0.4rem rgb(150 110 255 / 0.5);
+}
