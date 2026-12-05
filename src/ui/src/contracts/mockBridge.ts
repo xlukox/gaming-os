@@ -1,4 +1,4 @@
-import type { Bridge, GameDto, Platform, PlatformStatusDto } from './api';
+import type { BoostStateDto, Bridge, GameDto, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto } from './api';
 
 type MockTitle = Pick<GameDto, 'id' | 'title' | 'platform' | 'installed' | 'playtimeMinutes' | 'accentColor'> &
   Partial<Pick<GameDto, 'lastPlayedAt' | 'favorite' | 'collections'>>;
@@ -16,6 +16,44 @@ const titles: MockTitle[] = [
   { id: 9, title: 'Velvet Heist', platform: 'rockstar', installed: true, playtimeMinutes: null, accentColor: '#ffb347' },
   { id: 10, title: 'Glass Frontier', platform: 'ubisoft', installed: true, playtimeMinutes: null, accentColor: '#47c1ff' },
 ];
+
+const hardware: HardwareInfoDto = {
+  cpuName: 'Example CPU 8-Core',
+  gpuName: 'Example GPU 8 GB',
+  gpuVendor: 'nvidia',
+  driverVersion: '32.0.15.1234',
+  driverDate: '2026-06-02', // old on purpose, so the update advice shows
+};
+
+// Boost state lives in memory, so apply and revert can be clicked through.
+const backgroundApps = [
+  { path: 'C:/Programs/Browser/browser.exe', name: 'Browser', memoryMb: 2140 },
+  { path: 'C:/Programs/Chat/chat.exe', name: 'Chat', memoryMb: 610 },
+  { path: 'C:/Programs/Music/music.exe', name: 'Music', memoryMb: 320 },
+];
+let boost: BoostStateDto = {
+  active: false,
+  powerPlan: 'Balanced',
+  highPerformance: false,
+  highPerformanceAvailable: true,
+  closedApps: [],
+  apps: backgroundApps,
+};
+
+const wave = (base: number, spread: number) => Math.round(base + Math.sin(Date.now() / 3000 + base) * spread);
+const load = (): LoadDto => ({ cpu: wave(30, 15), gpu: wave(55, 20), ram: wave(58, 4), ramUsedGb: 18.6, ramTotalGb: 32 });
+
+function applyBoost({ highPerformance, closeApps }: { highPerformance: boolean; closeApps: string[] }) {
+  boost = {
+    ...boost,
+    active: true,
+    powerPlan: highPerformance ? 'High performance' : boost.powerPlan,
+    highPerformance,
+    closedApps: backgroundApps.filter((app) => closeApps.includes(app.path)).map((app) => app.name),
+    apps: backgroundApps.filter((app) => !closeApps.includes(app.path)),
+  };
+  return boost;
+}
 
 const allPlatforms: Platform[] = ['steam', 'epic', 'gog', 'ubisoft', 'ea', 'battlenet', 'rockstar', 'xbox', 'manual'];
 
@@ -66,7 +104,7 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
     gameCount: games.filter((g) => g.platform === platform && (platform !== 'steam' || steamLinked || g.installed)).length,
   });
 
-  type Params = { gameId: number; favorite: boolean; collections: string[]; apiKey: string };
+  type Params = { gameId: number; favorite: boolean; collections: string[]; apiKey: string } & Parameters<typeof applyBoost>[0];
   const handlers: Record<string, (params: Params) => unknown> = {
     'library.list': () => games.filter((g) => g.platform !== 'steam' || steamLinked || g.installed),
     'library.launch': () => undefined,
@@ -105,6 +143,14 @@ export function createMockBridge(snapshot: Promise<DevSnapshot | null> = Promise
       steamLinked = false;
       changed();
       return status('steam');
+    },
+    'hardware.load': () => load(),
+    'hardware.info': () => hardware,
+    'boost.state': () => boost,
+    'boost.apply': (params) => applyBoost(params),
+    'boost.revert': () => {
+      boost = { ...boost, active: false, powerPlan: 'Balanced', highPerformance: false, closedApps: [], apps: backgroundApps };
+      return boost;
     },
     // Every second game has news, so both states of the UI can be seen.
     // Made-up news would look real next to real games, so the snapshot preview shows none.

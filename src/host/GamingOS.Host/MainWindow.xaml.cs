@@ -1,7 +1,9 @@
 using System.IO;
 using System.Windows;
 using GamingOS.Activity;
+using GamingOS.Boost;
 using GamingOS.Core;
+using GamingOS.Hardware;
 using GamingOS.Intel;
 using GamingOS.Library;
 using Microsoft.Web.WebView2.Core;
@@ -31,6 +33,7 @@ public partial class MainWindow : Window
         LibraryModule.Register(_router, _db, PickGameExe, () => ActivityModule.Totals(_db), Path.Combine(_dataDir, "artwork"),
             PickImage);
         IntelModule.Register(_router);
+        HardwareModule.Register(_router);
         _router.Register("window.setFullscreen", parameters =>
         {
             var fullscreen = parameters?.GetProperty("fullscreen").GetBoolean() ?? throw new ArgumentException("fullscreen is required.");
@@ -55,6 +58,7 @@ public partial class MainWindow : Window
     private async Task StartAsync()
     {
         ActivityModule.Start(_db, LibraryModule.InstalledGames);
+        BoostModule.Register(_router, _db, LibraryModule.InstalledGames);
         var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(_dataDir, "WebView2"));
         await WebView.EnsureCoreWebView2Async(environment);
         var web = WebView.CoreWebView2;

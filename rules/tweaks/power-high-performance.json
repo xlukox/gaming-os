@@ -1,0 +1,10 @@
+{
+  "id": "power-high-performance",
+  "title": "Plán napájania „Vysoký výkon“",
+  "why": "Procesor nezníži takt počas hry, menej sekania pri náhlej záťaži.",
+  "scope": "persistent",
+  "requiresAdmin": false,
+  "detect": "Aktívny plán napájania (PowerGetActiveScheme) a či plán Vysoký výkon 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c v počítači existuje.",
+  "apply": "Uloží id aktívneho plánu do žurnálu a nastaví plán Vysoký výkon (PowerSetActiveScheme).",
+  "revert": "Nastaví plán uložený v žurnáli; ak medzitým zmizol, nastaví Vyvážený 381b4222-f694-41f0-9685-ff5bb260df2e."
+}

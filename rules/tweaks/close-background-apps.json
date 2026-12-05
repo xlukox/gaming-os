@@ -1,0 +1,10 @@
+{
+  "id": "close-background-apps",
+  "title": "Zatvorenie vybraných programov na pozadí",
+  "why": "Uvoľní pamäť a procesor, ktoré si berú programy mimo hry (prehliadač, chat, prehrávač).",
+  "scope": "persistent",
+  "requiresAdmin": false,
+  "detect": "Programy s oknom, okrem hier z knižnice, ich obchodu (Steam), programov z priečinka Windows a Gaming OS; zoradené podľa pamäte, najviac 8.",
+  "apply": "Iba programy, ktoré používateľ zaškrtol: uloží ich cesty do žurnálu a pošle ich oknám pokyn zavrieť sa ako krížikom (program sa môže spýtať na uloženie). Nikdy nevynúti ukončenie.",
+  "revert": "Znova spustí uložené programy, ktoré medzitým nebežia; chýbajúci program preskočí."
+}
