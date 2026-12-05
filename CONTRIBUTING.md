@@ -6,7 +6,7 @@ Každý z nás pracuje na vlastnom počítači s vlastným AI asistentom (Claude
 - **[AGENTS.md](AGENTS.md)** – pravidlá, ktoré si načíta každý asistent. Vďaka nim pracujú všetky AI rovnako, hoci sa navzájom nevidia.
 - **Úlohy (GitHub Issues)** – zoznam práce. Kto si úlohu zoberie, ten ju robí; nikto iný na nej nepracuje.
 
-Konfliktom sa nevyhýbame disciplínou, ale tým, že každý robí na inej úlohe, v inom module a vo vlastnej vetve. Do `main` sa dostane iba to, čo prešlo testami a čo schválil niekto druhý.
+Konfliktom sa nevyhýbame disciplínou, ale tým, že každý robí na inej úlohe, v inom module a vo vlastnej vetve. Do `main` sa dostane iba to, čo prešlo testami. Všetci máme rovnaké práva: svoju prácu si každý zlúči sám, na nikoho nečaká.
 
 ## Prvé nastavenie (raz)
 
@@ -43,14 +43,16 @@ Najjednoduchšie: pošli svojmu asistentovi súbor [docs/NOVY-CLEN.md](docs/NOVY
 
 | Krok | Čo urobíš ty | Čo povieš asistentovi |
 |---|---|---|
+| 0. Čo je nové | – | Asistent to zhrnie sám pri prvej požiadavke; inak *„Čo je nové?“* |
 | 1. Vyber si úlohu | V záložke **Issues** nájdi nepriradenú úlohu zo svojho modulu. | – |
 | 2. Začni | – | *„Začni úlohu #12.“* Priradí ti ju, stiahne čerstvý `main` a založí vetvu. |
 | 3. Pracuj | Schvaľuj plán, skúšaj, čo asistent spravil. | Bežne, po slovensky. |
 | 4. Odovzdaj | – | *„Priprav PR.“* Dotiahne najnovší `main`, spustí testy a otvorí pull request. |
-| 5. Kontrola | Požiadaj kolegu o review (v PR vpravo **Reviewers**). | – |
-| 6. Zlúčenie | Po schválení klikni **Squash and merge**. | – |
+| 5. Zlúčenie | Keď testy na GitHube zozelenejú, zlúč. | *„Zlúč to.“* (alebo v PR **Squash and merge**) |
 
-Keď ťa kolega požiada o kontrolu, povedz svojmu asistentovi *„Skontroluj PR #15“*. Vysvetlí ti, čo PR robí a na čo si dať pozor; potom zmenu sám vyskúšaj podľa popisu v PR. Schvaľuješ ty, nie asistent: **Files changed → Review changes → Approve**.
+Schvaľovanie kolegom nie je povinné, nikto na nikoho nečaká. Výnimka: keď meníš **zdieľaný súbor**, ohlás to v skupine a nechaj ostatným do druhého dňa čas ozvať sa.
+
+Kontrolu si vypýtaj, kedy chceš druhý pohľad (väčšia alebo riskantná zmena). Kolega povie svojmu asistentovi *„Skontroluj PR #15“*; ten mu vysvetlí, čo PR robí a na čo si dať pozor.
 
 Ako dlho: jedna úloha by mala byť hotová za deň-dva. Väčšiu rozdeľ na viac úloh.
 
@@ -81,7 +83,7 @@ Pri troch ľuďoch spojíme A a D.
 ## Čo GitHub stráži sám
 
 - Do `main` sa nedá pushnúť priamo, len cez pull request.
-- Pull request sa nedá zlúčiť, kým neprejdú testy (CI) a kým ho neschváli iný človek.
+- Pull request sa nedá zlúčiť, kým neprejdú testy (CI).
 - `main` sa nedá zmazať ani prepísať.
 
 ## Komunikácia
