@@ -185,3 +185,110 @@ body::before {
 .coming-soon p {
   color: var(--muted);
 }
+
+/* ---------- Shared pieces of the Home look (docs: AGENTS.md "Vzhľad"), for every screen ---------- */
+.icon {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.icon.filled {
+  fill: currentColor;
+  stroke: none;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.panel {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--panel);
+  backdrop-filter: blur(1rem);
+}
+
+.ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.ring svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.ring circle {
+  fill: none;
+  stroke-width: 3.5;
+}
+
+.ring-track {
+  stroke: rgb(255 255 255 / 0.1);
+}
+
+.ring-value {
+  stroke: #49c6ff;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 2px #49c6ff);
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.stat strong {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--text);
+  font-size: 1.15rem;
+}
+
+.stat .icon {
+  color: #b8a4ff;
+}
+
+.bars {
+  flex: 1;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+  min-height: 3rem;
+}
+
+.bars span {
+  flex: 1;
+  border-radius: 0.2rem 0.2rem 0 0;
+  background: linear-gradient(180deg, #a77bff, #5a4ae0);
+  box-shadow: 0 0 0.4rem rgb(150 110 255 / 0.5);
+}
+
+.outline {
+  padding: 0.4rem 1.4rem;
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  background: rgb(60 40 140 / 0.35);
+  font-weight: 600 !important;
+  font-size: 0.9rem !important;
+}
+
+.outline:hover {
+  border-color: rgb(190 160 255 / 0.65);
+}
