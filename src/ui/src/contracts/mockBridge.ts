@@ -1,4 +1,4 @@
-import type { ActivityStatsDto, BoostStateDto, Bridge, GameDto, Genre, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto } from './api';
+import type { ActivityStatsDto, BoostStateDto, Bridge, GameDto, Genre, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto, StartupAppDto, StorageDto, TweakChangeDto } from './api';
 
 type MockTitle = Pick<GameDto, 'id' | 'title' | 'platform' | 'installed' | 'playtimeMinutes' | 'accentColor'> &
   Partial<Pick<GameDto, 'lastPlayedAt' | 'favorite' | 'hidden' | 'collections' | 'genres'>>;
@@ -40,7 +40,39 @@ let boost: BoostStateDto = {
   apps: backgroundApps,
 };
 
-const wave = (base: number, spread: number) => Math.round(base + Math.sin(Date.now() / 3000 + base) * spread);
+const startupApps: StartupAppDto[] = [
+  { id: 'run:Chat', name: 'Chat', enabled: true, locked: false },
+  { id: 'run:Cloud Sync', name: 'Cloud Sync', enabled: true, locked: false },
+  { id: 'folder:Music.lnk', name: 'Music', enabled: false, locked: false },
+  { id: 'run:Audio Driver Tray', name: 'Audio Driver Tray', enabled: true, locked: true },
+];
+const history: TweakChangeDto[] = [];
+const GB = 1024 ** 3;
+const gameStorage: StorageDto = {
+  drives: [
+    { root: 'C:\\', label: 'System', totalBytes: 512 * GB, freeBytes: 61 * GB, gamesBytes: 48 * GB },
+    { root: 'D:\\', label: 'Games', totalBytes: 2000 * GB, freeBytes: 870 * GB, gamesBytes: 1020 * GB },
+  ],
+  games: [
+    { gameId: 4, bytes: 310 * GB, root: 'D:\\' },
+    { gameId: 1, bytes: 182 * GB, root: 'D:\\' },
+    { gameId: 6, bytes: 96 * GB, root: 'D:\\' },
+    { gameId: 2, bytes: 48 * GB, root: 'C:\\' },
+    { gameId: 3, bytes: 21 * GB, root: 'D:\\' },
+  ],
+};
+
+function setStartup({ id, enabled }: { id: string; enabled: boolean }) {
+  const app = startupApps.find((entry) => entry.id === id);
+  if (!app || app.locked) throw new Error('This startup program cannot be changed.');
+  const open = history.find((change) => change.subject === app.name && change.revertedAt === null);
+  if (open) open.revertedAt = new Date().toISOString();
+  else history.unshift({ id: history.length + 1, tweakId: 'startup-app', subject: app.name, appliedAt: new Date().toISOString(), revertedAt: null });
+  app.enabled = enabled;
+  return [...startupApps];
+}
+
+const wave =(base: number, spread: number) => Math.round(base + Math.sin(Date.now() / 3000 + base) * spread);
 const load = (): LoadDto => ({ cpu: wave(30, 15), gpu: wave(55, 20), ram: wave(58, 4), ramUsedGb: 18.6, ramTotalGb: 32 });
 
 function applyBoost({ highPerformance, closeApps }: { highPerformance: boolean; closeApps: string[] }) {
@@ -198,7 +230,7 @@ export function createMockBridge(
     gameCount: games.filter((g) => g.platform === platform && (platform !== 'steam' || steamLinked || g.installed)).length,
   });
 
-  type Params = { gameId: number; title: string; genres: Genre[] | null; favorite: boolean; hidden: boolean; collections: string[]; apiKey: string; withCover?: boolean } & Parameters<typeof applyBoost>[0];
+  type Params = { gameId: number; title: string; genres: Genre[] | null; favorite: boolean; hidden: boolean; collections: string[]; apiKey: string; withCover?: boolean; id: string; enabled: boolean; changeId: number } & Parameters<typeof applyBoost>[0];
   const handlers: Record<string, (params: Params) => unknown> = {
     'library.list': () => games.filter((g) => g.platform !== 'steam' || steamLinked || g.installed),
     'library.launch': () => undefined,
@@ -282,6 +314,16 @@ export function createMockBridge(
       boost = { ...boost, active: false, powerPlan: 'Balanced', highPerformance: false, closedApps: [], apps: backgroundApps };
       return boost;
     },
+    'boost.startup': () => [...startupApps],
+    'boost.setStartup': (params) => setStartup(params),
+    'boost.history': () => history.map((change) => ({ ...change })),
+    'boost.revertChange': ({ changeId }) => {
+      const change = history.find((entry) => entry.id === changeId && entry.revertedAt === null);
+      const app = startupApps.find((entry) => entry.name === change?.subject);
+      if (app) setStartup({ id: app.id, enabled: !app.enabled });
+      return history.map((entry) => ({ ...entry }));
+    },
+    'boost.storage': () => gameStorage,
     // The developer's real games have no recorded sessions in the browser, so the snapshot preview shows the empty state.
     'activity.stats': (): ActivityStatsDto =>
       detected ? noSessions(mockStats()) : mockStats(),
