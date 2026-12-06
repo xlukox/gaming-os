@@ -1,0 +1,22 @@
+/* The layer every action animation draws on: over the whole screen, or inside a preview box. Never takes clicks. */
+.fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+}
+
+.fx-layer.contained {
+  position: absolute;
+  z-index: 1;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+/* An element placed over one target: screen coordinates, or box coordinates in a preview. */
+.fx-target {
+  position: fixed;
+}
+.fx-layer.contained .fx-target {
+  position: absolute;
+}

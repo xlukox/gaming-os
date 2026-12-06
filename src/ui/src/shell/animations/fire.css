@@ -1,0 +1,166 @@
+/* Fire: flames flare up along the bottom of the targets and burn out. Fire colours are its own, not the theme's. */
+
+.fire-layer {
+  --fire-core: #fff3c4;
+  --fire-mid: #ffc23d;
+  --fire-hot: #ff6a00;
+  --fire-deep: #d62c00;
+}
+
+.fire-dim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 60%, rgb(40 10 0 / 0.2), rgb(8 3 2 / 0.8));
+  animation: fire-dim 0.95s ease-out both;
+}
+
+.fire-frame {
+  overflow: visible;
+}
+
+/* Warm light spreading over the target itself. */
+.fire-heat {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5rem;
+  background: linear-gradient(0deg, color-mix(in oklab, var(--fire-hot) 45%, transparent), transparent 75%);
+  box-shadow:
+    0 0 2.5rem color-mix(in oklab, var(--fire-hot) 70%, transparent),
+    inset 0 -1.5rem 2rem color-mix(in oklab, var(--fire-mid) 35%, transparent);
+  opacity: 0;
+  animation: fire-heat 0.95s ease-out both;
+}
+
+/* A glowing outline, like the edge of paper catching fire. */
+.fire-edge {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--fire-mid);
+  border-radius: 0.5rem;
+  box-shadow:
+    0 0 0.8rem var(--fire-hot),
+    inset 0 0 0.8rem var(--fire-hot);
+  opacity: 0;
+  animation: fire-edge 0.95s ease-out both;
+}
+
+.fire-flame {
+  position: absolute;
+  bottom: -0.35rem;
+  left: var(--x);
+  width: var(--w);
+  height: var(--h);
+  margin-left: calc(var(--w) / -2);
+  border-radius: 50% 50% 45% 45% / 75% 75% 25% 25%;
+  background: radial-gradient(
+    ellipse 50% 100% at 50% 100%,
+    var(--fire-core) 0%,
+    var(--fire-mid) 30%,
+    var(--fire-hot) 58%,
+    color-mix(in oklab, var(--fire-deep) 60%, transparent) 75%,
+    transparent 100%
+  );
+  filter: blur(1px) drop-shadow(0 0 0.5rem var(--fire-hot));
+  mix-blend-mode: screen;
+  transform-origin: 50% 100%;
+  opacity: 0;
+  animation: fire-flame 0.75s ease-in-out var(--delay) both;
+}
+
+.fire-spark {
+  position: absolute;
+  bottom: 0.2rem;
+  left: var(--x);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--fire-core);
+  box-shadow:
+    0 0 0.4rem var(--fire-mid),
+    0 0 0.8rem var(--fire-hot);
+  opacity: 0;
+  animation: fire-spark 0.6s ease-out var(--delay) both;
+}
+
+@keyframes fire-dim {
+  from {
+    opacity: 0;
+  }
+  30%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes fire-heat {
+  0% {
+    opacity: 0;
+  }
+  35%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.35;
+  }
+}
+
+@keyframes fire-edge {
+  0%,
+  15% {
+    opacity: 0;
+  }
+  40%,
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes fire-flame {
+  0% {
+    opacity: 0;
+    transform: scale(0.6, 0);
+  }
+  25% {
+    opacity: 1;
+    transform: scale(1, 1.15) translateX(var(--sway));
+  }
+  50% {
+    transform: scale(0.9, 0.85) translateX(calc(var(--sway) * -1));
+  }
+  75% {
+    opacity: 1;
+    transform: scale(1.05, 1.1) translateX(var(--sway));
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.7, 0.3);
+  }
+}
+
+@keyframes fire-spark {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), var(--rise)) scale(0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fire-dim,
+  .fire-heat,
+  .fire-edge,
+  .fire-flame,
+  .fire-spark {
+    animation: none;
+  }
+}
