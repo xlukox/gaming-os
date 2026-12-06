@@ -290,11 +290,11 @@ export function createMockBridge(
     'intel.news': ({ gameId }) =>
       !detected && gameId % 2 === 1
         ? [
-            { title: 'Update 2.2: three new night tracks', url: 'https://example.com/news/1', publishedAt: '2026-11-21T10:00:00Z' },
-            { title: 'Hotfix for crashes when loading the garage', url: 'https://example.com/news/2', publishedAt: '2026-11-12T16:30:00Z' },
-            { title: 'Winter event: snow on every track', url: 'https://example.com/news/3', publishedAt: '2026-11-05T12:00:00Z' },
-            { title: 'Controller remapping is here', url: 'https://example.com/news/4', publishedAt: '2026-10-28T09:15:00Z' },
-            { title: 'Dev diary #7: how the rain works', url: 'https://example.com/news/5', publishedAt: '2026-10-14T18:45:00Z' },
+            { title: 'Update 2.2: three new night tracks', url: 'https://example.com/news/1', publishedAt: '2026-11-21T10:00:00Z', summary: 'Three new night tracks join the game: Harbour Lights, Neon Overpass and Midnight Loop. Each comes with its own time trial and leaderboard.' },
+            { title: 'Hotfix for crashes when loading the garage', url: 'https://example.com/news/2', publishedAt: '2026-11-12T16:30:00Z', summary: 'Fixes a crash that could happen while the garage was loading after changing a car livery.' },
+            { title: 'Winter event: snow on every track', url: 'https://example.com/news/3', publishedAt: '2026-11-05T12:00:00Z', summary: 'A limited winter event: snow covers every track until the end of the month, with special seasonal rewards.' },
+            { title: 'Controller remapping is here', url: 'https://example.com/news/4', publishedAt: '2026-10-28T09:15:00Z', summary: 'Buttons and axes can now be remapped freely for every controller in the new input settings.' },
+            { title: 'Dev diary #7: how the rain works', url: 'https://example.com/news/5', publishedAt: '2026-10-14T18:45:00Z', summary: '' },
           ]
         : [],
     // Only the snapshot preview of real games has no made-up text; the demo games get a sample.

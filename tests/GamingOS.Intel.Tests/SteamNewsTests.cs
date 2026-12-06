@@ -24,6 +24,20 @@ public class SteamNewsTests
         Assert.Equal(DateTimeOffset.FromUnixTimeSeconds(1795474927), item.PublishedAt);
     }
 
+    [Fact]
+    public void Summarize_strips_markup_and_cuts_long_text()
+    {
+        var text = SteamNews.Summarize("[h2]Patch[/h2]{STEAM_CLAN_IMAGE}/1/a.png [url=https://x.y]Fixed[/url] crashes &amp; <b>bugs</b>.", "Other");
+        Assert.Equal("Patch Fixed crashes & bugs.", text);
+
+        Assert.Equal("Fixed things", SteamNews.Summarize("Update 2: Fixed things", "Update 2"));
+        Assert.Equal("", SteamNews.Summarize(null, "t"));
+
+        var long_ = SteamNews.Summarize(string.Join(' ', Enumerable.Repeat("word", 200)), "t");
+        Assert.True(long_.Length <= 321);
+        Assert.EndsWith("…", long_);
+    }
+
     [Theory]
     [InlineData("not json")]
     [InlineData("{}")]
