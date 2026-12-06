@@ -38,6 +38,7 @@ public sealed class StartupTests : IDisposable
             new("Run", "SecurityHealth", @"C:\Program Files\Security\health.exe"),
             new("Run", "Driver Tray", @"C:\Program Files\NVIDIA Corporation\tray.exe"),
             new("Run", "OneShot", @"C:\Windows\system32\cmd.exe /c setup"),
+            new("Run", "EdgeAutoLaunch_C60610D87262833800B1CE1CC59655B1", @"C:\Program Files\Edge\msedge.exe"),
             new("StartupFolder", "Music.lnk", @"C:\Users\Player\Startup\Music.lnk"),
         ];
         _store.Marks[("StartupFolder", "Music.lnk")] = [3, 0, 0, 0, 1, 2, 3, 4, 5, 6, 7, 8]; // turned off in Task Manager
@@ -57,7 +58,7 @@ public sealed class StartupTests : IDisposable
     {
         var apps = _boost.Startup();
 
-        Assert.Equal(["Chat", "Driver Tray", "Music", "OneShot", "SecurityHealth"], apps.Select(app => app.Name));
+        Assert.Equal(["Chat", "Driver Tray", "EdgeAutoLaunch", "Music", "OneShot", "SecurityHealth"], apps.Select(app => app.Name));
         Assert.True(App("Run:Chat").Enabled);
         Assert.False(App("StartupFolder:Music.lnk").Enabled);
         Assert.False(App("Run:Chat").Locked);

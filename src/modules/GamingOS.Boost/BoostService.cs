@@ -111,7 +111,7 @@ public sealed class BoostService(Journal journal, IBoostSystem system, IStartupS
     public IReadOnlyList<StartupAppDto> Startup() =>
         [.. startup.Entries()
             .Select(entry => new StartupAppDto(entry.Kind + ":" + entry.Name,
-                entry.Kind == "Run" ? entry.Name : Path.GetFileNameWithoutExtension(entry.Name),
+                DisplayName(entry),
                 IsOn(startup.Approved(entry.Kind, entry.Name)), IsLocked(entry)))
             .OrderBy(app => app.Name, StringComparer.OrdinalIgnoreCase)];
 
@@ -168,6 +168,10 @@ public sealed class BoostService(Journal journal, IBoostSystem system, IStartupS
         }
         journal.MarkReverted(entry.Id, now);
     }
+
+    // Some programs add a machine code to their name ("MicrosoftEdgeAutoLaunch_C606..."); it means nothing to a player.
+    private static string DisplayName(StartupEntry entry) =>
+        System.Text.RegularExpressions.Regex.Replace(entry.Kind == "Run" ? entry.Name : Path.GetFileNameWithoutExtension(entry.Name), "_[0-9A-Fa-f]{16,}$", "");
 
     private static string? Subject(JournalEntry entry) => entry.TweakId switch
     {
