@@ -96,6 +96,10 @@
   "library.genre.indie": "Indie",
   "library.genre.other": "Other",
   "library.showMore": "Show more",
+  "library.spotlight.shrink": "Make the panel smaller",
+  "library.spotlight.expand": "Make the panel bigger",
+  "library.spotlight.hide": "Hide the panel",
+  "library.spotlight.show": "Show panel",
   "library.detail.platform": "Platform",
   "library.detail.status": "Status",
   "library.detail.playtime": "Time played",
@@ -123,5 +127,14 @@
   "library.hidden.title": "Hidden games",
   "library.hidden.hint": "These games are not shown in the library. Nothing was deleted or uninstalled.",
   "library.hidden.empty": "No hidden games.",
-  "library.hidden.show": "Show again"
+  "library.hidden.show": "Show again",
+  "library.picker.open": "Pick a game for me",
+  "library.picker.eyebrow": "Can't decide?",
+  "library.picker.title": "Pick a game for me",
+  "library.picker.rolling": "Rolling through {count} games…",
+  "library.picker.yourGame": "Tonight you play",
+  "library.picker.again": "Spin again",
+  "library.picker.hint": "Click outside this window to close it.",
+  "library.picker.soundOff": "Mute sound",
+  "library.picker.soundOn": "Turn sound on"
 }

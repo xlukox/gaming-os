@@ -14,13 +14,24 @@ export interface Settings {
 
 // shortcut: kept in localStorage, move to the host's core_settings once the host exists.
 const KEY = 'gamingos.settings';
+
+// The last choice (theme, animation, ...) is restored on start; a damaged value falls back to defaults.
+function loadSaved(): Partial<Settings> {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');
+    return typeof saved === 'object' && saved !== null ? (saved as Partial<Settings>) : {};
+  } catch {
+    return {};
+  }
+}
+
 let settings: Settings = {
   lang: 'sk',
   scale: 100,
   fullscreen: false,
   theme: DEFAULT_THEME,
   animation: DEFAULT_ANIMATION,
-  ...JSON.parse(localStorage.getItem(KEY) ?? '{}'),
+  ...loadSaved(),
 };
 if (!isThemeId(settings.theme)) settings.theme = DEFAULT_THEME; // a removed theme in saved settings
 if (!isAnimationId(settings.animation)) settings.animation = DEFAULT_ANIMATION;

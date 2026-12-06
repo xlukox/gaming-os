@@ -45,5 +45,7 @@
   "appearance.animation.hologram": "Hologram",
   "appearance.animationDesc.hologram": "Scan lines pass over the target and it is briefly drawn as a hologram.",
   "appearance.animation.levelUp": "Level up",
-  "appearance.animationDesc.levelUp": "A golden LEVEL UP with rising arrows, badges, sparks and stars around the target."
+  "appearance.animationDesc.levelUp": "A golden LEVEL UP with rising arrows, badges, sparks and stars around the target.",
+  "appearance.animation.slots": "Jackpot!",
+  "appearance.animationDesc.slots": "Three casino reels spin inside the target and stop on random fruits or a seven. Three of a kind is rare, and that is the jackpot."
 }

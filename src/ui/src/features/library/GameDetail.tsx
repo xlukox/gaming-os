@@ -1,6 +1,7 @@
 import { FocusContext, useFocusable } from '@noriginmedia/norigin-spatial-navigation';
 import { useEffect, useState } from 'react';
 import type { GameAboutDto, GameDto, Genre, NewsItemDto } from '../../contracts/api';
+import { useButtonFx } from '../../shell/animations/useButtonFx';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
 import { BrandMark } from './BrandMark';
@@ -49,6 +50,7 @@ export function GameDetail({
   onClose: () => void;
 }) {
   const t = useT();
+  const { play, fx } = useButtonFx();
   const { lang } = useSettings();
   const [picking, setPicking] = useState(false); // the list of the other categories is open
   // A Steam page the user has been asked about: it opens in the browser only after "Open".
@@ -117,7 +119,11 @@ export function GameDetail({
               </p>
             )}
             <div className="spotlight-actions">
-              <FocusButton className="play" aria-disabled={!canPlay} onClick={onPlay}>
+              <FocusButton
+                className="play"
+                aria-disabled={!canPlay}
+                onClick={(event) => play(event.currentTarget, onPlay)}
+              >
                 <svg aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M6 3l15 9-15 9z" />
                 </svg>
@@ -218,7 +224,10 @@ export function GameDetail({
                     <p className="detail-info-empty">{t('library.detail.noNews')}</p>
                   )}
                   {about?.newsUrl && (
-                    <FocusButton className="chip" onClick={() => setLeaving(about.newsUrl)}>
+                    <FocusButton
+                      className="chip"
+                      onClick={(event) => play(event.currentTarget, () => setLeaving(about.newsUrl))}
+                    >
                       {t('library.detail.allNews')}
                     </FocusButton>
                   )}
@@ -236,7 +245,10 @@ export function GameDetail({
               {about?.storeUrl && (
                 <div className="detail-source">
                   <span>{t('library.detail.source')}</span>
-                  <FocusButton className="chip" onClick={() => setLeaving(about.storeUrl)}>
+                  <FocusButton
+                    className="chip"
+                    onClick={(event) => play(event.currentTarget, () => setLeaving(about.storeUrl))}
+                  >
                     {t('library.detail.moreOnSteam')}
                   </FocusButton>
                 </div>
@@ -273,6 +285,7 @@ export function GameDetail({
           </div>
         )}
       </FocusContext.Provider>
+      {fx}
     </div>
   );
 }

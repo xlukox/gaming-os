@@ -3,17 +3,21 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GameAboutDto, GameDto, Genre, NewsItemDto } from '../../contracts/api';
 import { bridge } from '../../contracts/bridge';
 import { ActionAnimation } from '../../shell/animations/ActionAnimation';
+import { useButtonFx } from '../../shell/animations/useButtonFx';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
 import { AddGameDialog } from './AddGameDialog';
 import { BrandMark } from './BrandMark';
 import { CategoryJump } from './CategoryJump';
 import { GameDetail } from './GameDetail';
+import { GamePicker } from './GamePicker';
+import { primeSound } from './pickerSound';
 import { buildShelves } from './categories';
 import './library.css';
 import { playtimeLabel } from './playtime';
 import { applyOrder, loadOrders, saveOrders, moveGame, swapGames, type ShelfOrders } from './shelfOrder';
 import { ShelfRow } from './ShelfRow';
+import { loadSize, saveSize, type SpotlightSize } from './spotlightSize';
 
 export function LibraryScreen() {
   const t = useT();
@@ -27,8 +31,15 @@ export function LibraryScreen() {
   // 'locking' = the animation chosen in Appearance plays on the card and the button; then the big detail opens.
   const [phase, setPhase] = useState<'none' | 'locking' | 'detail'>('none');
   const [addOpen, setAddOpen] = useState(false);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
+  const [size, setSize] = useState<SpotlightSize>(loadSize);
+  const resize = (next: SpotlightSize) => {
+    setSize(next);
+    saveSize(next);
+  };
   const { lang } = useSettings();
+  const { play: playFx, fx } = useButtonFx();
 
   const load = () => bridge.call('library.list').then(setGames, () => setError(true));
   useEffect(() => {
@@ -126,6 +137,10 @@ export function LibraryScreen() {
   }, [detailOpen, gameId, gameTitle, lang]);
 
   const locked = useCallback(() => setPhase('detail'), []);
+  const closePicker = useCallback(() => {
+    setPickerOpen(false);
+    setTimeout(() => setFocus('content'), 0);
+  }, []);
 
   if (error) return <p className="library-note">{t('library.loadFailed')}</p>;
   if (!games) return <p className="library-note">{t('library.loading')}</p>;
@@ -159,6 +174,13 @@ export function LibraryScreen() {
 
   const toggleFavorite = (target: GameDto) => {
     update(target.id, { favorite: !target.favorite });
+    if (!target.favorite) {
+      // A newly starred game joins the favourites row at the right end; the user can still move it.
+      const current = (shelves.find((s) => s.id === 'favorites')?.games ?? []).map((g) => g.id).filter((id) => id !== target.id);
+      const next = { ...orders, favorites: [...current, target.id] };
+      setOrders(next);
+      saveOrders(next);
+    }
     bridge.call('library.setFavorite', { gameId: target.id, favorite: !target.favorite }).catch(load);
   };
 
@@ -192,18 +214,68 @@ export function LibraryScreen() {
 
   const continuing = !!game && game.id === featured?.id && game.lastPlayedAt !== null;
 
-  const toolbar = (
+  const toolbarFor = (extra?: React.ReactNode) => (
     <div className="library-toolbar">
       {(hiddenGames.length > 0 || showHidden) && (
         <FocusButton className="chip" aria-pressed={showHidden} onClick={() => setShowHidden((v) => !v)}>
           {showHidden ? t('library.backToGames') : `${t('library.hidden.title')} (${hiddenGames.length})`}
         </FocusButton>
       )}
+      {extra}
     </div>
   );
+  const toolbar = toolbarFor();
+
+  // Two small round buttons in the panel's corner: shrink (two arrows pointing inwards), enlarge, and hide.
+  const sizeButton = (label: string, next: SpotlightSize, icon: React.ReactNode) => (
+    <FocusButton className="size-btn" aria-label={label} title={label} onClick={() => resize(next)}>
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        {icon}
+      </svg>
+    </FocusButton>
+  );
+  const shrinkIcon = <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />;
+  const expandIcon = <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />;
+  const sizeControls = (
+    <div className="size-controls">
+      {size === 'full' && sizeButton(t('library.spotlight.shrink'), 'compact', shrinkIcon)}
+      {size === 'compact' && sizeButton(t('library.spotlight.expand'), 'full', expandIcon)}
+      {size === 'compact' && sizeButton(t('library.spotlight.hide'), 'hidden', <path d="M6 15l6-6 6 6" />)}
+    </div>
+  );
+  const showPanelButton = size === 'hidden' && (
+    <FocusButton className="chip show-panel" onClick={() => resize('full')}>
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        {expandIcon}
+      </svg>
+      {t('library.spotlight.show')}
+    </FocusButton>
+  );
   const addButton = (
-    <FocusButton className="chip primary add-game" onClick={() => setAddOpen(true)}>
+    <FocusButton
+      className="chip primary add-game"
+      onClick={(event) => playFx(event.currentTarget, () => setAddOpen(true))}
+    >
       + {t('library.addGame')}
+    </FocusButton>
+  );
+  const pickButton = !showHidden && !!visible?.length && (
+    <FocusButton
+      className="chip pick-game"
+      onClick={(event) => {
+        primeSound(); // sound may only start from a click
+        playFx(event.currentTarget, () => setPickerOpen(true));
+      }}
+    >
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <rect x="3.5" y="3.5" width="17" height="17" rx="4" />
+        <circle cx="8.5" cy="8.5" r="1.3" />
+        <circle cx="15.5" cy="8.5" r="1.3" />
+        <circle cx="12" cy="12" r="1.3" />
+        <circle cx="8.5" cy="15.5" r="1.3" />
+        <circle cx="15.5" cy="15.5" r="1.3" />
+      </svg>
+      {t('library.picker.open')}
     </FocusButton>
   );
   const dialog = addOpen && <AddGameDialog onAdded={(added) => void gameAdded(added)} onClose={() => setAddOpen(false)} />;
@@ -239,12 +311,26 @@ export function LibraryScreen() {
         <div className="library-toolbar">{addButton}</div>
         <p className="library-note">{t('library.empty')}</p>
         {dialog}
+        {fx}
       </div>
     );
 
   return (
     <div className="library">
       {dialog}
+      {fx}
+      {pickerOpen && visible && (
+        <GamePicker
+          games={visible}
+          canPlay={canPlay}
+          onPlay={(picked) => {
+            closePicker();
+            setSelectedId(picked.id);
+            launch(picked);
+          }}
+          onClose={closePicker}
+        />
+      )}
       {phase === 'locking' && (
         <ActionAnimation targets={[`[data-game-id="${game.id}"]`, '.spotlight-actions .show-more']} onDone={locked} />
       )}
@@ -264,7 +350,8 @@ export function LibraryScreen() {
           onClose={closeDetail}
         />
       )}
-      <section className="spotlight" aria-label={game.title}>
+      {size !== 'hidden' && (
+      <section className={size === 'compact' ? 'spotlight compact' : 'spotlight'} aria-label={game.title}>
         {/* Keyed so the artwork and title fade in again for every game. */}
         <div
           key={game.id}
@@ -274,7 +361,7 @@ export function LibraryScreen() {
         >
           {!game.heroUrl && <BrandMark className="spotlight-mark" />}
         </div>
-        {toolbar}
+        {toolbarFor(sizeControls)}
         <div key={`content-${game.id}`} className="spotlight-content">
           <div className="spotlight-main">
             <p className="spotlight-eyebrow">
@@ -282,7 +369,11 @@ export function LibraryScreen() {
             </p>
             <h1>{game.logoUrl ? <img src={game.logoUrl} alt={game.title} /> : game.title}</h1>
             <div className="spotlight-actions">
-              <FocusButton className="play" aria-disabled={!canPlay(game)} onClick={() => launch(game)}>
+              <FocusButton
+                className="play"
+                aria-disabled={!canPlay(game)}
+                onClick={(event) => playFx(event.currentTarget, () => launch(game))}
+              >
                 <svg aria-hidden="true" viewBox="0 0 24 24">
                   <path d="M6 3l15 9-15 9z" />
                 </svg>
@@ -311,9 +402,16 @@ export function LibraryScreen() {
 
         </div>
       </section>
+      )}
 
       <CategoryJump
-        leading={addButton}
+        leading={
+          <>
+            {showPanelButton}
+            {pickButton}
+            {addButton}
+          </>
+        }
         targets={shelves.map((s) => ({ id: s.id, label: s.translate ? t(s.label) : s.label, count: s.games.length }))}
       />
 

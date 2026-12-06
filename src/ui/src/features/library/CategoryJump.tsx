@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useButtonFx } from '../../shell/animations/useButtonFx';
 import { FocusButton } from '../../shell/Focusable';
 import { useT } from '../../shell/settings';
 
@@ -13,6 +14,7 @@ export function CategoryJump({ targets, leading }: { targets: JumpTarget[]; lead
   const t = useT();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const { play, fx } = useButtonFx();
 
   useEffect(() => {
     if (!open) return;
@@ -36,6 +38,7 @@ export function CategoryJump({ targets, leading }: { targets: JumpTarget[]; lead
   return (
     <div className="category-jump" ref={box}>
       {leading}
+      {fx}
       <FocusButton className="chip" aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
         {t('library.jump')}
         <span aria-hidden="true">{open ? '▴' : '▾'}</span>
@@ -44,7 +47,7 @@ export function CategoryJump({ targets, leading }: { targets: JumpTarget[]; lead
         <ul className="category-menu" role="listbox" aria-label={t('library.jump')}>
           {targets.map((target) => (
             <li key={target.id} role="option" aria-selected="false">
-              <FocusButton className="category-option" onClick={() => jump(target.id)}>
+              <FocusButton className="category-option" onClick={(event) => play(event.currentTarget, () => jump(target.id))}>
                 <span>{target.label}</span>
                 <span className="shelf-count">{target.count}</span>
               </FocusButton>

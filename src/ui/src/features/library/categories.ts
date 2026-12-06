@@ -60,9 +60,17 @@ export function buildCategories(games: GameDto[], now = new Date()): Category[] 
   return [...fixed, ...genres, ...collections];
 }
 
-/** The games of one category. "Recently played" is sorted newest first; everything else keeps the library's order. */
+/** Most played first; games with no known playtime go last. Ties keep the library's order. */
+export function byPlaytime(games: GameDto[]): GameDto[] {
+  return games
+    .map((g, i) => ({ g, i }))
+    .sort((a, b) => (b.g.playtimeMinutes ?? 0) - (a.g.playtimeMinutes ?? 0) || a.i - b.i)
+    .map((x) => x.g);
+}
+
+/** The games of one category. "Ready to play" is sorted most played first, "recently played" newest first; everything else keeps the library's order. */
 export function filterGames(games: GameDto[], categoryId: string, now = new Date()): GameDto[] {
-  if (categoryId === 'installed') return games.filter((g) => g.installed);
+  if (categoryId === 'installed') return byPlaytime(games.filter((g) => g.installed));
   if (categoryId === 'notInstalled') return games.filter((g) => !g.installed);
   if (categoryId === 'favorites') return games.filter((g) => g.favorite);
   if (categoryId === 'recent')

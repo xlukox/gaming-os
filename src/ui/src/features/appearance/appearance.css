@@ -52,9 +52,41 @@
   border-color: rgb(var(--edge-rgb) / 0.65);
 }
 
+/* Cards that are not chosen step back a little so the chosen one stands out. */
+.theme-card[aria-pressed='false']:not(:hover):not(:focus-visible) {
+  opacity: 0.72;
+}
+
+.theme-card {
+  position: relative;
+}
+
 .theme-card[aria-pressed='true'] {
   border-color: var(--accent);
-  box-shadow: 0 0 1.4rem rgb(var(--glow-rgb) / 0.45);
+  /* Thick accent ring, outer glow and an inner tint of the accent colour. */
+  box-shadow:
+    0 0 0 0.2rem var(--accent),
+    0 0 2.2rem rgb(var(--glow-rgb) / 0.65),
+    inset 0 0 3.5rem rgb(var(--glow-rgb) / 0.28);
+}
+
+/* A round check badge in the corner, drawn with CSS so it needs no text. */
+.theme-card[aria-pressed='true']::after {
+  content: '✓';
+  position: absolute;
+  top: -0.6rem;
+  right: -0.6rem;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  box-shadow: 0 0 1rem rgb(var(--glow-rgb) / 0.8);
+  pointer-events: none;
 }
 
 .theme-card:focus-visible {
@@ -267,6 +299,24 @@
   border-color: #ffd257;
   background: rgb(255 210 87 / 0.2);
   box-shadow: 0 0 0.5rem rgb(255 210 87 / 0.4);
+}
+
+/* Slot machine: a gold-framed target with three reels. */
+.animation-thumb.slots .animation-thumb-target {
+  border-color: #ffd257;
+  background: rgb(90 16 32 / 0.7);
+  box-shadow: 0 0 0.8rem rgb(255 210 87 / 0.55);
+}
+.animation-thumb.slots .animation-thumb-target::after {
+  content: '🍒 7 🍋';
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ff4056;
+  font: 900 1rem Georgia, serif;
+  letter-spacing: 0.25em;
+  text-shadow: 0 0 6px rgb(255 210 87 / 0.8);
 }
 
 /* Opens beside the card (on the left when there is no room on the right). */

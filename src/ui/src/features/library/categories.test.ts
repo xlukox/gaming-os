@@ -103,3 +103,17 @@ describe('library categories', () => {
     expect(featuredGame([])).toBeNull();
   });
 });
+
+describe('ready-to-play order', () => {
+  it('puts the most played game first, unknown playtime last, ties in library order', () => {
+    const list = [
+      game(1, { playtimeMinutes: 60 }),
+      game(2, { playtimeMinutes: null }),
+      game(3, { playtimeMinutes: 600 }),
+      game(4, { playtimeMinutes: 60 }),
+      game(5, { installed: false, playtimeMinutes: 9999 }),
+    ];
+    expect(filterGames(list, 'installed', now).map((g) => g.id)).toEqual([3, 1, 4, 2]);
+    expect(buildShelves(list, now)[0].games[0].id).toBe(3);
+  });
+});

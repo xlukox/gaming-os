@@ -46,3 +46,53 @@ test('code streams have the requested length and repeat for the same seed', () =
   expect([...codeGlyphs(12, 5)]).toHaveLength(12);
   expect(codeGlyphs(12, 5)).toBe(codeGlyphs(12, 5));
 });
+
+test('every slot reel ends on its stop symbol and never repeats a symbol back to back', async () => {
+  const { reelStrip, SYMBOLS, STRIP_LENGTH } = await import('./slotReels');
+  for (const stop of SYMBOLS) {
+    for (let n = 0; n < 20; n++) {
+      const strip = reelStrip(stop);
+      expect(strip).toHaveLength(STRIP_LENGTH);
+      expect(strip.at(-1)).toBe(stop);
+      strip.slice(1).forEach((symbol, i) => expect(symbol).not.toBe(strip[i]));
+    }
+  }
+});
+
+test('slot outcomes are mostly mixed, three of a kind is rare and happens only by the jackpot roll', async () => {
+  const { spinOutcome, isJackpot, JACKPOT_CHANCE, SYMBOLS } = await import('./slotReels');
+  // A roll under the chance is a jackpot, over it never is, whatever the symbols drawn.
+  let calls = 0;
+  const lucky = () => (calls++ === 0 ? 0 : 0.5);
+  expect(isJackpot(spinOutcome(lucky))).toBe(true);
+  for (let n = 0; n < 500; n++) {
+    const stops = spinOutcome(() => (n % 7) / 7 + 0.01 + JACKPOT_CHANCE);
+    expect(isJackpot(stops)).toBe(false);
+  }
+  // Real randomness: everything valid, jackpots rare, and more than one kind of symbol shows up.
+  const seen = new Set<string>();
+  let jackpots = 0;
+  for (let n = 0; n < 4000; n++) {
+    const stops = spinOutcome();
+    expect(stops).toHaveLength(3);
+    stops.forEach((s) => {
+      expect(SYMBOLS).toContain(s);
+      seen.add(s);
+    });
+    if (isJackpot(stops)) jackpots++;
+  }
+  expect(seen.size).toBe(SYMBOLS.length);
+  expect(jackpots).toBeGreaterThan(0);
+  expect(jackpots).toBeLessThan(4000 * 0.12);
+});
+
+test('a card gets a reel window of half its height, a button gets reels filling it', async () => {
+  const { isCard, windowSize } = await import('./slotWindow');
+  const button = { top: 0, left: 0, width: 160, height: 44 };
+  const card = { top: 0, left: 0, width: 220, height: 300 };
+  expect(isCard(button)).toBe(false);
+  expect(windowSize(button)).toEqual({ width: 160, height: 44 });
+  expect(isCard(card)).toBe(true);
+  expect(windowSize(card).height).toBe(150);
+  expect(windowSize(card).width).toBeLessThan(card.width);
+});

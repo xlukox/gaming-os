@@ -8,6 +8,7 @@ import { GLITCH_MS, GlitchBurst } from './GlitchBurst';
 import { HOLOGRAM_MS, HologramScan } from './HologramScan';
 import { LEVEL_UP_MS, LevelUp } from './LevelUp';
 import { LIGHTNING_MS, LightningStrike } from './LightningStrike';
+import { SLOTS_MS, SlotMachine } from './SlotMachine';
 import { FxSpeed } from './targets';
 import { LOCK_MS, TargetLock } from './TargetLock';
 
@@ -38,6 +39,7 @@ const TIMING: Record<Playing, { designed: number; actual: number }> = {
   glitch: { designed: GLITCH_MS, actual: 500 },
   hologram: { designed: HOLOGRAM_MS, actual: 420 },
   levelUp: { designed: LEVEL_UP_MS, actual: 620 },
+  slots: { designed: SLOTS_MS, actual: 540 },
 };
 
 /** How many times faster than drawn the animation plays. */
@@ -90,6 +92,8 @@ function Effect({ id, targets, onDone, scope }: { id: Playing } & Omit<ActionAni
       return <HologramScan {...props} />;
     case 'levelUp':
       return <LevelUp {...props} />;
+    case 'slots':
+      return <SlotMachine {...props} />;
   }
 }
 
