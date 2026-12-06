@@ -93,14 +93,14 @@
 }
 
 :root[data-theme='tactical'] {
-  --ink: #080a06; --text: #eef2e4; --muted: #b4bda0;
-  --violet: #9bbf3c; --blue: #5c6b3a; --lilac: #d6e58a;
-  --glow-rgb: 150 190 50; --edge-rgb: 210 230 140; --soft-rgb: 150 170 100;
-  --shade-rgb: 10 12 8; --shade2-rgb: 20 24 14;
-  --grad-a: #6f8f23; --grad-b: #4a5a2a; --bar-a: #b5d44a; --bar-b: #5a6b2b; --ring: #ffb020;
-  --solid-hi: #1b2314; --solid-mid: #141a0f; --solid-lo: #0d110a;
-  --bg-2: rgb(140 180 40 / 0.2); --bg-3: rgb(90 100 60 / 0.22);
-  --theme-lock: #ffb020; --theme-lock-soft: #ffe0a0;
+  --ink: #040805; --text: #e8f5ea; --muted: #a2c4aa;
+  --violet: #4fd36a; --blue: #1f6b3a; --lilac: #a8f0b4;
+  --glow-rgb: 60 200 100; --edge-rgb: 150 240 170; --soft-rgb: 90 190 120;
+  --shade-rgb: 6 12 8; --shade2-rgb: 10 22 14;
+  --grad-a: #2f9e4f; --grad-b: #1b5e35; --bar-a: #5fe685; --bar-b: #1f8a4a; --ring: #6bff8f;
+  --solid-hi: #112418; --solid-mid: #0c1a11; --solid-lo: #08110a;
+  --bg-2: rgb(40 190 90 / 0.2); --bg-3: rgb(20 90 50 / 0.22);
+  --theme-lock: #6bff8f; --theme-lock-soft: #c8ffd6;
 }
 
 /* ---------- Scenery ---------- */
@@ -244,7 +244,7 @@
   box-shadow: 0 0 5rem rgb(255 110 170 / 0.18);
 }
 
-/* ---------- Sunset: a beach at dusk, the sun over moving water, a swaying palm and birds ---------- */
+/* ---------- Sunset: a beach at dusk, the sun over moving water, drifting clouds and birds ---------- */
 .theme-scene[data-fx='sunset']::before {
   left: 58%;
   bottom: calc(41% - 6rem);
@@ -271,43 +271,98 @@
   }
 }
 
+/* A cloud: soft overlapping puffs on a flat base, lit warm from below by the low sun, drifting very slowly. */
 .sun-cloud {
   position: absolute;
-  left: -30rem;
-  height: 2.6rem;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgb(255 190 130 / 0.35), rgb(190 70 90 / 0.2));
-  box-shadow: 0 0.35rem 1.2rem rgb(255 140 80 / 0.25);
-  filter: blur(2px);
+  left: -45rem;
   animation: sun-drift linear infinite;
+}
+
+.sun-cloud-body {
+  position: absolute;
+  inset: 0;
+  filter: blur(7px);
+}
+
+.sun-cloud-body i {
+  position: absolute;
+  aspect-ratio: 2.6;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    rgb(255 196 150 / 0.55) 0,
+    rgb(235 125 135 / 0.35) 40%,
+    rgb(140 60 110 / 0.18) 58%,
+    transparent 70%
+  );
+}
+
+/* The flat underside, brightest where the sun catches it. */
+.sun-cloud-body::after {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 0;
+  height: 22%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgb(255 170 130 / 0.25), rgb(255 214 160 / 0.55));
+  filter: blur(3px);
 }
 
 @keyframes sun-drift {
   to {
-    transform: translateX(calc(100vw + 60rem));
+    transform: translateX(calc(100vw + 90rem));
   }
+}
+
+/* A flock crosses the sky together, rising and sinking a little; each bird beats its own wings. */
+.beach-flock {
+  position: absolute;
+  left: -6rem;
+  animation: flock-fly linear infinite;
 }
 
 .beach-bird {
   position: absolute;
-  left: -3rem;
-  width: 1.5rem;
+  overflow: visible;
   fill: none;
-  stroke: #3a1226;
-  stroke-width: 1.4;
+  stroke: #2a0c1c;
+  stroke-width: 1.5;
   stroke-linecap: round;
-  animation: bird-fly linear infinite;
+  stroke-linejoin: round;
 }
 
-@keyframes bird-fly {
+.beach-bird path {
+  animation: bird-flap ease-in-out infinite alternate;
+  animation-duration: inherit;
+  animation-delay: inherit;
+}
+
+@keyframes bird-flap {
+  from {
+    d: path('M1,3 Q6,0 12,6 Q18,0 23,3');
+  }
+  to {
+    d: path('M1,9 Q6,8 12,6 Q18,8 23,9');
+  }
+}
+
+@keyframes flock-fly {
   0% {
     transform: translate(0, 0);
   }
-  50% {
-    transform: translate(55vw, -1.2rem);
+  25% {
+    transform: translate(28vw, -1.4rem);
+  }
+  55% {
+    transform: translate(60vw, 0.4rem);
+  }
+  80% {
+    transform: translate(88vw, -0.8rem);
   }
   100% {
-    transform: translate(110vw, 0.6rem);
+    transform: translate(calc(100vw + 12rem), 0);
   }
 }
 
@@ -376,77 +431,43 @@
   overflow: hidden;
 }
 
-.beach-foam {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 0.5rem;
-  background: linear-gradient(180deg, rgb(255 235 215 / 0.85), transparent);
-  filter: blur(1px);
-  animation: foam 6s ease-in-out infinite;
-}
-
-.beach-foam.late {
-  animation-delay: -3s;
-  opacity: 0.7;
-}
-
-@keyframes foam {
-  0% {
-    transform: translateY(-0.4rem);
-    opacity: 0;
-  }
-  35% {
-    opacity: 1;
-  }
-  100% {
-    transform: translateY(2.6rem);
-    opacity: 0;
-  }
-}
-
-.beach-palm,
+/* Neon palm: leaves and trunk are tubes of two different colours (set per palm); the leaves sway a little each on its own. */
 .neon-palm {
   position: absolute;
   fill: none;
   stroke-linecap: round;
-  transform-origin: 46% 100%;
-  animation: palm-sway 7s ease-in-out infinite alternate;
+  stroke-linejoin: round;
+  overflow: visible;
 }
 
-.beach-palm .trunk,
 .neon-palm .trunk {
-  stroke: var(--palm, #0d0410);
-  stroke-width: 7;
+  stroke: var(--trunk);
+  stroke-width: 2.4;
 }
 
-.beach-palm .leaf-wide,
-.neon-palm .leaf-wide {
-  stroke: var(--palm, #0d0410);
-  stroke-width: 13;
-  stroke-dasharray: 3 3;
+.neon-palm .frond {
+  transform-origin: 126px 96px;
+  animation: frond-sway 6s ease-in-out infinite alternate;
 }
 
-.beach-palm .leaf-spine,
-.neon-palm .leaf-spine {
-  stroke: var(--palm, #0d0410);
-  stroke-width: 4;
+.neon-palm .outline {
+  stroke: var(--leaf);
+  stroke-width: 2;
 }
 
-@keyframes palm-sway {
+.neon-palm .rib {
+  stroke: var(--leaf);
+  stroke-width: 1.4;
+  opacity: 0.85;
+}
+
+@keyframes frond-sway {
   from {
-    transform: rotate(-1.6deg);
+    rotate: -1.5deg;
   }
   to {
-    transform: rotate(1.6deg);
+    rotate: 1.5deg;
   }
-}
-
-.beach-palm {
-  left: -1rem;
-  bottom: 3%;
-  height: min(62vh, 26rem);
 }
 
 /* ---------- Neon Vice: a Vice City night, a flickering neon sign, palms and a Tron grid with light trails ---------- */
@@ -613,169 +634,32 @@
 }
 
 .neon-palm {
-  --palm: #06021a;
   bottom: 6%;
   height: min(58vh, 24rem);
-  filter: drop-shadow(0 0 0.5rem rgb(255 63 180 / 0.7)) drop-shadow(0 0 1.4rem rgb(255 63 180 / 0.35));
 }
 
+/* Left: green leaves on a yellow trunk. Right (mirrored, serrated leaves): magenta leaves on a cyan trunk. */
 .neon-palm.left {
+  --leaf: #7dff2a;
+  --trunk: #ffe600;
   left: 0.5%;
+  filter: drop-shadow(0 0 0.25rem rgb(125 255 42 / 0.85)) drop-shadow(0 0 1.2rem rgb(125 255 42 / 0.4));
 }
 
 .neon-palm.right {
+  --leaf: #ff3df2;
+  --trunk: #19e6ff;
   right: 0.5%;
   scale: -1 1;
+  filter: drop-shadow(0 0 0.25rem rgb(255 61 242 / 0.85)) drop-shadow(0 0 1.2rem rgb(255 61 242 / 0.4));
 }
 
-/* ---------- Tactical: a scope reticle, a laser scan, target tags and a HUD (compass, radar, weapon) ---------- */
+/* ---------- Tactical: a laser scan and a HUD (corner brackets and a compass that follows the mouse) ---------- */
 .theme-scene[data-fx='tactical']::before {
   inset: 0;
   background:
     repeating-linear-gradient(0deg, rgb(0 0 0 / 0.16) 0 2px, transparent 2px 4px),
     radial-gradient(ellipse at 50% 50%, transparent 55%, rgb(0 0 0 / 0.55));
-}
-
-.theme-scene[data-fx='tactical']::after {
-  inset: auto 0 0 0;
-  height: 0.4rem;
-  background: repeating-linear-gradient(135deg, #ffb020 0 0.9rem, #11140c 0.9rem 1.8rem);
-  opacity: 0.8;
-}
-
-.hud-reticle {
-  position: fixed;
-  left: 0;
-  top: 0;
-  width: 0;
-  height: 0;
-  opacity: 0;
-  transition: opacity 0.4s;
-}
-
-.hud-reticle[data-live='true'] {
-  opacity: 1;
-}
-
-.tac-reticle {
-  position: absolute;
-  left: -5.5rem;
-  top: -5.5rem;
-  width: 11rem;
-  height: 11rem;
-  fill: none;
-  stroke: var(--violet);
-  opacity: 0.85;
-  filter: drop-shadow(0 0 0.35rem rgb(155 191 60 / 0.8));
-}
-
-.tac-reticle line {
-  stroke-width: 0.8;
-}
-
-.tac-reticle .spin {
-  animation: tac-spin 120s linear infinite;
-}
-
-.tac-reticle .spin-back {
-  animation: tac-spin 70s linear infinite reverse;
-}
-
-.tac-reticle .dash {
-  stroke-width: 0.5;
-  stroke-dasharray: 6 4;
-}
-
-.tac-reticle .arc {
-  stroke: #ffb020;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-
-.tac-reticle .post {
-  stroke-width: 2.6;
-}
-
-.tac-reticle .hair {
-  stroke-width: 0.6;
-}
-
-.tac-reticle .core {
-  fill: #ffb020;
-  stroke: none;
-}
-
-.tac-reticle .lock {
-  stroke: #ffb020;
-  stroke-width: 1.4;
-  animation: tac-lock 4.5s ease-in-out infinite;
-}
-
-.tac-reticle .hit {
-  stroke: #ff4a3d;
-  stroke-width: 1.6;
-  animation: tac-hit 4.5s steps(1) infinite;
-}
-
-.tac-reticle .digits text {
-  fill: var(--violet);
-  stroke: none;
-  font: 600 5px ui-monospace, Consolas, monospace;
-  text-anchor: middle;
-}
-
-@keyframes tac-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@keyframes tac-sway {
-  from {
-    transform: translate(-1.2rem, 0.5rem);
-  }
-  to {
-    transform: translate(1.2rem, -0.5rem);
-  }
-}
-
-/* The lock-on box closes in on the centre and turns red when it has a target. */
-@keyframes tac-lock {
-  0% {
-    transform: scale(3.4);
-    opacity: 0;
-  }
-  45% {
-    transform: scale(1);
-    opacity: 1;
-    stroke: #ffb020;
-  }
-  60%,
-  80% {
-    transform: scale(1);
-    opacity: 1;
-    stroke: #ff4a3d;
-  }
-  100% {
-    transform: scale(1);
-    opacity: 0;
-    stroke: #ff4a3d;
-  }
-}
-
-@keyframes tac-hit {
-  0%,
-  60% {
-    opacity: 0;
-  }
-  62%,
-  72% {
-    opacity: 1;
-  }
-  74%,
-  100% {
-    opacity: 0;
-  }
 }
 
 .tac-scan {
@@ -784,57 +668,14 @@
   right: 0;
   top: -4rem;
   height: 4rem;
-  background: linear-gradient(180deg, transparent, rgb(155 191 60 / 0.16));
-  border-bottom: 1px solid rgb(190 230 90 / 0.5);
+  background: linear-gradient(180deg, transparent, rgb(70 220 110 / 0.16));
+  border-bottom: 1px solid rgb(120 255 150 / 0.5);
   animation: tac-scan 8s linear infinite;
 }
 
 @keyframes tac-scan {
   to {
     transform: translateY(calc(100vh + 4rem));
-  }
-}
-
-.tac-tag {
-  position: absolute;
-  width: 3rem;
-  height: 3rem;
-  border: 2px solid #ffb020;
-  -webkit-mask-image:
-    linear-gradient(#000, #000), linear-gradient(#000, #000);
-  opacity: 0.5;
-  animation: tac-tag 3.2s ease-in-out infinite;
-}
-
-.tac-tag::before {
-  content: '';
-  position: absolute;
-  inset: 0.45rem;
-  border: 1px solid rgb(255 74 61 / 0.8);
-  rotate: 45deg;
-}
-
-.tac-tag em {
-  position: absolute;
-  left: 50%;
-  top: 100%;
-  margin-top: 0.3rem;
-  translate: -50% 0;
-  font: 600 0.7rem/1 ui-monospace, Consolas, monospace;
-  font-style: normal;
-  color: #ffb020;
-  white-space: nowrap;
-}
-
-@keyframes tac-tag {
-  0%,
-  100% {
-    scale: 1.3;
-    opacity: 0.15;
-  }
-  50% {
-    scale: 1;
-    opacity: 0.65;
   }
 }
 
@@ -856,8 +697,8 @@
 
 .hud-corner[data-pos='tl'] { left: 0.8rem; top: 0.8rem; border-width: 2px 0 0 2px; }
 .hud-corner[data-pos='tr'] { right: 0.8rem; top: 0.8rem; border-width: 2px 2px 0 0; }
-.hud-corner[data-pos='bl'] { left: 0.8rem; bottom: 1.4rem; border-width: 0 0 2px 2px; }
-.hud-corner[data-pos='br'] { right: 0.8rem; bottom: 1.4rem; border-width: 0 2px 2px 0; }
+.hud-corner[data-pos='bl'] { left: 0.8rem; bottom: 0.8rem; border-width: 0 0 2px 2px; }
+.hud-corner[data-pos='br'] { right: 0.8rem; bottom: 0.8rem; border-width: 0 2px 2px 0; }
 
 .hud-compass {
   position: absolute;
@@ -869,7 +710,7 @@
   overflow: hidden;
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
-  border-bottom: 1px solid rgb(255 176 32 / 0.5);
+  border-bottom: 1px solid rgb(107 255 143 / 0.5);
 }
 
 .hud-compass-track {
@@ -887,7 +728,7 @@
 }
 
 .hud-compass-track span[data-cardinal='true'] {
-  color: #ffb020;
+  color: #6bff8f;
   opacity: 1;
 }
 
@@ -897,180 +738,7 @@
   bottom: 0;
   translate: -50% 0;
   border: 0.3rem solid transparent;
-  border-bottom-color: #ffb020;
-}
-
-.hud-side {
-  position: absolute;
-  left: 0.9rem;
-  bottom: 11.5rem;
-  width: 10.5rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-@media (max-height: 820px) {
-  .hud-side {
-    display: none;
-  }
-}
-
-.hud-radar {
-  position: relative;
-  flex: none;
-  width: 5.5rem;
-  height: 5.5rem;
-  border-radius: 50%;
-  border: 1px solid rgb(155 191 60 / 0.6);
-  background:
-    linear-gradient(90deg, transparent calc(50% - 0.5px), rgb(155 191 60 / 0.3) 0 calc(50% + 0.5px), transparent 0),
-    linear-gradient(0deg, transparent calc(50% - 0.5px), rgb(155 191 60 / 0.3) 0 calc(50% + 0.5px), transparent 0),
-    radial-gradient(circle, transparent 0 32%, rgb(155 191 60 / 0.3) 33% calc(33% + 1px), transparent calc(33% + 1px) 65%, rgb(155 191 60 / 0.3) 66% calc(66% + 1px), transparent calc(66% + 1px)),
-    rgb(10 14 6 / 0.55);
-  overflow: hidden;
-  opacity: 0.6;
-}
-
-.hud-radar-sweep {
-  position: absolute;
-  inset: 0;
-  background: conic-gradient(from 0deg, rgb(155 191 60 / 0.55), transparent 28%);
-  animation: hud-spin 3.2s linear infinite;
-}
-
-@keyframes hud-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.hud-blip {
-  position: absolute;
-  width: 0.35rem;
-  height: 0.35rem;
-  border-radius: 50%;
-  background: #ff5a3d;
-  box-shadow: 0 0 0.4rem #ff5a3d;
-  animation: hud-blip 3.2s ease-out infinite;
-}
-
-@keyframes hud-blip {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.1;
-  }
-}
-
-.hud-weapon {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.3rem;
-  opacity: 0.9;
-}
-
-.tac-rifle {
-  width: 10.5rem;
-  stroke-linejoin: round;
-  filter: drop-shadow(0 0 0.5rem rgb(155 191 60 / 0.4));
-}
-
-.tac-rifle .body * {
-  fill: url(#tac-metal);
-  stroke: var(--violet);
-  stroke-width: 1.5;
-}
-
-.tac-rifle .body .guard {
-  fill: none;
-}
-
-.tac-rifle .detail * {
-  fill: #0a0d06;
-  stroke: var(--violet);
-  stroke-width: 1.2;
-}
-
-.tac-rifle .detail .rail {
-  stroke: #ffb020;
-  stroke-width: 3;
-  stroke-dasharray: 2 3;
-}
-
-.tac-rifle .detail .vents {
-  stroke: #000;
-  stroke-width: 7;
-  stroke-dasharray: 5 4;
-}
-
-.tac-rifle .dot {
-  fill: #ff3d3d;
-  animation: hud-blip 1.2s ease-in-out infinite alternate;
-}
-
-.tac-rifle .muzzle {
-  stroke: #ffb020;
-  stroke-width: 3;
-  animation: hud-flash 4.5s steps(1) infinite;
-}
-
-@keyframes hud-flash {
-  0%,
-  60% {
-    opacity: 0;
-  }
-  62%,
-  72% {
-    opacity: 1;
-  }
-  74%,
-  100% {
-    opacity: 0;
-  }
-}
-
-.hud-ammo {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-  font: 600 0.75rem/1.1 ui-monospace, Consolas, monospace;
-  color: #ffb020;
-}
-
-.hud-ammo strong {
-  font-size: 1.3rem;
-  color: var(--text);
-}
-
-.hud-rounds {
-  display: flex;
-  gap: 2px;
-}
-
-.hud-rounds i {
-  width: 0.22rem;
-  height: 0.7rem;
-  background: #ffb020;
-  border-radius: 1px 1px 0 0;
-}
-
-.hud-rounds i:nth-child(n + 8) {
-  opacity: 0.25;
-  animation: hud-reload 6s steps(1) infinite;
-}
-
-@keyframes hud-reload {
-  0%,
-  100% {
-    opacity: 0.25;
-  }
-  50% {
-    opacity: 1;
-  }
+  border-bottom-color: #6bff8f;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1082,21 +750,14 @@
   .beach-bird,
   .beach-glint i,
   .beach-wave,
-  .beach-foam,
-  .beach-palm,
-  .neon-palm,
+  .beach-flock,
+  .beach-bird path,
+  .neon-palm .frond,
   .neon-word b,
   .neon-underline,
   .neon-floor,
   .neon-floor i,
-  .tac-reticle,
-  .tac-reticle *,
-  .tac-scan,
-  .tac-tag,
-  .hud-radar-sweep,
-  .hud-blip,
-  .hud-rounds i,
-  .tac-rifle * {
+  .tac-scan {
     animation: none;
   }
 }

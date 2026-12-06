@@ -1,83 +1,92 @@
-/* Bullet holes: shots land on the targets, the holes stay, the bullets drop. Colours are its own, not the theme's. */
-
-.bh-layer {
-  --brass: #e8b64a;
-  --brass-dark: #8a5a12;
-}
+/* Bullet holes: shots go through the targets (the holes are cut out of the target itself in BulletHoles.tsx),
+   this file draws what is around each hole. Colours are its own, not the theme's. */
 
 .bh-dim {
   position: absolute;
   inset: 0;
-  background: rgb(0 0 0 / 0.5);
-  animation: bh-dim 2.2s ease-out both;
+  background: rgb(0 0 0 / 0.35);
+  animation: bh-dim 1.3s ease-out both;
 }
 
 .bh-frame {
   overflow: visible;
 }
 
-.bh-shot {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-
 /* Muzzle flash: a short white-yellow burst at the point of impact. */
 .bh-flash {
   position: absolute;
-  width: 3rem;
-  height: 3rem;
-  margin: -1.5rem 0 0 -1.5rem;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin: -1.3rem 0 0 -1.3rem;
   border-radius: 50%;
-  background: radial-gradient(circle, #fff 0 12%, #ffd36b 30%, rgb(255 140 20 / 0.5) 55%, transparent 72%);
+  background: radial-gradient(circle, #fff 0 10%, #ffd36b 26%, rgb(255 140 20 / 0.45) 50%, transparent 70%);
   opacity: 0;
-  animation: bh-flash 0.22s ease-out var(--delay) both;
+  animation: bh-flash 0.2s ease-out var(--delay) both;
 }
 
-/* The hole: dark centre, a scorched ring and cracks running outwards. It stays. */
-.bh-hole {
+/* Everything around one hole. It appears with a jolt at the moment of the shot and stays. */
+.bh-edge {
   position: absolute;
-  width: 1.7rem;
-  height: 1.7rem;
-  margin: -0.85rem 0 0 -0.85rem;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle, #000 0 22%, #14100c 30%, rgb(60 40 20 / 0.65) 46%, transparent 62%),
-    conic-gradient(
-      from var(--tilt),
-      transparent 0 8%,
-      rgb(0 0 0 / 0.85) 8% 9.5%,
-      transparent 9.5% 30%,
-      rgb(0 0 0 / 0.85) 30% 31.5%,
-      transparent 31.5% 52%,
-      rgb(0 0 0 / 0.85) 52% 53.5%,
-      transparent 53.5% 74%,
-      rgb(0 0 0 / 0.85) 74% 75.5%,
-      transparent 75.5%
-    );
-  box-shadow: 0 0 0.35rem rgb(0 0 0 / 0.7);
+  overflow: visible;
   opacity: 0;
-  animation: bh-hole 0.16s ease-out var(--delay) both;
+  animation: bh-hit 0.18s ease-out var(--delay) both;
 }
 
-/* The spent bullet: a small brass capsule that drops from the hole once the shooting is over. */
-.bh-bullet {
-  position: absolute;
-  width: 0.3rem;
-  height: 0.7rem;
-  margin: -0.35rem 0 0 -0.15rem;
-  border-radius: 0.15rem 0.15rem 0.1rem 0.1rem;
-  background: linear-gradient(90deg, var(--brass-dark), var(--brass) 45%, var(--brass-dark));
-  box-shadow: 0 0 0.25rem rgb(0 0 0 / 0.6);
-  opacity: 0;
-  animation: bh-fall 0.75s cubic-bezier(0.5, 0, 0.9, 0.6) var(--fall-delay) both;
+/* Soot and scorching around the hole. */
+.bh-soot {
+  fill: rgb(20 12 6 / 0.55);
+  filter: blur(2.5px);
+}
+
+/* Cracks: a dark line with a faint light edge beside it, like a fracture in plastic or glass. */
+.bh-crack,
+.bh-crack-light {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bh-crack {
+  stroke: rgb(0 0 0 / 0.75);
+  stroke-width: 0.9;
+}
+.bh-crack-light {
+  stroke: rgb(255 255 255 / 0.28);
+  stroke-width: 0.6;
+}
+
+/* The material pushed out around the hole, catching a little light. */
+.bh-lip {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 1.2;
+}
+
+/* The torn edge of the hole itself. */
+.bh-rim {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.95);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+/* The inside of the hole near its top edge: the target's thickness, in shadow. */
+.bh-wall {
+  fill: rgb(10 6 4 / 0.9);
+}
+
+/* A soft shadow all round the inside of the hole, so what shows through looks further away. */
+.bh-inner {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 5;
+  filter: blur(1.5px);
 }
 
 @keyframes bh-dim {
   from {
     opacity: 0;
   }
-  15%,
+  12%,
   100% {
     opacity: 1;
   }
@@ -90,44 +99,31 @@
   }
   100% {
     opacity: 0;
-    transform: scale(1.4);
+    transform: scale(1.3);
   }
 }
 
-@keyframes bh-hole {
-  from {
-    opacity: 0;
-    transform: scale(2);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes bh-fall {
+@keyframes bh-hit {
   0% {
-    opacity: 1;
-    transform: translate(0, 0) rotate(0);
+    opacity: 0;
+    transform: scale(1.5);
   }
   100% {
     opacity: 1;
-    transform: translate(var(--drift), var(--drop)) rotate(var(--spin));
+    transform: scale(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bh-dim,
   .bh-flash,
-  .bh-hole,
-  .bh-bullet {
+  .bh-edge {
     animation: none;
   }
-  .bh-flash,
-  .bh-bullet {
+  .bh-flash {
     opacity: 0;
   }
-  .bh-hole {
+  .bh-edge {
     opacity: 1;
   }
 }

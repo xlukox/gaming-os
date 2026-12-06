@@ -1,94 +1,203 @@
-/* Fire: flames flare up along the bottom of the targets and burn out. Fire colours are its own, not the theme's. */
+/*
+ * Fire: the targets catch fire along their bottom edge, flicker and die down.
+ * The flames are many soft blobs that rise, shrink and cool from white-yellow to red, blended so they melt
+ * into one fire with crisp tongues. Fire colours are its own, not the theme's.
+ */
 
 .fire-layer {
-  --fire-core: #fff3c4;
-  --fire-mid: #ffc23d;
-  --fire-hot: #ff6a00;
-  --fire-deep: #d62c00;
+  --fire-core: #fff6d6;
+  --fire-yellow: #ffd34d;
+  --fire-orange: #ff7a12;
+  --fire-red: #d82a00;
+  --fire-smoke: #2b2420;
 }
 
 .fire-dim {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 60%, rgb(40 10 0 / 0.2), rgb(8 3 2 / 0.8));
-  animation: fire-dim 0.95s ease-out both;
+  background: radial-gradient(circle at 50% 60%, rgb(40 10 0 / 0.25), rgb(8 3 2 / 0.82));
+  animation: fire-dim 1.25s ease-out both;
 }
 
 .fire-frame {
   overflow: visible;
 }
 
-/* Warm light spreading over the target itself. */
+/* Warm, flickering light thrown on the target by the flames. */
 .fire-heat {
   position: absolute;
   inset: 0;
   border-radius: 0.5rem;
-  background: linear-gradient(0deg, color-mix(in oklab, var(--fire-hot) 45%, transparent), transparent 75%);
+  background: linear-gradient(0deg, color-mix(in oklab, var(--fire-orange) 50%, transparent), transparent 80%);
   box-shadow:
-    0 0 2.5rem color-mix(in oklab, var(--fire-hot) 70%, transparent),
-    inset 0 -1.5rem 2rem color-mix(in oklab, var(--fire-mid) 35%, transparent);
+    0 0.6rem 3rem color-mix(in oklab, var(--fire-orange) 75%, transparent),
+    inset 0 -1.5rem 2rem color-mix(in oklab, var(--fire-yellow) 35%, transparent);
   opacity: 0;
-  animation: fire-heat 0.95s ease-out both;
+  animation: fire-heat 1.25s linear both;
 }
 
-/* A glowing outline, like the edge of paper catching fire. */
-.fire-edge {
+/* The bottom of the target darkens as if singed. */
+.fire-scorch {
   position: absolute;
   inset: 0;
-  border: 2px solid var(--fire-mid);
   border-radius: 0.5rem;
-  box-shadow:
-    0 0 0.8rem var(--fire-hot),
-    inset 0 0 0.8rem var(--fire-hot);
+  background: linear-gradient(0deg, rgb(20 6 0 / 0.75), transparent 45%);
   opacity: 0;
-  animation: fire-edge 0.95s ease-out both;
+  animation: fire-scorch 1.25s ease-out both;
 }
 
-.fire-flame {
+/* All the flame blobs: they catch, burn and die down together. The blur melts them into one fire. */
+.fire-body {
   position: absolute;
-  bottom: -0.35rem;
-  left: var(--x);
-  width: var(--w);
-  height: var(--h);
-  margin-left: calc(var(--w) / -2);
-  border-radius: 50% 50% 45% 45% / 75% 75% 25% 25%;
-  background: radial-gradient(
-    ellipse 50% 100% at 50% 100%,
-    var(--fire-core) 0%,
-    var(--fire-mid) 30%,
-    var(--fire-hot) 58%,
-    color-mix(in oklab, var(--fire-deep) 60%, transparent) 75%,
-    transparent 100%
-  );
-  filter: blur(1px) drop-shadow(0 0 0.5rem var(--fire-hot));
-  mix-blend-mode: screen;
+  inset: 0;
+  filter: blur(1px) saturate(1.3) contrast(1.15);
   transform-origin: 50% 100%;
   opacity: 0;
-  animation: fire-flame 0.75s ease-in-out var(--delay) both;
+  animation: fire-body 1.25s ease-out both;
 }
 
-.fire-spark {
+/* A continuous glowing bed of embers along the bottom edge, so the flames never look like separate dots. */
+.fire-bed {
   position: absolute;
-  bottom: 0.2rem;
-  left: var(--x);
-  width: 4px;
-  height: 4px;
+  left: -6%;
+  right: -6%;
+  bottom: -0.6rem;
+  height: 1.6rem;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 50%,
+    var(--fire-core) 0%,
+    var(--fire-yellow) 30%,
+    var(--fire-orange) 60%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+  animation: fire-bed 0.18s steps(2, end) infinite alternate;
+}
+
+@keyframes fire-bed {
+  to {
+    opacity: 0.8;
+    transform: scaleY(1.15);
+  }
+}
+
+/* One flame blob: orange-red body with a hot yellow core that fades as it rises and cools. */
+.fire-tongue {
+  position: absolute;
+  width: var(--size);
+  height: calc(var(--size) * 1.6);
+  translate: -50% -70%;
+  border-radius: 50% 50% 45% 45% / 62% 62% 38% 38%;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 60%,
+    var(--fire-orange) 0%,
+    var(--fire-orange) 30%,
+    color-mix(in oklab, var(--fire-red) 85%, transparent) 58%,
+    transparent 68%
+  );
+  mix-blend-mode: screen;
+  animation: fire-tongue var(--dur) cubic-bezier(0.55, 0.1, 0.9, 0.5) var(--delay) infinite;
+}
+.fire-tongue::after {
+  content: '';
+  position: absolute;
+  inset: 12%;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 50% 50% at 50% 65%,
+    var(--fire-core) 0%,
+    var(--fire-yellow) 45%,
+    transparent 68%
+  );
+  animation: fire-core var(--dur) linear var(--delay) infinite;
+}
+
+/* Soft smoke drifting up above the flames. */
+.fire-smoke {
+  position: absolute;
+  bottom: 30%;
+  width: var(--size);
+  height: var(--size);
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in oklab, var(--fire-smoke) 70%, transparent), transparent 70%);
+  filter: blur(6px);
+  opacity: 0;
+  animation: fire-smoke 0.9s ease-out var(--delay) both;
+}
+
+/* Embers spat out of the fire, flickering as they fly. */
+.fire-ember {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: 3px;
   border-radius: 50%;
   background: var(--fire-core);
   box-shadow:
-    0 0 0.4rem var(--fire-mid),
-    0 0 0.8rem var(--fire-hot);
+    0 0 0.3rem var(--fire-yellow),
+    0 0 0.7rem var(--fire-orange);
   opacity: 0;
-  animation: fire-spark 0.6s ease-out var(--delay) both;
+  animation:
+    fire-ember var(--dur) ease-out var(--delay) both,
+    fire-ember-flicker 0.12s steps(2, end) var(--delay) infinite;
 }
 
 @keyframes fire-dim {
   from {
     opacity: 0;
   }
-  30%,
+  25%,
   100% {
     opacity: 1;
+  }
+}
+
+@keyframes fire-body {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.3);
+  }
+  18% {
+    opacity: 1;
+    transform: scaleY(1.05);
+  }
+  70% {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(0.45);
+  }
+}
+
+@keyframes fire-tongue {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  12% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), var(--rise)) scale(0.2, 0.35);
+  }
+}
+
+@keyframes fire-core {
+  0%,
+  20% {
+    opacity: 1;
+  }
+  65%,
+  100% {
+    opacity: 0;
   }
 }
 
@@ -96,71 +205,87 @@
   0% {
     opacity: 0;
   }
-  35%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0.35;
-  }
-}
-
-@keyframes fire-edge {
-  0%,
   15% {
-    opacity: 0;
+    opacity: 0.8;
   }
-  40%,
-  75% {
+  22% {
     opacity: 1;
   }
-  100% {
-    opacity: 0.4;
+  30% {
+    opacity: 0.75;
   }
-}
-
-@keyframes fire-flame {
-  0% {
-    opacity: 0;
-    transform: scale(0.6, 0);
-  }
-  25% {
+  40% {
     opacity: 1;
-    transform: scale(1, 1.15) translateX(var(--sway));
   }
   50% {
-    transform: scale(0.9, 0.85) translateX(calc(var(--sway) * -1));
+    opacity: 0.8;
   }
-  75% {
+  62% {
     opacity: 1;
-    transform: scale(1.05, 1.1) translateX(var(--sway));
+  }
+  72% {
+    opacity: 0.85;
   }
   100% {
-    opacity: 0;
-    transform: scale(0.7, 0.3);
+    opacity: 0.2;
   }
 }
 
-@keyframes fire-spark {
+@keyframes fire-scorch {
+  0%,
+  25% {
+    opacity: 0;
+  }
+  70%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes fire-smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  30% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), var(--rise)) scale(1.6);
+  }
+}
+
+@keyframes fire-ember {
   0% {
     opacity: 0;
     transform: translate(0, 0);
   }
-  20% {
+  15% {
     opacity: 1;
   }
   100% {
     opacity: 0;
-    transform: translate(var(--drift), var(--rise)) scale(0.4);
+    transform: translate(var(--drift), var(--rise)) scale(0.5);
+  }
+}
+
+@keyframes fire-ember-flicker {
+  50% {
+    filter: brightness(0.5);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .fire-dim,
   .fire-heat,
-  .fire-edge,
-  .fire-flame,
-  .fire-spark {
+  .fire-scorch,
+  .fire-body,
+  .fire-tongue,
+  .fire-bed,
+  .fire-tongue::after,
+  .fire-smoke,
+  .fire-ember {
     animation: none;
   }
 }

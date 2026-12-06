@@ -1,6 +1,7 @@
 .appearance {
   padding: 4rem var(--gutter);
   overflow-y: auto;
+  scrollbar-width: thin;
 }
 
 .appearance h1 {
@@ -131,6 +132,21 @@
   background: color-mix(in oklab, var(--theme-lock) 14%, transparent);
 }
 
+/* No animation: the plain target, crossed out. */
+.animation-thumb.none .animation-thumb-target {
+  opacity: 0.7;
+}
+.animation-thumb.none .animation-thumb-target::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -12%;
+  right: -12%;
+  height: 2px;
+  background: var(--muted);
+  transform: rotate(-14deg);
+}
+
 /* The four reticle corners around the target. */
 .animation-thumb.targetLock .animation-thumb-target::before {
   --c: var(--theme-lock);
@@ -181,8 +197,9 @@
 .animation-thumb.freeze .animation-thumb-target {
   border: 2px solid #bfe8ff;
   background:
-    repeating-linear-gradient(60deg, transparent 0 7px, rgb(242 251 255 / 0.4) 7px 8px),
-    linear-gradient(135deg, rgb(242 251 255 / 0.55), rgb(31 111 209 / 0.3));
+    radial-gradient(ellipse at 0 0, rgb(244 251 255 / 0.75), transparent 45%),
+    radial-gradient(ellipse at 100% 100%, rgb(244 251 255 / 0.6), transparent 50%),
+    linear-gradient(160deg, rgb(244 251 255 / 0.35), rgb(42 116 201 / 0.3));
   box-shadow: 0 0 1rem rgb(92 200 255 / 0.7);
 }
 
@@ -194,6 +211,62 @@
     radial-gradient(circle at 55% 62%, #000 0 0.2rem, rgb(0 0 0 / 0.5) 0.35rem, transparent 0.55rem),
     radial-gradient(circle at 80% 35%, #000 0 0.2rem, rgb(0 0 0 / 0.5) 0.35rem, transparent 0.55rem),
     rgb(255 255 255 / 0.08);
+}
+
+/* Lightning: a jagged bolt hitting the target. */
+.animation-thumb.lightning .animation-thumb-target {
+  border-color: var(--theme-lock);
+  box-shadow: 0 0 1rem color-mix(in oklab, var(--theme-lock) 70%, transparent);
+}
+.animation-thumb.lightning .animation-thumb-target::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 46%;
+  width: 1.1rem;
+  height: 2.6rem;
+  background: #fff;
+  clip-path: polygon(60% 0, 20% 48%, 52% 48%, 30% 100%, 85% 40%, 52% 40%, 80% 0);
+  filter: drop-shadow(0 0 4px var(--theme-lock));
+}
+
+/* Glitch: green code raining inside the target. */
+.animation-thumb.glitch .animation-thumb-target {
+  border-color: #22ff6a;
+  background:
+    repeating-linear-gradient(180deg, rgb(34 255 106 / 0.45) 0 2px, transparent 2px 5px),
+    rgb(0 30 10 / 0.6);
+  box-shadow: 0 0 1rem rgb(34 255 106 / 0.6);
+}
+
+/* Hologram: scanlines and a dot grid in the theme colour. */
+.animation-thumb.hologram .animation-thumb-target {
+  border-color: var(--theme-lock);
+  background:
+    repeating-linear-gradient(0deg, color-mix(in oklab, var(--theme-lock) 40%, transparent) 0 1px, transparent 1px 4px),
+    color-mix(in oklab, var(--theme-lock) 18%, transparent);
+  box-shadow: 0 0 1rem color-mix(in oklab, var(--theme-lock) 60%, transparent);
+}
+
+/* Level up: a golden outline with rising arrows at the sides. */
+.animation-thumb.levelUp .animation-thumb-target::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -1.4rem;
+  right: -1.4rem;
+  height: 0.8rem;
+  translate: 0 -50%;
+  background:
+    linear-gradient(#7dff8a, #7dff8a) left / 0.9rem 100% no-repeat,
+    linear-gradient(#7dff8a, #7dff8a) right / 0.9rem 100% no-repeat;
+  clip-path: polygon(0 100%, 0.45rem 0, 0.9rem 100%, calc(100% - 0.9rem) 100%, calc(100% - 0.45rem) 0, 100% 100%);
+  filter: drop-shadow(0 0 4px #7dff8a);
+}
+.animation-thumb.levelUp .animation-thumb-target {
+  border-color: #ffd257;
+  background: rgb(255 210 87 / 0.2);
+  box-shadow: 0 0 0.5rem rgb(255 210 87 / 0.4);
 }
 
 /* Opens beside the card (on the left when there is no room on the right). */

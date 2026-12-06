@@ -97,7 +97,7 @@ function AnimationGroup({ selectedId }: { selectedId: AnimationId }) {
               <span className="theme-name">{t(`appearance.animation.${id}`)}</span>
               <span className="theme-desc">{t(`appearance.animationDesc.${id}`)}</span>
             </FocusButton>
-            {previewId === id && <AnimationPreview id={id} onLeft={onLeft} />}
+            {previewId === id && id !== 'none' && <AnimationPreview id={id} onLeft={onLeft} />}
           </div>
         ))}
       </div>

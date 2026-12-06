@@ -1,0 +1,180 @@
+/*
+ * Glitch (code rain): streams of green characters rain down inside the targets only (nothing on the rest of
+ * the screen); the targets dissolve into code, flicker and resolve again. Green is its own colour, not the theme's.
+ */
+
+.code-layer {
+  --code: #22ff6a;
+  --code-dim: #0c7a34;
+  --code-head: #e6ffee;
+}
+
+/* One falling stream: one character per line, the tail fading out towards the top. */
+.code-stream {
+  position: absolute;
+  top: 0;
+  width: 18px;
+  color: var(--code);
+  font:
+    600 15px/1.05 ui-monospace,
+    'Cascadia Mono',
+    Consolas,
+    monospace;
+  text-align: center;
+  word-break: break-all;
+  text-shadow: 0 0 6px color-mix(in oklab, var(--code) 70%, transparent);
+  -webkit-mask: linear-gradient(transparent, #000 70%);
+  mask: linear-gradient(transparent, #000 70%);
+  opacity: 0;
+  transform: translateY(-100%);
+  animation:
+    code-fall var(--dur) linear var(--delay) 2 both,
+    code-fade 1.3s linear both;
+}
+
+/* The leading character is almost white and glows. */
+.code-stream b {
+  color: var(--code-head);
+  font-weight: 700;
+  text-shadow:
+    0 0 6px var(--code),
+    0 0 12px var(--code);
+}
+
+.code-frame {
+  overflow: visible;
+}
+
+/* Keeps the dense streams inside the target's outline. */
+.code-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+
+/* The target turns dark green, as if made of code. */
+.code-tint {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, rgb(0 30 10) 75%, transparent);
+  box-shadow:
+    0 0 0.6rem color-mix(in oklab, var(--code) 45%, transparent),
+    inset 0 0 1.2rem color-mix(in oklab, var(--code) 35%, transparent);
+  opacity: 0;
+  animation: code-tint 1.3s steps(12, end) both;
+}
+
+/* A bright line sweeping down once the code resolves back into the target. */
+.code-scan {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    180deg,
+    transparent 0 44%,
+    color-mix(in oklab, var(--code-head) 85%, transparent) 50%,
+    transparent 56%
+  );
+  background-size: 100% 300%;
+  opacity: 0;
+  animation: code-scan 1.3s ease-in-out both;
+}
+
+/* The outline flickers like a bad signal before it settles. */
+.code-edge {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--code);
+  border-radius: 0.5rem;
+  box-shadow: 0 0 0.8rem var(--code);
+  opacity: 0;
+  animation: code-edge 1.3s steps(1, end) both;
+}
+
+@keyframes code-fall {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(calc(-100% + var(--travel)));
+  }
+}
+
+@keyframes code-fade {
+  0% {
+    opacity: 0;
+  }
+  8%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes code-tint {
+  0%,
+  8% {
+    opacity: 0;
+  }
+  20%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes code-scan {
+  0%,
+  60% {
+    opacity: 0;
+    background-position: 0 100%;
+  }
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    background-position: 0 0;
+  }
+}
+
+@keyframes code-edge {
+  0%,
+  10% {
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  18% {
+    opacity: 0.2;
+  }
+  24% {
+    opacity: 1;
+  }
+  52% {
+    opacity: 0.3;
+  }
+  56%,
+  86% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .code-stream,
+  .code-tint,
+  .code-scan,
+  .code-edge {
+    animation: none;
+  }
+}

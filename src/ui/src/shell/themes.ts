@@ -50,7 +50,7 @@ export const THEMES = [
     id: 'tactical',
     kind: 'special',
     fx: 'tactical',
-    preview: ['#080a06', '#9bbf3c', '#ffb020'],
+    preview: ['#040805', '#4fd36a', '#1f6b3a'],
   },
 ] as const satisfies readonly Theme[];
 
