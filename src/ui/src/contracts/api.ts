@@ -105,6 +105,44 @@ export interface BoostStateDto {
   apps: BackgroundAppDto[]; // programs that could be closed now, most memory first
 }
 
+/** A program that starts with Windows for the current user. Only the user's own entries: changing the others needs admin rights. */
+export interface StartupAppDto {
+  id: string; // identifies the entry for boost.setStartup
+  name: string;
+  enabled: boolean;
+  locked: boolean; // security software, a driver tool or anti-cheat: Gaming OS never turns it off
+}
+
+/** One change from the Boost journal. */
+export interface TweakChangeDto {
+  id: number;
+  tweakId: string; // file name in rules/tweaks/ without .json
+  subject: string | null; // what was changed, e.g. a program's name; null for the power plan
+  appliedAt: string; // ISO 8601
+  revertedAt: string | null; // null = still in effect
+}
+
+/** A disk with at least one installed game. Sizes in bytes. */
+export interface GameDriveDto {
+  root: string; // e.g. D:\ (as Windows writes it)
+  label: string; // the disk's name in Windows, may be empty
+  totalBytes: number;
+  freeBytes: number;
+  gamesBytes: number; // taken by the installed games on this disk
+}
+
+export interface GameSizeDto {
+  gameId: number;
+  bytes: number;
+  root: string; // the disk it is on
+}
+
+/** Read only. games = the 10 largest installed games, largest first. */
+export interface StorageDto {
+  drives: GameDriveDto[];
+  games: GameSizeDto[];
+}
+
 /** Minutes played in one period. date = the local day (YYYY-MM-DD), or for a week its Monday. */
 export interface PlayTimeDto {
   date: string;
@@ -191,10 +229,22 @@ export interface Api {
   /** Opens the GPU maker's official driver page in the default browser. */
   'hardware.openDriverPage': { params: void; result: void };
   'boost.state': { params: void; result: BoostStateDto };
-  /** Applies only what the user confirmed; closeApps are paths from boost.state. Fails while a boost is active. */
+  /** Applies only what the user confirmed; closeApps are paths from boost.state. Fails when a chosen change is already in effect. */
   'boost.apply': { params: { highPerformance: boolean; closeApps: string[] }; result: BoostStateDto };
   /** Undoes the active boost: restores the power plan and starts the closed programs again. */
   'boost.revert': { params: void; result: BoostStateDto };
+  'boost.startup': { params: void; result: StartupAppDto[] };
+  /**
+   * Turns a startup program off or on again the way Task Manager does: the program's own entry stays, only its
+   * on/off mark changes, and the change is journaled. Fails for a locked entry or an id not in boost.startup.
+   */
+  'boost.setStartup': { params: { id: string; enabled: boolean }; result: StartupAppDto[] };
+  /** The 30 latest changes, newest first. */
+  'boost.history': { params: void; result: TweakChangeDto[] };
+  /** Undoes one change that is still in effect. */
+  'boost.revertChange': { params: { changeId: number }; result: TweakChangeDto[] };
+  /** Disks with games and the largest games. The first call can take a few seconds (folders are measured). */
+  'boost.storage': { params: void; result: StorageDto };
   'activity.stats': { params: void; result: ActivityStatsDto };
 }
 
