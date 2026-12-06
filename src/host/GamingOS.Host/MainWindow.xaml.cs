@@ -4,6 +4,7 @@ using System.Windows.Threading;
 using GamingOS.Activity;
 using GamingOS.Boost;
 using GamingOS.Core;
+using GamingOS.Doctor;
 using GamingOS.Hardware;
 using GamingOS.Intel;
 using GamingOS.Library;
@@ -72,6 +73,7 @@ public partial class MainWindow : Window
     {
         ActivityModule.Start(_db, LibraryModule.InstalledGames);
         BoostModule.Register(_router, _db, LibraryModule.InstalledGames);
+        DoctorModule.Register(_router, _db, LibraryModule.InstalledGames, Adapters.Read);
         var environment = await CoreWebView2Environment.CreateAsync(userDataFolder: Path.Combine(_dataDir, "WebView2"));
         await WebView.EnsureCoreWebView2Async(environment);
         var web = WebView.CoreWebView2;
