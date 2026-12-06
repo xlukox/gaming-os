@@ -70,7 +70,7 @@ describe('library categories', () => {
   it('builds rows in a fixed order and leaves out empty ones', () => {
     const rows = buildShelves(games, now).map((s) => `${s.id}=${s.games.map((g) => g.id).join(",")}`);
     expect(rows).toEqual([
-      'installed=1,2,3',
+      'all=1,2,3,4',
       'favorites=1',
       'recent=2,1',
       'notInstalled=4',
@@ -79,7 +79,7 @@ describe('library categories', () => {
       'collection:Arcade=3',
       'collection:Co-op=1,3',
     ]);
-    expect(buildShelves(games, now)[0].label).toBe('library.shelf.ready');
+    expect(buildShelves(games, now)[0].label).toBe('library.shelf.all');
     expect(buildShelves([], now)).toEqual([]);
   });
 
@@ -94,7 +94,7 @@ describe('library categories', () => {
 
   it('has no row for games without a genre when no game has one', () => {
     const ids = buildShelves([game(1), game(2)], now).map((s) => s.id);
-    expect(ids).toEqual(['installed']);
+    expect(ids).toEqual(['all']);
   });
 
   it('features the game played last, else the first installed one', () => {
@@ -114,6 +114,6 @@ describe('ready-to-play order', () => {
       game(5, { installed: false, playtimeMinutes: 9999 }),
     ];
     expect(filterGames(list, 'installed', now).map((g) => g.id)).toEqual([3, 1, 4, 2]);
-    expect(buildShelves(list, now)[0].games[0].id).toBe(3);
+    expect(buildShelves(list, now)[0].games.map((g) => g.id)).toEqual([3, 1, 4, 2, 5]);
   });
 });

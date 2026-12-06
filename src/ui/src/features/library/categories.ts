@@ -94,29 +94,43 @@ export function toggleCollection(collections: string[], name: string): string[] 
   return has ? collections.filter((c) => c.toLocaleLowerCase() !== trimmed.toLocaleLowerCase()) : [...collections, trimmed];
 }
 
-/** One horizontal row of games on the library screen. */
+/** One row of games on the library screen. `wrap` rows flow onto further lines instead of scrolling sideways. */
 export interface Shelf {
   id: string;
   label: string;
   translate: boolean;
   games: GameDto[];
+  wrap: boolean;
 }
 
 /**
- * The rows of the library screen, top to bottom: ready to play, favourites (only once a game is starred), recently played, not downloaded,
- * then one row per genre and per collection. Empty rows are left out; "all" is not a row of its own.
+ * The rows of the library screen, top to bottom: all games (every game at once, one under another; installed ones first, most played first),
+ * favourites (only once a game is starred), recently played, not downloaded, then one row per genre and per collection.
+ * Empty rows are left out.
  */
 export function buildShelves(games: GameDto[], now = new Date()): Shelf[] {
-  const order = ['installed', 'favorites', 'recent', 'notInstalled'];
-  const categories = buildCategories(games, now).filter((c) => c.id !== 'all' && c.count > 0);
+  if (games.length === 0) return [];
+  const order = ['favorites', 'recent', 'notInstalled'];
+  const categories = buildCategories(games, now).filter((c) => !['all', 'installed'].includes(c.id) && c.count > 0);
   const fixed = order.flatMap((id) => categories.filter((c) => c.id === id));
   const rest = categories.filter((c) => !order.includes(c.id));
-  return [...fixed, ...rest].map((c) => ({
-    id: c.id,
-    label: c.id === 'installed' ? 'library.shelf.ready' : c.label,
-    translate: c.translate,
-    games: filterGames(games, c.id, now),
-  }));
+  const all: Shelf = {
+    id: 'all',
+    label: 'library.shelf.all',
+    translate: true,
+    games: [...filterGames(games, 'installed', now), ...games.filter((g) => !g.installed)],
+    wrap: true,
+  };
+  return [
+    all,
+    ...[...fixed, ...rest].map((c) => ({
+      id: c.id,
+      label: c.label,
+      translate: c.translate,
+      games: filterGames(games, c.id, now),
+      wrap: false,
+    })),
+  ];
 }
 
 /** The game the big panel starts on: the one played last, else the first installed one, else the first. */

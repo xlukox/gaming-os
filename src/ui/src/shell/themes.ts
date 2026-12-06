@@ -57,11 +57,11 @@ export const THEMES = [
     id: 'sunset',
     kind: 'special',
     fx: 'sunset',
-    preview: ['#140712', '#ff9a3d', '#e8472f'],
+    preview: ['#04121c', '#2fc4e8', '#f2c84b'],
     variants: [
-      { id: 'orange', preview: ['#140712', '#ff9a3d', '#e8472f'] },
-      { id: 'violet', preview: ['#0e0618', '#c77dff', '#d63a9a'] },
-      { id: 'teal', preview: ['#04121a', '#2fd9c4', '#0e7aa8'] },
+      { id: 'day', preview: ['#04121c', '#2fc4e8', '#f2c84b'] },
+      { id: 'night', preview: ['#050818', '#8fa8ff', '#3d4fb8'] },
+      { id: 'dusk', preview: ['#140712', '#ffb347', '#9b4dd8'] },
     ],
   },
   {

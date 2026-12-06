@@ -1,0 +1,117 @@
+/* Button styles (see buttons.ts). Each block only sets --bt-* tokens; one shared rule paints the main buttons.
+   Classic sets nothing: the buttons keep the look from home.css, library.css and shell.css.
+   The tokens apply to the whole app (:root) and to the small sample boxes in Appearance (.btn-demo).
+   */
+
+/* ---------- Tokens per style ---------- */
+:is(:root, .btn-demo)[data-buttons='arcade'] {
+  --bt-r: 0.9rem; --bt-radius: 0.9rem; --bt-border: 3px solid #3a0f2e; --bt-pad: 0.55rem 1.3rem;
+  --bt-bg: linear-gradient(180deg, color-mix(in oklab, var(--grad-a) 70%, white), var(--grad-a) 55%, var(--grad-b));
+  --bt-color: #fff; --bt-shadow: inset 0 0.18rem 0 rgb(255 255 255 / 0.5), 0 0.25rem 0 #3a0f2e;
+  --bt-p-bg: linear-gradient(180deg, #ffe66b, #ffb11f 60%, #ff8a1f);
+  --bt-p-border: 3px solid #5a2410; --bt-p-color: #5a2410;
+  --bt-p-shadow: inset 0 0.18rem 0 rgb(255 255 255 / 0.7), 0 0.25rem 0 #5a2410;
+  --bt-transform: uppercase; --bt-tracking: 0.04em; --bt-text-shadow: 0 0.1rem 0 rgb(0 0 0 / 0.35);
+  --bt-p-text-shadow: 0 0.08rem 0 rgb(255 255 255 / 0.55);
+}
+
+:is(:root, .btn-demo)[data-buttons='tech'] {
+  --bt-r: 0.3rem; --bt-radius: 0.15rem 0.9rem 0.15rem 0.9rem; --bt-border: 1px solid rgb(var(--edge-rgb) / 0.75);
+  --bt-pad: 0.5rem 1.2rem;
+  --bt-bg: linear-gradient(90deg, rgb(var(--glow-rgb) / 0.28), rgb(var(--shade-rgb) / 0.55) 70%);
+  --bt-color: var(--text); --bt-shadow: inset 0.22rem 0 0 var(--ring), 0 0 0.7rem rgb(var(--glow-rgb) / 0.25);
+  --bt-p-bg: linear-gradient(90deg, var(--grad-a), var(--grad-b)); --bt-p-border: 1px solid rgb(var(--edge-rgb) / 0.9);
+  --bt-p-color: #fff; --bt-p-shadow: inset 0.22rem 0 0 #fff, 0 0 1.1rem rgb(var(--glow-rgb) / 0.6);
+  --bt-transform: uppercase; --bt-tracking: 0.14em;
+}
+
+:is(:root, .btn-demo)[data-buttons='neon'] {
+  --bt-r: 0.45rem; --bt-radius: 0.45rem; --bt-border: 2px solid var(--ring); --bt-pad: 0.5rem 1.25rem;
+  --bt-bg: transparent; --bt-color: var(--ring);
+  --bt-shadow: 0 0 0.6rem color-mix(in oklab, var(--ring) 70%, transparent), inset 0 0 0.6rem color-mix(in oklab, var(--ring) 35%, transparent);
+  --bt-p-bg: color-mix(in oklab, var(--ring) 28%, transparent); --bt-p-border: 2px solid var(--ring); --bt-p-color: #fff;
+  --bt-p-shadow: 0 0 1.2rem var(--ring), inset 0 0 0.9rem color-mix(in oklab, var(--ring) 55%, transparent);
+  --bt-text-shadow: 0 0 0.5rem var(--ring); --bt-p-text-shadow: 0 0 0.6rem #fff; --bt-tracking: 0.06em;
+}
+
+/* Sci-fi frame: dark glass panel, thin glowing edge and thick bracket corners (top-left and bottom-right). */
+:is(:root, .btn-demo)[data-buttons='frame'] {
+  --bt-r: 0.1rem; --bt-radius: 0.1rem; --bt-border: 1px solid color-mix(in oklab, var(--ring) 55%, transparent);
+  --bt-pad: 0.5rem 1.3rem;
+  --bt-brackets:
+    linear-gradient(var(--ring), var(--ring)) top left / 1rem 3px no-repeat,
+    linear-gradient(var(--ring), var(--ring)) top left / 3px 1rem no-repeat,
+    linear-gradient(var(--ring), var(--ring)) bottom right / 1rem 3px no-repeat,
+    linear-gradient(var(--ring), var(--ring)) bottom right / 3px 1rem no-repeat;
+  --bt-bg: var(--bt-brackets), linear-gradient(180deg, rgb(var(--glow-rgb) / 0.2), rgb(var(--shade-rgb) / 0.6));
+  --bt-color: var(--text);
+  --bt-shadow: inset 0 0 0.8rem rgb(var(--glow-rgb) / 0.3), 0 0 0.7rem rgb(var(--glow-rgb) / 0.3);
+  --bt-p-bg: var(--bt-brackets), linear-gradient(180deg, color-mix(in oklab, var(--ring) 38%, transparent), rgb(var(--glow-rgb) / 0.3));
+  --bt-p-border: 1px solid var(--ring); --bt-p-color: #fff;
+  --bt-p-shadow: inset 0 0 1rem color-mix(in oklab, var(--ring) 45%, transparent), 0 0 1.1rem color-mix(in oklab, var(--ring) 55%, transparent);
+  --bt-text-shadow: 0 0 0.45rem color-mix(in oklab, var(--ring) 80%, transparent); --bt-transform: uppercase; --bt-tracking: 0.12em;
+}
+
+/* ---------- One shared rule for every main button ---------- */
+:root[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .ghost, .outline, .chip):not(.btn-demo *),
+.btn-demo[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .ghost, .outline, .chip) {
+  padding: var(--bt-pad);
+  border: var(--bt-border);
+  border-radius: var(--bt-radius);
+  background: var(--bt-bg);
+  color: var(--bt-color);
+  box-shadow: var(--bt-shadow);
+  text-shadow: var(--bt-text-shadow, none);
+  text-transform: var(--bt-transform, none);
+  letter-spacing: var(--bt-tracking, normal);
+  backdrop-filter: none;
+  transition:
+    filter 0.15s ease-out,
+    transform 0.15s ease-out,
+    box-shadow 0.15s ease-out;
+}
+
+/* Play, the filled "primary" chips and a chosen toggle use the strong variant. */
+:root[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .chip.primary, .chip[aria-pressed='true'], .outline[aria-pressed='true']):not(.btn-demo *),
+.btn-demo[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .chip.primary, .chip[aria-pressed='true'], .outline[aria-pressed='true']) {
+  border: var(--bt-p-border);
+  background: var(--bt-p-bg);
+  color: var(--bt-p-color);
+  box-shadow: var(--bt-p-shadow);
+  text-shadow: var(--bt-p-text-shadow, none);
+}
+
+/* Play stays one split button: round only its outer corners. */
+:root[data-buttons]:not([data-buttons='classic']) .split-button > .play:not(.play-more):not(.btn-demo *),
+.btn-demo[data-buttons]:not([data-buttons='classic']) .split-button > .play:not(.play-more) {
+  border-radius: var(--bt-r) 0 0 var(--bt-r);
+}
+
+:root[data-buttons]:not([data-buttons='classic']) .split-button > .play-more:not(.btn-demo *),
+.btn-demo[data-buttons]:not([data-buttons='classic']) .split-button > .play-more {
+  border-radius: 0 var(--bt-r) var(--bt-r) 0;
+  padding: var(--bt-pad);
+  padding-inline: 0.7rem;
+}
+
+:root[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .ghost, .outline, .chip):hover:not(:disabled):not(.btn-demo *),
+.btn-demo[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .ghost, .outline, .chip):hover:not(:disabled) {
+  filter: brightness(1.15);
+}
+
+:root[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .ghost, .outline, .chip):active:not(:disabled):not(.btn-demo *),
+.btn-demo[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .ghost, .outline, .chip):active:not(:disabled) {
+  transform: translateY(0.12rem);
+}
+
+:root[data-buttons]:not([data-buttons='classic']) :is(.play, .ghost, .outline, .chip):disabled:not(.btn-demo *),
+.btn-demo[data-buttons]:not([data-buttons='classic']) :is(.play, .ghost, .outline, .chip):disabled {
+  filter: grayscale(0.6);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .ghost, .outline, .chip):not(.btn-demo *),
+  .btn-demo[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .ghost, .outline, .chip) {
+    transition: none;
+  }
+}
