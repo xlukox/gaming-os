@@ -6,6 +6,7 @@ import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
 import { BrandMark } from './BrandMark';
 import { MAX_GENRES } from './categories';
+import { NewsPeek } from './NewsPeek';
 import { GenrePicker } from './GenrePicker';
 import { playtimeLabel } from './playtime';
 
@@ -55,6 +56,8 @@ export function GameDetail({
   const [picking, setPicking] = useState(false); // the list of the other categories is open
   // A Steam page the user has been asked about: it opens in the browser only after "Open".
   const [leaving, setLeaving] = useState<string | null>(null);
+  // The news item whose short description is open (index into news), or null.
+  const [peek, setPeek] = useState<number | null>(null);
 
   // Focus stays inside the pop-up while it is open.
   const { ref, focusKey, focusSelf } = useFocusable({
@@ -68,11 +71,11 @@ export function GameDetail({
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape') return;
       if (leaving) setLeaving(null);
-      else onClose();
+      else if (peek === null) onClose(); // an open news window closes itself first
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, leaving]);
+  }, [onClose, leaving, peek]);
 
   const date = (iso: string) =>
     new Date(iso).toLocaleDateString(lang, {
@@ -213,10 +216,12 @@ export function GameDetail({
                 <div className="detail-info">
                   {news.length > 0 ? (
                     <ul className="news-list">
-                      {news.map((item) => (
+                      {news.map((item, index) => (
                         <li key={item.url}>
-                          <span>{item.title}</span>
-                          <time dateTime={item.publishedAt}>{date(item.publishedAt)}</time>
+                          <FocusButton onClick={() => setPeek(index)}>
+                            <span>{item.title}</span>
+                            <time dateTime={item.publishedAt}>{date(item.publishedAt)}</time>
+                          </FocusButton>
                         </li>
                       ))}
                     </ul>
@@ -257,6 +262,18 @@ export function GameDetail({
 
           </div>
         </div>
+        {peek !== null && (
+          <NewsPeek
+            items={news}
+            index={peek}
+            onChange={setPeek}
+            onOpenSource={(url) => {
+              setPeek(null);
+              setLeaving(url);
+            }}
+            onClose={() => setPeek(null)}
+          />
+        )}
         {leaving && (
           <div
             className="detail-leave-scrim"

@@ -57,6 +57,7 @@ export interface NewsItemDto {
   title: string;
   url: string;
   publishedAt: string; // ISO 8601
+  summary: string; // short plain-text excerpt of the announcement; empty when there is none
 }
 
 /**
