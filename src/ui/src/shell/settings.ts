@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { bridge } from '../contracts/bridge';
 import { DEFAULT_ANIMATION, isAnimationId, type AnimationId } from './animations';
 import { dicts, translate, type Lang } from './i18n';
-import { DEFAULT_THEME, isThemeId, type ThemeId } from './themes';
+import { DEFAULT_THEME, cleanChoices, isThemeId, variantOf, type ThemeId, type VariantChoices } from './themes';
 
 export interface Settings {
   lang: Lang;
@@ -10,6 +10,7 @@ export interface Settings {
   fullscreen: boolean; // false = borderless window, the default
   theme: ThemeId; // colour theme, see themes.css
   animation: AnimationId; // animation played on selected actions, see animations.ts
+  variants: VariantChoices; // colour version chosen for each special theme (missing = the theme's own colours)
 }
 
 // shortcut: kept in localStorage, move to the host's core_settings once the host exists.
@@ -31,16 +32,19 @@ let settings: Settings = {
   fullscreen: false,
   theme: DEFAULT_THEME,
   animation: DEFAULT_ANIMATION,
+  variants: {},
   ...loadSaved(),
 };
 if (!isThemeId(settings.theme)) settings.theme = DEFAULT_THEME; // a removed theme in saved settings
 if (!isAnimationId(settings.animation)) settings.animation = DEFAULT_ANIMATION;
+settings.variants = cleanChoices(settings.variants);
 const listeners = new Set<() => void>();
 let appliedFullscreen = false; // the host always starts borderless
 
 function apply() {
   document.documentElement.lang = settings.lang;
   document.documentElement.dataset.theme = settings.theme;
+  document.documentElement.dataset.variant = variantOf(settings.theme, settings.variants);
   document.documentElement.style.setProperty('--scale', String(settings.scale / 100));
   if (settings.fullscreen !== appliedFullscreen) {
     appliedFullscreen = settings.fullscreen;
