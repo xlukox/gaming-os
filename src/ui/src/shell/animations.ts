@@ -17,11 +17,12 @@ export const ANIMATIONS = [
   { id: 'glitch' },
   { id: 'hologram' },
   { id: 'levelUp' },
+  { id: 'slots' },
 ] as const satisfies readonly AnimationDef[];
 
 export type AnimationId = (typeof ANIMATIONS)[number]['id'];
 
-export const DEFAULT_ANIMATION: AnimationId = 'targetLock';
+export const DEFAULT_ANIMATION: AnimationId = 'none';
 
 export function isAnimationId(value: unknown): value is AnimationId {
   return ANIMATIONS.some((animation) => animation.id === value);

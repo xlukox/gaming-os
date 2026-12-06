@@ -45,5 +45,7 @@
   "appearance.animation.hologram": "Hologram",
   "appearance.animationDesc.hologram": "Cieľ prejdú skenovacie čiary a na chvíľu sa vykreslí ako hologram.",
   "appearance.animation.levelUp": "Level up",
-  "appearance.animationDesc.levelUp": "Zlatý LEVEL UP so stúpajúcimi šípkami, odznakmi, iskrami a hviezdami okolo cieľa."
+  "appearance.animationDesc.levelUp": "Zlatý LEVEL UP so stúpajúcimi šípkami, odznakmi, iskrami a hviezdami okolo cieľa.",
+  "appearance.animation.slots": "Jackpot!",
+  "appearance.animationDesc.slots": "Tri kasínové valce sa točia priamo v cieli a zastavia sa na náhodných ovociach alebo sedmičke. Tri rovnaké padnú len zriedka, a to je jackpot."
 }
