@@ -22,4 +22,8 @@
     <ProjectReference Include="..\..\src\modules\GamingOS.Doctor\GamingOS.Doctor.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="Samples\**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
