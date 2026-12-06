@@ -7,9 +7,11 @@ import { useButtonFx } from '../../shell/animations/useButtonFx';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
 import { AddGameDialog } from './AddGameDialog';
+import { BackToTop } from './BackToTop';
 import { BrandMark } from './BrandMark';
 import { CategoryJump } from './CategoryJump';
 import { GameDetail } from './GameDetail';
+import { GamePreview } from './GamePreview';
 import { GamePicker } from './GamePicker';
 import { primeSound } from './pickerSound';
 import { buildShelves } from './categories';
@@ -17,7 +19,6 @@ import './library.css';
 import { playtimeLabel } from './playtime';
 import { applyOrder, loadOrders, saveOrders, moveGame, swapGames, type ShelfOrders } from './shelfOrder';
 import { ShelfRow } from './ShelfRow';
-import { loadSize, saveSize, type SpotlightSize } from './spotlightSize';
 
 export function LibraryScreen() {
   const t = useT();
@@ -33,11 +34,8 @@ export function LibraryScreen() {
   const [addOpen, setAddOpen] = useState(false);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
-  const [size, setSize] = useState<SpotlightSize>(loadSize);
-  const resize = (next: SpotlightSize) => {
-    setSize(next);
-    saveSize(next);
-  };
+  // A click on a game opens the small preview; its "Show more" leads on to the big detail.
+  const [previewOpen, setPreviewOpen] = useState(false);
   const { lang } = useSettings();
   const { play: playFx, fx } = useButtonFx();
 
@@ -68,9 +66,7 @@ export function LibraryScreen() {
     setOrders(next);
     saveOrders(next);
   };
-  // The big panel starts on the first card of the first row (normally "ready to play"), in the order the user sees it.
-  const featured = useMemo(() => shelves[0]?.games[0] ?? null, [shelves]);
-  const game = visible?.find((g) => g.id === selectedId) ?? featured;
+  const game = visible?.find((g) => g.id === selectedId) ?? null;
 
   // Games arrive after the screen mounts, so focus has to be placed once they exist.
   const hasGames = !!visible?.length;
@@ -80,9 +76,10 @@ export function LibraryScreen() {
 
   // Living Interface: the whole shell takes the colour of the game's artwork in the big panel.
   // A game without artwork keeps the default look, matching its dark default card.
+  const looking = previewOpen || phase !== 'none';
   useEffect(() => {
     const root = document.documentElement.style;
-    if (!game) {
+    if (!game || !looking) {
       root.removeProperty('--backdrop');
       root.removeProperty('--accent');
       return;
@@ -90,7 +87,7 @@ export function LibraryScreen() {
     if (game.heroUrl) root.setProperty('--backdrop', `url("${game.heroUrl}")`);
     else root.removeProperty('--backdrop');
     root.removeProperty('--accent');
-  }, [game]);
+  }, [game, looking]);
   // Leaving the library must not leave a game's colours on other screens.
   useEffect(
     () => () => {
@@ -136,7 +133,10 @@ export function LibraryScreen() {
     };
   }, [detailOpen, gameId, gameTitle, lang]);
 
-  const locked = useCallback(() => setPhase('detail'), []);
+  const locked = useCallback(() => {
+    setPreviewOpen(false);
+    setPhase('detail');
+  }, []);
   const closePicker = useCallback(() => {
     setPickerOpen(false);
     setTimeout(() => setFocus('content'), 0);
@@ -189,6 +189,11 @@ export function LibraryScreen() {
     bridge.call('library.setGenres', { gameId: target.id, genres }).catch(load);
   };
 
+  const closePreview = () => {
+    setPreviewOpen(false);
+    setTimeout(() => setFocus('content'), 0);
+  };
+
   const closeDetail = () => {
     setPhase('none');
     // Back to the shelves: put focus on the card the user was looking at.
@@ -198,6 +203,7 @@ export function LibraryScreen() {
   const remove = (target: GameDto) => {
     setSelectedId(null);
     setPhase('none');
+    setPreviewOpen(false);
     bridge.call('library.removeGame', { gameId: target.id }).then(load, load);
   };
 
@@ -212,45 +218,12 @@ export function LibraryScreen() {
     setHidden(target, true);
   };
 
-  const continuing = !!game && game.id === featured?.id && game.lastPlayedAt !== null;
-
-  const toolbarFor = (extra?: React.ReactNode) => (
-    <div className="library-toolbar">
-      {(hiddenGames.length > 0 || showHidden) && (
-        <FocusButton className="chip" aria-pressed={showHidden} onClick={() => setShowHidden((v) => !v)}>
-          {showHidden ? t('library.backToGames') : `${t('library.hidden.title')} (${hiddenGames.length})`}
-        </FocusButton>
-      )}
-      {extra}
-    </div>
-  );
-  const toolbar = toolbarFor();
-
-  // Two small round buttons in the panel's corner: shrink (two arrows pointing inwards), enlarge, and hide.
-  const sizeButton = (label: string, next: SpotlightSize, icon: React.ReactNode) => (
-    <FocusButton className="size-btn" aria-label={label} title={label} onClick={() => resize(next)}>
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        {icon}
-      </svg>
+  const hiddenChip = (hiddenGames.length > 0 || showHidden) && (
+    <FocusButton className="chip" aria-pressed={showHidden} onClick={() => setShowHidden((v) => !v)}>
+      {showHidden ? t('library.backToGames') : `${t('library.hidden.title')} (${hiddenGames.length})`}
     </FocusButton>
   );
-  const shrinkIcon = <path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7" />;
-  const expandIcon = <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />;
-  const sizeControls = (
-    <div className="size-controls">
-      {size === 'full' && sizeButton(t('library.spotlight.shrink'), 'compact', shrinkIcon)}
-      {size === 'compact' && sizeButton(t('library.spotlight.expand'), 'full', expandIcon)}
-      {size === 'compact' && sizeButton(t('library.spotlight.hide'), 'hidden', <path d="M6 15l6-6 6 6" />)}
-    </div>
-  );
-  const showPanelButton = size === 'hidden' && (
-    <FocusButton className="chip show-panel" onClick={() => resize('full')}>
-      <svg aria-hidden="true" viewBox="0 0 24 24">
-        {expandIcon}
-      </svg>
-      {t('library.spotlight.show')}
-    </FocusButton>
-  );
+  const toolbar = <div className="library-toolbar">{hiddenChip}</div>;
   const addButton = (
     <FocusButton
       className="chip primary add-game"
@@ -304,11 +277,13 @@ export function LibraryScreen() {
       </div>
     );
 
-  if (!game)
+  if (!visible?.length)
     return (
       <div className="library">
-        {toolbar}
-        <div className="library-toolbar">{addButton}</div>
+        <div className="library-toolbar">
+          {hiddenChip}
+          {addButton}
+        </div>
         <p className="library-note">{t('library.empty')}</p>
         {dialog}
         {fx}
@@ -317,9 +292,10 @@ export function LibraryScreen() {
 
   return (
     <div className="library">
+      <BackToTop />
       {dialog}
       {fx}
-      {pickerOpen && visible && (
+      {pickerOpen && (
         <GamePicker
           games={visible}
           canPlay={canPlay}
@@ -331,10 +307,28 @@ export function LibraryScreen() {
           onClose={closePicker}
         />
       )}
-      {phase === 'locking' && (
-        <ActionAnimation targets={[`[data-game-id="${game.id}"]`, '.spotlight-actions .show-more']} onDone={locked} />
+      {phase === 'locking' && game && (
+        <ActionAnimation targets={[`[data-game-id="${game.id}"]`, '.preview-actions .show-more']} onDone={locked} />
       )}
-      {phase === 'detail' && (
+      {previewOpen && game && (
+        <GamePreview
+          game={game}
+          canPlay={canPlay(game)}
+          status={
+            launchFailedId === game.id
+              ? t('library.launchFailed', { title: game.title })
+              : launchedId === game.id
+                ? t('library.launching', { title: game.title })
+                : ''
+          }
+          showMoreDisabled={phase !== 'none'}
+          onPlay={() => launch(game)}
+          onShowMore={() => setPhase('locking')}
+          onToggleFavorite={() => toggleFavorite(game)}
+          onClose={closePreview}
+        />
+      )}
+      {phase === 'detail' && game && (
         <GameDetail
           game={game}
           news={news}
@@ -350,64 +344,11 @@ export function LibraryScreen() {
           onClose={closeDetail}
         />
       )}
-      {size !== 'hidden' && (
-      <section className={size === 'compact' ? 'spotlight compact' : 'spotlight'} aria-label={game.title}>
-        {/* Keyed so the artwork and title fade in again for every game. */}
-        <div
-          key={game.id}
-          className={game.heroUrl ? 'spotlight-art has-art' : 'spotlight-art'}
-          style={game.heroUrl ? ({ '--hero': `url("${game.heroUrl}")` } as React.CSSProperties) : undefined}
-          aria-hidden="true"
-        >
-          {!game.heroUrl && <BrandMark className="spotlight-mark" />}
-        </div>
-        {toolbarFor(sizeControls)}
-        <div key={`content-${game.id}`} className="spotlight-content">
-          <div className="spotlight-main">
-            <p className="spotlight-eyebrow">
-              {continuing ? t('library.continuePlaying') : t(`library.platform.${game.platform}`)}
-            </p>
-            <h1>{game.logoUrl ? <img src={game.logoUrl} alt={game.title} /> : game.title}</h1>
-            <div className="spotlight-actions">
-              <FocusButton
-                className="play"
-                aria-disabled={!canPlay(game)}
-                onClick={(event) => playFx(event.currentTarget, () => launch(game))}
-              >
-                <svg aria-hidden="true" viewBox="0 0 24 24">
-                  <path d="M6 3l15 9-15 9z" />
-                </svg>
-                {game.installed ? t('library.play') : t('library.install')}
-              </FocusButton>
-              <FocusButton className="chip show-more" disabled={phase !== 'none'} onClick={() => setPhase('locking')}>
-                {t('library.showMore')}
-              </FocusButton>
-              <FocusButton
-                className="card-star"
-                aria-pressed={game.favorite}
-                aria-label={game.favorite ? t('library.unfavorite') : t('library.favorite')}
-                onClick={() => toggleFavorite(game)}
-              >
-                {game.favorite ? '★' : '☆'}
-              </FocusButton>
-              <p className="hero-status" aria-live="polite">
-                {launchFailedId === game.id
-                  ? t('library.launchFailed', { title: game.title })
-                  : launchedId === game.id
-                    ? t('library.launching', { title: game.title })
-                    : ''}
-              </p>
-            </div>
-          </div>
-
-        </div>
-      </section>
-      )}
 
       <CategoryJump
         leading={
           <>
-            {showPanelButton}
+            {hiddenChip}
             {pickButton}
             {addButton}
           </>
@@ -423,6 +364,7 @@ export function LibraryScreen() {
           </h2>
           <ShelfRow
             games={shelf.games}
+            wrap={shelf.wrap}
             onSwap={(from, to) => swapInShelf(shelf.id, shelf.games, from, to)}
             onMove={(id, beforeId) => moveInShelf(shelf.id, shelf.games, id, beforeId)}
             renderCard={(item) => (
@@ -432,10 +374,13 @@ export function LibraryScreen() {
                   style={item.coverUrl ? { backgroundImage: `url("${item.coverUrl}")` } : undefined}
                   aria-label={item.title}
                   data-game-id={item.id}
-                  aria-current={item.id === game.id ? 'true' : undefined}
                   aria-disabled={!item.installed}
-                  onClick={() => setSelectedId(item.id)}
-                  onFocused={() => setSelectedId(item.id)}
+                  onClick={() => {
+                    setSelectedId(item.id);
+                    setLaunchedId(null);
+                    setLaunchFailedId(null);
+                    setPreviewOpen(true);
+                  }}
                   onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
                 >
                   {!item.coverUrl && <BrandMark className="cover-mark" />}

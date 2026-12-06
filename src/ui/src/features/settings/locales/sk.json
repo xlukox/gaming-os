@@ -6,5 +6,8 @@
   "settings.window": "Režim zobrazenia",
   "settings.windowHint": "Okno bez rámu nechá viditeľný panel úloh. Celá obrazovka zakryje celý monitor.",
   "settings.windowBorderless": "Okno bez rámu",
-  "settings.windowFullscreen": "Celá obrazovka"
+  "settings.windowFullscreen": "Celá obrazovka",
+  "settings.tab.general": "Všeobecné",
+  "settings.tab.appearance": "Vzhľad",
+  "settings.tab.platforms": "Platformy"
 }
