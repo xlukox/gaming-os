@@ -2,6 +2,12 @@
   "app.name": "Gaming OS",
   "shell.system": "Systém",
   "shell.comingSoon": "Pripravujeme. Táto obrazovka pribudne v ďalšej úlohe.",
+  "shell.power.minimize": "Minimalizovať na plochu",
+  "shell.power.quit": "Zavrieť Gaming OS",
+  "shell.power.cancel": "Zrušiť",
+  "shell.power.confirm": "Naozaj zavrieť Gaming OS?",
+  "shell.power.confirmHint": "Hry, nastavenia aj história hrania ostanú uložené.",
+  "shell.power.menuHint": "Zavrieť alebo minimalizovať",
   "fx.levelUp": "LEVEL UP!",
   "fx.levelUpBadge": "+1 LVL"
 }
