@@ -1,0 +1,129 @@
+/* Bullet holes: shots go through the targets (the holes are cut out of the target itself in BulletHoles.tsx),
+   this file draws what is around each hole. Colours are its own, not the theme's. */
+
+.bh-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 0.35);
+  animation: bh-dim 1.3s ease-out both;
+}
+
+.bh-frame {
+  overflow: visible;
+}
+
+/* Muzzle flash: a short white-yellow burst at the point of impact. */
+.bh-flash {
+  position: absolute;
+  width: 2.6rem;
+  height: 2.6rem;
+  margin: -1.3rem 0 0 -1.3rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 10%, #ffd36b 26%, rgb(255 140 20 / 0.45) 50%, transparent 70%);
+  opacity: 0;
+  animation: bh-flash 0.2s ease-out var(--delay) both;
+}
+
+/* Everything around one hole. It appears with a jolt at the moment of the shot and stays. */
+.bh-edge {
+  position: absolute;
+  overflow: visible;
+  opacity: 0;
+  animation: bh-hit 0.18s ease-out var(--delay) both;
+}
+
+/* Soot and scorching around the hole. */
+.bh-soot {
+  fill: rgb(20 12 6 / 0.55);
+  filter: blur(2.5px);
+}
+
+/* Cracks: a dark line with a faint light edge beside it, like a fracture in plastic or glass. */
+.bh-crack,
+.bh-crack-light {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.bh-crack {
+  stroke: rgb(0 0 0 / 0.75);
+  stroke-width: 0.9;
+}
+.bh-crack-light {
+  stroke: rgb(255 255 255 / 0.28);
+  stroke-width: 0.6;
+}
+
+/* The material pushed out around the hole, catching a little light. */
+.bh-lip {
+  fill: none;
+  stroke: rgb(255 255 255 / 0.22);
+  stroke-width: 1.2;
+}
+
+/* The torn edge of the hole itself. */
+.bh-rim {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.95);
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+}
+
+/* The inside of the hole near its top edge: the target's thickness, in shadow. */
+.bh-wall {
+  fill: rgb(10 6 4 / 0.9);
+}
+
+/* A soft shadow all round the inside of the hole, so what shows through looks further away. */
+.bh-inner {
+  fill: none;
+  stroke: rgb(0 0 0 / 0.55);
+  stroke-width: 5;
+  filter: blur(1.5px);
+}
+
+@keyframes bh-dim {
+  from {
+    opacity: 0;
+  }
+  12%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes bh-flash {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes bh-hit {
+  0% {
+    opacity: 0;
+    transform: scale(1.5);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bh-dim,
+  .bh-flash,
+  .bh-edge {
+    animation: none;
+  }
+  .bh-flash {
+    opacity: 0;
+  }
+  .bh-edge {
+    opacity: 1;
+  }
+}

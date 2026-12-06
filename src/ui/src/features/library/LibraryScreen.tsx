@@ -2,18 +2,18 @@ import { setFocus } from '@noriginmedia/norigin-spatial-navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { GameAboutDto, GameDto, Genre, NewsItemDto } from '../../contracts/api';
 import { bridge } from '../../contracts/bridge';
+import { ActionAnimation } from '../../shell/animations/ActionAnimation';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
 import { AddGameDialog } from './AddGameDialog';
 import { BrandMark } from './BrandMark';
 import { CategoryJump } from './CategoryJump';
 import { GameDetail } from './GameDetail';
-import { buildShelves, featuredGame } from './categories';
+import { buildShelves } from './categories';
 import './library.css';
 import { playtimeLabel } from './playtime';
 import { applyOrder, loadOrders, saveOrders, moveGame, swapGames, type ShelfOrders } from './shelfOrder';
 import { ShelfRow } from './ShelfRow';
-import { TargetLock } from './TargetLock';
 
 export function LibraryScreen() {
   const t = useT();
@@ -24,7 +24,7 @@ export function LibraryScreen() {
   const [launchFailedId, setLaunchFailedId] = useState<number | null>(null);
   const [news, setNews] = useState<NewsItemDto[]>([]);
   const [about, setAbout] = useState<GameAboutDto | null>(null);
-  // 'locking' = the green targeting brackets close in on the card and the button; then the big detail opens.
+  // 'locking' = the animation chosen in Appearance plays on the card and the button; then the big detail opens.
   const [phase, setPhase] = useState<'none' | 'locking' | 'detail'>('none');
   const [addOpen, setAddOpen] = useState(false);
   const [showHidden, setShowHidden] = useState(false);
@@ -57,7 +57,8 @@ export function LibraryScreen() {
     setOrders(next);
     saveOrders(next);
   };
-  const featured = useMemo(() => (visible ? featuredGame(visible) : null), [visible]);
+  // The big panel starts on the first card of the first row (normally "ready to play"), in the order the user sees it.
+  const featured = useMemo(() => shelves[0]?.games[0] ?? null, [shelves]);
   const game = visible?.find((g) => g.id === selectedId) ?? featured;
 
   // Games arrive after the screen mounts, so focus has to be placed once they exist.
@@ -245,7 +246,7 @@ export function LibraryScreen() {
     <div className="library">
       {dialog}
       {phase === 'locking' && (
-        <TargetLock selectors={[`[data-game-id="${game.id}"]`, '.spotlight-actions .show-more']} onLocked={locked} />
+        <ActionAnimation targets={[`[data-game-id="${game.id}"]`, '.spotlight-actions .show-more']} onDone={locked} />
       )}
       {phase === 'detail' && (
         <GameDetail

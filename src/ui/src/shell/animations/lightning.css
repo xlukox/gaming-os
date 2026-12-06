@@ -1,0 +1,265 @@
+/* Lightning: a storm of bolts in the theme's lock colour strikes the targets from above; the targets crackle with charge. */
+
+.bolt-layer {
+  --bolt: var(--theme-lock);
+  --bolt-core: #ffffff;
+}
+
+.bolt-dim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 40%, rgb(6 6 20 / 0.35), rgb(2 2 10 / 0.86));
+  animation: bolt-dim 1.25s ease-out both;
+}
+
+/* The whole screen lights up for an instant, twice, like a real strike. */
+.bolt-flash {
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--bolt) 30%, white 10%);
+  opacity: 0;
+  animation: bolt-flash 1.25s linear both;
+}
+
+.bolt-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* One bolt: flickers on, hangs for a moment and fades, starting after its own delay. */
+.bolt {
+  opacity: 0;
+  animation: bolt-hit 0.42s linear var(--delay) both;
+}
+
+/* The short sparks crackling out of the target's sides are thinner. */
+.arc .bolt-glow {
+  stroke-width: 4;
+}
+.arc .bolt-core {
+  stroke-width: 1.2;
+}
+.arc .bolt {
+  animation-name: bolt-arc;
+}
+
+.bolt-glow {
+  stroke: var(--bolt);
+  stroke-width: 7;
+  filter: blur(4px);
+}
+
+.bolt-core {
+  stroke: var(--bolt-core);
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 4px var(--bolt));
+}
+
+.branch .bolt-glow {
+  stroke-width: 4;
+}
+.branch .bolt-core {
+  stroke-width: 1.2;
+}
+
+/* Electric charge flooding the target. */
+.bolt-charge {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5rem;
+  background: color-mix(in oklab, var(--bolt) 22%, transparent);
+  box-shadow:
+    0 0 2.2rem color-mix(in oklab, var(--bolt) 75%, transparent),
+    inset 0 0 1.6rem color-mix(in oklab, var(--bolt) 50%, transparent);
+  opacity: 0;
+  animation: bolt-charge 1.25s ease-out both;
+}
+
+/* Sparks running round the edge: a dashed outline that races along. */
+.bolt-edge {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--bolt-core);
+  stroke-width: 2;
+  stroke-dasharray: 14 10 4 18;
+  filter: drop-shadow(0 0 3px var(--bolt)) drop-shadow(0 0 8px var(--bolt));
+  opacity: 0;
+  animation:
+    bolt-edge 1.25s linear both,
+    bolt-crawl 0.3s linear infinite;
+}
+
+/* The bright burst where the bolt hits. */
+.bolt-impact {
+  position: absolute;
+  top: 0;
+  width: 4rem;
+  height: 4rem;
+  margin: -2rem 0 0 -2rem;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--bolt-core) 0%, var(--bolt) 30%, transparent 70%);
+  opacity: 0;
+  animation: bolt-impact 0.5s ease-out var(--delay) both;
+}
+
+@keyframes bolt-dim {
+  from {
+    opacity: 0;
+  }
+  20%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes bolt-flash {
+  0%,
+  9% {
+    opacity: 0;
+  }
+  11% {
+    opacity: 0.25;
+  }
+  15% {
+    opacity: 0.05;
+  }
+  23% {
+    opacity: 0.2;
+  }
+  27% {
+    opacity: 0.05;
+  }
+  35% {
+    opacity: 0.23;
+  }
+  40% {
+    opacity: 0.05;
+  }
+  48% {
+    opacity: 0.17;
+  }
+  60%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bolt-hit {
+  0% {
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  16% {
+    opacity: 0.15;
+  }
+  26% {
+    opacity: 1;
+  }
+  60% {
+    opacity: 0.8;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bolt-arc {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.7;
+  }
+  20% {
+    opacity: 0.1;
+  }
+  30% {
+    opacity: 0.6;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bolt-charge {
+  0%,
+  10% {
+    opacity: 0;
+  }
+  16% {
+    opacity: 1;
+  }
+  24% {
+    opacity: 0.5;
+  }
+  30% {
+    opacity: 1;
+  }
+  38% {
+    opacity: 0.55;
+  }
+  44% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0.25;
+  }
+}
+
+@keyframes bolt-edge {
+  0%,
+  12% {
+    opacity: 0;
+  }
+  18%,
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes bolt-crawl {
+  to {
+    stroke-dashoffset: -46;
+  }
+}
+
+@keyframes bolt-impact {
+  0% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  12% {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bolt-dim,
+  .bolt-flash,
+  .bolt,
+  .bolt-charge,
+  .bolt-edge,
+  .bolt-impact {
+    animation: none;
+  }
+}

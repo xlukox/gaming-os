@@ -38,19 +38,19 @@ export const THEMES = [
     id: 'sunset',
     kind: 'special',
     fx: 'sunset',
-    preview: ['#120614', '#ff8a3d', '#d6336c'],
+    preview: ['#140712', '#ff9a3d', '#e8472f'],
   },
   {
     id: 'neon',
     kind: 'special',
     fx: 'neon',
-    preview: ['#0a0220', '#ff3fb4', '#00e5ff'],
+    preview: ['#050818', '#ff3fb4', '#00e5ff'],
   },
   {
     id: 'tactical',
     kind: 'special',
     fx: 'tactical',
-    preview: ['#080a06', '#9bbf3c', '#ffb020'],
+    preview: ['#040805', '#4fd36a', '#1f6b3a'],
   },
 ] as const satisfies readonly Theme[];
 

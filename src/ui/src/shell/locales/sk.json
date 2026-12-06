@@ -1,5 +1,7 @@
 {
   "app.name": "Gaming OS",
   "shell.system": "Systém",
-  "shell.comingSoon": "Pripravujeme. Táto obrazovka pribudne v ďalšej úlohe."
+  "shell.comingSoon": "Pripravujeme. Táto obrazovka pribudne v ďalšej úlohe.",
+  "fx.levelUp": "LEVEL UP!",
+  "fx.levelUpBadge": "+1 LVL"
 }

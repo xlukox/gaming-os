@@ -70,37 +70,37 @@
 }
 
 :root[data-theme='sunset'] {
-  --ink: #120614; --text: #fff2ea; --muted: #e6bfb5;
-  --violet: #ff8a3d; --blue: #d6336c; --lilac: #ffc9a0;
-  --glow-rgb: 255 110 60; --edge-rgb: 255 200 160; --soft-rgb: 255 140 110;
-  --shade-rgb: 22 8 22; --shade2-rgb: 36 12 34;
-  --grad-a: #f0562a; --grad-b: #b8225a; --bar-a: #ffb35c; --bar-b: #d6336c; --ring: #ffd166;
-  --solid-hi: #3a1530; --solid-mid: #2a0f26; --solid-lo: #1a0818;
-  --bg-2: rgb(255 120 60 / 0.3); --bg-3: rgb(190 40 120 / 0.28);
-  --bg-extra: linear-gradient(180deg, transparent 50%, rgb(255 110 60 / 0.2) 80%, rgb(214 51 108 / 0.32));
+  --ink: #140712; --text: #fff3e6; --muted: #e8c4a8;
+  --violet: #ff9a3d; --blue: #e8472f; --lilac: #ffd9a8;
+  --glow-rgb: 255 130 50; --edge-rgb: 255 215 160; --soft-rgb: 255 160 100;
+  --shade-rgb: 22 8 18; --shade2-rgb: 38 14 26;
+  --grad-a: #f2792a; --grad-b: #c23a22; --bar-a: #ffc15c; --bar-b: #e8472f; --ring: #ffd166;
+  --solid-hi: #3a1a24; --solid-mid: #2a121c; --solid-lo: #1a0a12;
+  --bg-2: rgb(255 130 50 / 0.3); --bg-3: rgb(140 50 120 / 0.24);
+  --bg-extra: linear-gradient(180deg, rgb(90 40 140 / 0.18), transparent 35%, rgb(255 130 60 / 0.16) 72%, rgb(255 190 90 / 0.3));
   --theme-lock: #ffd166; --theme-lock-soft: #fff0c4;
 }
 
 :root[data-theme='neon'] {
-  --ink: #0a0220; --text: #fff0fb; --muted: #d6a8e6;
+  --ink: #050818; --text: #f2fbff; --muted: #a8c8e6;
   --violet: #ff3fb4; --blue: #00b8e6; --lilac: #7ff3ff;
   --glow-rgb: 255 50 180; --edge-rgb: 120 240 255; --soft-rgb: 255 90 200;
-  --shade-rgb: 12 4 26; --shade2-rgb: 22 8 44;
+  --shade-rgb: 4 8 24; --shade2-rgb: 8 14 40;
   --grad-a: #ff2fa8; --grad-b: #00a6d6; --bar-a: #ff6fd0; --bar-b: #00c8f0; --ring: #00f0ff;
-  --solid-hi: #241046; --solid-mid: #1a0a36; --solid-lo: #100524;
-  --bg-2: rgb(255 40 170 / 0.32); --bg-3: rgb(0 220 255 / 0.22);
+  --solid-hi: #0c1838; --solid-mid: #081230; --solid-lo: #040a20;
+  --bg-2: rgb(255 40 170 / 0.26); --bg-3: rgb(0 220 255 / 0.2);
   --theme-lock: #00f0ff; --theme-lock-soft: #b3fbff;
 }
 
 :root[data-theme='tactical'] {
-  --ink: #080a06; --text: #eef2e4; --muted: #b4bda0;
-  --violet: #9bbf3c; --blue: #5c6b3a; --lilac: #d6e58a;
-  --glow-rgb: 150 190 50; --edge-rgb: 210 230 140; --soft-rgb: 150 170 100;
-  --shade-rgb: 10 12 8; --shade2-rgb: 20 24 14;
-  --grad-a: #6f8f23; --grad-b: #4a5a2a; --bar-a: #b5d44a; --bar-b: #5a6b2b; --ring: #ffb020;
-  --solid-hi: #1b2314; --solid-mid: #141a0f; --solid-lo: #0d110a;
-  --bg-2: rgb(140 180 40 / 0.2); --bg-3: rgb(90 100 60 / 0.22);
-  --theme-lock: #ffb020; --theme-lock-soft: #ffe0a0;
+  --ink: #040805; --text: #e8f5ea; --muted: #a2c4aa;
+  --violet: #4fd36a; --blue: #1f6b3a; --lilac: #a8f0b4;
+  --glow-rgb: 60 200 100; --edge-rgb: 150 240 170; --soft-rgb: 90 190 120;
+  --shade-rgb: 6 12 8; --shade2-rgb: 10 22 14;
+  --grad-a: #2f9e4f; --grad-b: #1b5e35; --bar-a: #5fe685; --bar-b: #1f8a4a; --ring: #6bff8f;
+  --solid-hi: #112418; --solid-mid: #0c1a11; --solid-lo: #08110a;
+  --bg-2: rgb(40 190 90 / 0.2); --bg-3: rgb(20 90 50 / 0.22);
+  --theme-lock: #6bff8f; --theme-lock-soft: #c8ffd6;
 }
 
 /* ---------- Scenery ---------- */
@@ -169,22 +169,67 @@
   }
 }
 
-/* Christmas: a warm band of fairy lights along the top edge. */
-.theme-scene[data-fx='snow']::before {
+/* ---------- Christmas: fairy lights hanging from the top edge ---------- */
+.xmas-lights {
+  position: fixed;
   inset: 0 0 auto 0;
-  height: 0.35rem;
-  background: repeating-linear-gradient(90deg, #ff3b4a 0 2rem, #ffd76a 2rem 4rem, #2fe08a 4rem 6rem, #49c6ff 6rem 8rem);
-  box-shadow: 0 0 1.2rem rgb(255 215 106 / 0.6);
-  opacity: 0.85;
-  animation: theme-twinkle 2.4s ease-in-out infinite alternate;
+  z-index: 3;
+  display: flex;
+  pointer-events: none;
 }
 
-@keyframes theme-twinkle {
+.xmas-swag {
+  position: relative;
+  flex: 1;
+  height: 4rem;
+}
+
+.xmas-swag svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.xmas-swag path {
+  fill: none;
+  stroke: #3b5a45;
+  stroke-width: 2px;
+  vector-effect: non-scaling-stroke;
+}
+
+.xmas-bulb {
+  position: absolute;
+  width: 0.85rem;
+  height: 1.35rem;
+  margin: 0.4rem 0 0 -0.425rem;
+  border-radius: 50% 50% 55% 55% / 35% 35% 65% 65%;
+  background: radial-gradient(circle at 35% 30%, rgb(255 255 255 / 0.85) 0 10%, var(--c) 42%);
+  box-shadow: 0 0 0.8rem 0.2rem var(--c);
+  animation: xmas-glow 1.8s ease-in-out infinite alternate;
+}
+
+.xmas-bulb::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: -0.4rem;
+  width: 0.45rem;
+  height: 0.46rem;
+  margin-left: -0.225rem;
+  border-radius: 1px;
+  background: #16261b;
+}
+
+@keyframes xmas-glow {
   from {
-    opacity: 0.45;
+    opacity: 0.4;
+    filter: saturate(0.8);
   }
   to {
-    opacity: 0.95;
+    opacity: 1;
+    filter: saturate(1.3);
   }
 }
 
@@ -199,56 +244,417 @@
   box-shadow: 0 0 5rem rgb(255 110 170 / 0.18);
 }
 
-/* Sunset: a striped sun sinking into the horizon. */
+/* ---------- Sunset: a beach at dusk, the sun over moving water, drifting clouds and birds ---------- */
 .theme-scene[data-fx='sunset']::before {
-  right: 12%;
-  bottom: -9rem;
-  width: 30rem;
-  height: 30rem;
-  border-radius: 50%;
-  background: linear-gradient(180deg, #ffe27a, #ff8a3d 45%, #d6336c);
-  opacity: 0.42;
-  filter: blur(0.5px);
-  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 1.6rem, transparent 1.6rem 2rem);
-  mask-image: repeating-linear-gradient(180deg, #000 0 1.6rem, transparent 1.6rem 2rem);
-  -webkit-mask-composite: source-over;
-}
-
-.theme-scene[data-fx='sunset']::after {
-  inset: auto 0 0 0;
-  height: 6rem;
-  background: linear-gradient(0deg, rgb(18 6 20 / 0.85), transparent);
-}
-
-/* Neon: a glowing retro sun above a perspective grid floor. */
-.theme-scene[data-fx='neon']::before {
-  left: 50%;
-  bottom: 8%;
+  left: 58%;
+  bottom: calc(41% - 6rem);
   width: 20rem;
   height: 20rem;
   margin-left: -10rem;
   border-radius: 50%;
-  background: linear-gradient(180deg, #ffe45e, #ff3fb4 70%);
-  opacity: 0.3;
-  -webkit-mask-image: repeating-linear-gradient(180deg, #000 0 1.4rem, transparent 1.4rem 1.8rem);
-  mask-image: repeating-linear-gradient(180deg, #000 0 1.4rem, transparent 1.4rem 1.8rem);
-  box-shadow: 0 0 6rem rgb(255 63 180 / 0.5);
+  background: radial-gradient(circle, #fff6c2 0 28%, #ffb347 55%, #ff6a3d 100%);
+  box-shadow: 0 0 9rem 3rem rgb(255 130 60 / 0.45);
+  opacity: 0.9;
+  animation: sun-breathe 9s ease-in-out infinite alternate;
 }
 
+.theme-scene[data-fx='sunset']::after {
+  display: none;
+}
+
+@keyframes sun-breathe {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(0.8rem) scale(1.04);
+  }
+}
+
+/* A cloud: soft overlapping puffs on a flat base, lit warm from below by the low sun, drifting very slowly. */
+.sun-cloud {
+  position: absolute;
+  left: -45rem;
+  animation: sun-drift linear infinite;
+}
+
+.sun-cloud-body {
+  position: absolute;
+  inset: 0;
+  filter: blur(7px);
+}
+
+.sun-cloud-body i {
+  position: absolute;
+  aspect-ratio: 2.6;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    rgb(255 196 150 / 0.55) 0,
+    rgb(235 125 135 / 0.35) 40%,
+    rgb(140 60 110 / 0.18) 58%,
+    transparent 70%
+  );
+}
+
+/* The flat underside, brightest where the sun catches it. */
+.sun-cloud-body::after {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  bottom: 0;
+  height: 22%;
+  border-radius: 50%;
+  background: linear-gradient(180deg, rgb(255 170 130 / 0.25), rgb(255 214 160 / 0.55));
+  filter: blur(3px);
+}
+
+@keyframes sun-drift {
+  to {
+    transform: translateX(calc(100vw + 90rem));
+  }
+}
+
+/* A flock crosses the sky together, rising and sinking a little; each bird beats its own wings. */
+.beach-flock {
+  position: absolute;
+  left: -6rem;
+  animation: flock-fly linear infinite;
+}
+
+.beach-bird {
+  position: absolute;
+  overflow: visible;
+  fill: none;
+  stroke: #2a0c1c;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.beach-bird path {
+  animation: bird-flap ease-in-out infinite alternate;
+  animation-duration: inherit;
+  animation-delay: inherit;
+}
+
+@keyframes bird-flap {
+  from {
+    d: path('M1,3 Q6,0 12,6 Q18,0 23,3');
+  }
+  to {
+    d: path('M1,9 Q6,8 12,6 Q18,8 23,9');
+  }
+}
+
+@keyframes flock-fly {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(28vw, -1.4rem);
+  }
+  55% {
+    transform: translate(60vw, 0.4rem);
+  }
+  80% {
+    transform: translate(88vw, -0.8rem);
+  }
+  100% {
+    transform: translate(calc(100vw + 12rem), 0);
+  }
+}
+
+.beach-sea {
+  position: absolute;
+  inset: auto 0 7% 0;
+  height: 34%;
+  overflow: hidden;
+  background: linear-gradient(180deg, #ff9a4d 0, #e0507a 16%, #7a2a7a 55%, #2a1048 100%);
+}
+
+.beach-glint {
+  position: absolute;
+  left: 58%;
+  top: 0;
+  width: 22rem;
+  height: 100%;
+  translate: -50% 0;
+}
+
+.beach-glint i {
+  position: absolute;
+  left: 50%;
+  height: 3px;
+  translate: -50% 0;
+  background: linear-gradient(90deg, transparent, #ffe9a8, transparent);
+  animation: glint 2.6s ease-in-out infinite alternate;
+}
+
+@keyframes glint {
+  from {
+    transform: scaleX(0.55);
+    opacity: 0.35;
+  }
+  to {
+    transform: scaleX(1.1);
+    opacity: 1;
+  }
+}
+
+.beach-wave {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  fill: none;
+  stroke: rgb(255 222 170);
+  stroke-width: 1.5;
+  animation: wave-roll linear infinite;
+}
+
+.beach-wave path {
+  vector-effect: non-scaling-stroke;
+}
+
+@keyframes wave-roll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.beach-sand {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 7%;
+  background: linear-gradient(180deg, #6a3040, #2a1018);
+  overflow: hidden;
+}
+
+/* Neon palm: leaves and trunk are tubes of two different colours (set per palm); the leaves sway a little each on its own. */
+.neon-palm {
+  position: absolute;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  overflow: visible;
+}
+
+.neon-palm .trunk {
+  stroke: var(--trunk);
+  stroke-width: 2.4;
+}
+
+.neon-palm .frond {
+  transform-origin: 126px 96px;
+  animation: frond-sway 6s ease-in-out infinite alternate;
+}
+
+.neon-palm .outline {
+  stroke: var(--leaf);
+  stroke-width: 2;
+}
+
+.neon-palm .rib {
+  stroke: var(--leaf);
+  stroke-width: 1.4;
+  opacity: 0.85;
+}
+
+@keyframes frond-sway {
+  from {
+    rotate: -1.5deg;
+  }
+  to {
+    rotate: 1.5deg;
+  }
+}
+
+/* ---------- Neon Vice: a Vice City night, a flickering neon sign, palms and a Tron grid with light trails ---------- */
+.theme-scene[data-fx='neon']::before {
+  inset: 0;
+  box-shadow:
+    inset 0 0 0 1px rgb(0 240 255 / 0.35),
+    inset 0 0 5rem rgb(255 50 180 / 0.3),
+    inset 0 0 12rem rgb(0 200 255 / 0.12);
+  animation: neon-flicker 5s steps(1) infinite;
+}
+
+@keyframes neon-flicker {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  47% {
+    opacity: 0.55;
+  }
+  48% {
+    opacity: 1;
+  }
+  49% {
+    opacity: 0.7;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+/* A glow along the horizon, behind the grid. */
 .theme-scene[data-fx='neon']::after {
+  inset: auto 0 30% 0;
+  height: 16rem;
+  background: linear-gradient(0deg, rgb(255 50 180 / 0.32), rgb(120 40 255 / 0.12) 55%, transparent);
+}
+
+.neon-sign {
+  position: fixed;
+  left: 62%;
+  top: 0.35rem;
+  z-index: 3;
+  translate: -50% 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  justify-content: center;
+  pointer-events: none;
+  font-family: 'Arial Black', Impact, sans-serif;
+  font-style: italic;
+  line-height: 1;
+}
+
+.neon-word b {
+  display: inline-block;
+  font-weight: 900;
+}
+
+.neon-word.tube-cyan {
+  font-size: 1.05rem;
+  letter-spacing: 0.4em;
+  color: #e4feff;
+  text-shadow: 0 0 0.12em #00f0ff, 0 0 0.4em #00f0ff, 0 0 0.9em #00b8e6;
+}
+
+.neon-word.tube-pink {
+  font-size: 2.3rem;
+  letter-spacing: 0.08em;
+  color: #ffe6f6;
+  text-shadow: 0 0 0.08em #ff3fb4, 0 0 0.3em #ff3fb4, 0 0 0.7em #ff1f9c, 0 0 1.3em rgb(255 50 180 / 0.7);
+}
+
+.neon-word.tube-pink b {
+  animation: neon-letter 6s steps(1) infinite;
+}
+
+@keyframes neon-letter {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  38% {
+    opacity: 1;
+  }
+  39% {
+    opacity: 0.2;
+  }
+  41% {
+    opacity: 1;
+  }
+  43% {
+    opacity: 0.3;
+  }
+  44% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  82% {
+    opacity: 1;
+  }
+}
+
+.neon-underline {
+  display: block;
+  flex-basis: 100%;
+  height: 0.22rem;
+  margin-top: 0.25rem;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #00f0ff, #ff3fb4);
+  box-shadow: 0 0 0.6rem #ff3fb4, 0 0 1.4rem rgb(0 240 255 / 0.7);
+  animation: neon-pulse 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes neon-pulse {
+  from {
+    opacity: 0.45;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.neon-floor {
+  position: absolute;
   inset: auto -20% 0 -20%;
   height: 34%;
   background:
-    repeating-linear-gradient(90deg, rgb(0 240 255 / 0.55) 0 1px, transparent 1px 4.5rem),
-    repeating-linear-gradient(0deg, rgb(255 63 180 / 0.5) 0 1px, transparent 1px 2.6rem);
+    repeating-linear-gradient(90deg, rgb(0 240 255 / 0.6) 0 1px, transparent 1px 4.5rem),
+    repeating-linear-gradient(0deg, rgb(255 63 180 / 0.55) 0 1px, transparent 1px 2.6rem);
   transform: perspective(26rem) rotateX(62deg);
   transform-origin: 50% 100%;
-  -webkit-mask-image: linear-gradient(0deg, #000 10%, transparent);
-  mask-image: linear-gradient(0deg, #000 10%, transparent);
-  opacity: 0.55;
+  -webkit-mask-image: linear-gradient(0deg, #000 12%, transparent);
+  mask-image: linear-gradient(0deg, #000 12%, transparent);
+  animation: neon-grid 1.6s linear infinite;
 }
 
-/* Tactical: scanlines, a dark vignette and a hazard strip along the bottom edge. */
+@keyframes neon-grid {
+  to {
+    background-position: 0 0, 0 2.6rem;
+  }
+}
+
+.neon-floor i {
+  position: absolute;
+  top: 0;
+  width: 0.3rem;
+  height: 14rem;
+  background: linear-gradient(180deg, transparent, var(--c));
+  box-shadow: 0 0 0.9rem var(--c), 0 0 2rem var(--c);
+  animation: trail-run linear infinite;
+}
+
+@keyframes trail-run {
+  from {
+    top: -45%;
+  }
+  to {
+    top: 115%;
+  }
+}
+
+.neon-palm {
+  bottom: 6%;
+  height: min(58vh, 24rem);
+}
+
+/* Left: green leaves on a yellow trunk. Right (mirrored, serrated leaves): magenta leaves on a cyan trunk. */
+.neon-palm.left {
+  --leaf: #7dff2a;
+  --trunk: #ffe600;
+  left: 0.5%;
+  filter: drop-shadow(0 0 0.25rem rgb(125 255 42 / 0.85)) drop-shadow(0 0 1.2rem rgb(125 255 42 / 0.4));
+}
+
+.neon-palm.right {
+  --leaf: #ff3df2;
+  --trunk: #19e6ff;
+  right: 0.5%;
+  scale: -1 1;
+  filter: drop-shadow(0 0 0.25rem rgb(255 61 242 / 0.85)) drop-shadow(0 0 1.2rem rgb(255 61 242 / 0.4));
+}
+
+/* ---------- Tactical: a laser scan and a HUD (corner brackets and a compass that follows the mouse) ---------- */
 .theme-scene[data-fx='tactical']::before {
   inset: 0;
   background:
@@ -256,16 +662,102 @@
     radial-gradient(ellipse at 50% 50%, transparent 55%, rgb(0 0 0 / 0.55));
 }
 
-.theme-scene[data-fx='tactical']::after {
-  inset: auto 0 0 0;
-  height: 0.4rem;
-  background: repeating-linear-gradient(135deg, #ffb020 0 0.9rem, #11140c 0.9rem 1.8rem);
-  opacity: 0.8;
+.tac-scan {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -4rem;
+  height: 4rem;
+  background: linear-gradient(180deg, transparent, rgb(70 220 110 / 0.16));
+  border-bottom: 1px solid rgb(120 255 150 / 0.5);
+  animation: tac-scan 8s linear infinite;
+}
+
+@keyframes tac-scan {
+  to {
+    transform: translateY(calc(100vh + 4rem));
+  }
+}
+
+.theme-hud {
+  position: fixed;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  color: var(--ring);
+}
+
+.hud-corner {
+  position: absolute;
+  width: 2.2rem;
+  height: 2.2rem;
+  border: 0 solid var(--ring);
+  opacity: 0.75;
+}
+
+.hud-corner[data-pos='tl'] { left: 0.8rem; top: 0.8rem; border-width: 2px 0 0 2px; }
+.hud-corner[data-pos='tr'] { right: 0.8rem; top: 0.8rem; border-width: 2px 2px 0 0; }
+.hud-corner[data-pos='bl'] { left: 0.8rem; bottom: 0.8rem; border-width: 0 0 2px 2px; }
+.hud-corner[data-pos='br'] { right: 0.8rem; bottom: 0.8rem; border-width: 0 2px 2px 0; }
+
+.hud-compass {
+  position: absolute;
+  left: 50%;
+  top: 0.4rem;
+  width: 24rem;
+  height: 1.5rem;
+  translate: -50% 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 25%, #000 75%, transparent);
+  border-bottom: 1px solid rgb(107 255 143 / 0.5);
+}
+
+.hud-compass-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+.hud-compass-track span {
+  flex: none;
+  width: 3rem;
+  text-align: center;
+  font: 600 0.7rem/1.5rem ui-monospace, Consolas, monospace;
+  opacity: 0.7;
+}
+
+.hud-compass-track span[data-cardinal='true'] {
+  color: #6bff8f;
+  opacity: 1;
+}
+
+.hud-compass-marker {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  border: 0.3rem solid transparent;
+  border-bottom-color: #6bff8f;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .theme-particles span,
-  .theme-scene::before {
+  .theme-scene::before,
+  .theme-scene::after,
+  .xmas-bulb,
+  .sun-cloud,
+  .beach-bird,
+  .beach-glint i,
+  .beach-wave,
+  .beach-flock,
+  .beach-bird path,
+  .neon-palm .frond,
+  .neon-word b,
+  .neon-underline,
+  .neon-floor,
+  .neon-floor i,
+  .tac-scan {
     animation: none;
   }
 }
