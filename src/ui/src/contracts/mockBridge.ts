@@ -1,4 +1,4 @@
-import type { ActivityStatsDto, BoostStateDto, Bridge, GameDto, Genre, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto } from './api';
+import type { ActivityStatsDto, BoostStateDto, Bridge, DiagnosisDto, DoctorEvidenceDto, GameDto, Genre, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto } from './api';
 
 type MockTitle = Pick<GameDto, 'id' | 'title' | 'platform' | 'installed' | 'playtimeMinutes' | 'accentColor'> &
   Partial<Pick<GameDto, 'lastPlayedAt' | 'favorite' | 'hidden' | 'collections' | 'genres'>>;
@@ -24,6 +24,51 @@ const hardware: HardwareInfoDto = {
   driverVersion: '32.0.15.1234',
   driverDate: '2026-06-02', // old on purpose, so the update advice shows
 };
+
+// Doctor: one crash found by itself; "diagnose" adds a manual one, so both kinds can be seen.
+const evidence: DoctorEvidenceDto = {
+  events: [],
+  gpuName: hardware.gpuName,
+  driverVersion: hardware.driverVersion,
+  driverDate: hardware.driverDate,
+  freeGb: 84.2,
+  smartAppControl: 'off',
+  exeSigned: true,
+  vcRuntime: true,
+};
+const crashDiagnosis: DiagnosisDto = {
+  id: 1,
+  gameId: 6,
+  createdAt: '2026-12-05T21:14:00Z',
+  trigger: 'crash',
+  findings: [
+    { rule: 'gpu-driver-crash', detail: 'gpu-driver64.dll', fix: 'driverPage' },
+    { rule: 'gpu-driver-old', detail: null, fix: 'driverPage' },
+  ],
+  evidence: {
+    ...evidence,
+    events: [{ kind: 'crash', at: '2026-12-05T21:14:00Z', program: 'deepsignal.exe', module: 'gpu-driver64.dll', code: 'c0000005' }],
+  },
+  aiSummary: null,
+};
+
+/** A manual diagnosis of a game blocked by Smart App Control, the case that motivated the Doctor. */
+export function mockDiagnosis(id: number, gameId: number): DiagnosisDto {
+  return {
+    id,
+    gameId,
+    createdAt: new Date().toISOString(),
+    trigger: 'manual',
+    findings: [{ rule: 'smart-app-control', detail: null, fix: 'appControlPage' }],
+    evidence: {
+      ...evidence,
+      smartAppControl: 'on',
+      exeSigned: false,
+      events: [{ kind: 'blocked', at: new Date().toISOString(), program: 'game.exe', module: 'game.exe', code: null }],
+    },
+    aiSummary: null,
+  };
+}
 
 // Boost state lives in memory, so apply and revert can be clicked through.
 const backgroundApps = [
@@ -145,6 +190,7 @@ export function createMockBridge(
     steamLinked = false; // the snapshot has installed games only
   }, () => {}).then(() => restore());
   let nextId = 100;
+  const diagnoses: DiagnosisDto[] = []; // from doctor.diagnose, newest first
   let pickedExe: string | null = null;
   let pickedCover: string | null = null;
   const listeners = new Set<(data: void) => void>();
@@ -310,6 +356,16 @@ export function createMockBridge(
           },
     // The browser preview has no browser to open; the link is only shown there.
     'intel.openLink': () => undefined,
+    // A made-up crash would look real next to real games, so the snapshot preview has only the user's own diagnoses.
+    'doctor.list': () => (detected ? [...diagnoses] : [...diagnoses, crashDiagnosis]),
+    'doctor.diagnose': ({ gameId }) => {
+      find(gameId);
+      const diagnosis = mockDiagnosis(diagnoses.length + 2, gameId);
+      diagnoses.unshift(diagnosis);
+      return diagnosis;
+    },
+    // Nothing to open in the browser preview.
+    'doctor.openFix': () => undefined,
   };
 
   return {

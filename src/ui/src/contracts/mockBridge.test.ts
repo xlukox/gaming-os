@@ -2,6 +2,15 @@ import { describe, expect, it, vi } from 'vitest';
 import { createMockBridge } from './mockBridge';
 
 describe('mockBridge', () => {
+  it('lists a crash diagnosis and adds a manual one on diagnose, newest first', async () => {
+    const bridge = createMockBridge();
+    expect((await bridge.call('doctor.list')).map((d) => d.findings[0].rule)).toEqual(['gpu-driver-crash']);
+    const manual = await bridge.call('doctor.diagnose', { gameId: 2 });
+    expect(manual).toMatchObject({ gameId: 2, trigger: 'manual', aiSummary: null });
+    expect(manual.findings[0]).toEqual({ rule: 'smart-app-control', detail: null, fix: 'appControlPage' });
+    expect((await bridge.call('doctor.list')).map((d) => d.id)).toEqual([manual.id, 1]);
+  });
+
   it('gives play stats for the last 30 days and 12 weeks that start on a Monday', async () => {
     const stats = await createMockBridge().call('activity.stats');
     expect(stats.days).toHaveLength(30);
