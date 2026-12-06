@@ -27,11 +27,15 @@ public sealed record GameDto(
 
     public bool Favorite { get; init; }
 
+    /// <summary>The user hid the game: it is not shown on the shelves, but can be shown again.</summary>
+    public bool Hidden { get; init; }
+
     /// <summary>
-    /// The game's genre: "action", "shooter", "rpg", "adventure", "strategy", "simulation", "racing", "sports",
-    /// "horror", "puzzle", "casual" or "indie". The user's choice, else the one found automatically; null = unknown.
+    /// The game's categories, at most 5, from "action", "shooter", "rpg", "mmorpg", "moba", "coop", "adventure", "strategy",
+    /// "simulation", "racing", "sports", "fighting", "survival", "horror", "puzzle", "casual" and "indie". The user's choice,
+    /// else the ones found automatically; empty = unknown.
     /// </summary>
-    public string? Genre { get; init; }
+    public IReadOnlyList<string> Genres { get; init; } = [];
 
     /// <summary>Names of the user's own collections this game is in.</summary>
     public IReadOnlyList<string> Collections { get; init; } = [];

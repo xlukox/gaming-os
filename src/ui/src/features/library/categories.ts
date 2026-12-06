@@ -8,9 +8,13 @@ export interface Category {
   count: number;
 }
 
-/** The genres in the order their rows appear. A game without one is filed under 'other'. */
+/** The categories in the order their rows appear. A game appears in the row of each of its categories; one without any is filed under 'other'. */
+/** Most categories one game can have. */
+export const MAX_GENRES = 5;
+
 export const GENRES: Genre[] = [
-  'action', 'shooter', 'rpg', 'adventure', 'strategy', 'simulation', 'racing', 'sports', 'horror', 'puzzle', 'casual', 'indie',
+  'action', 'shooter', 'rpg', 'mmorpg', 'moba', 'coop', 'adventure', 'strategy', 'simulation', 'racing', 'sports',
+  'fighting', 'survival', 'horror', 'puzzle', 'casual', 'indie',
 ];
 
 /** How long a game counts as "recently played". */
@@ -38,10 +42,10 @@ export function buildCategories(games: GameDto[], now = new Date()): Category[] 
     id: `genre:${genre}`,
     label: `library.genre.${genre}`,
     translate: true,
-    count: games.filter((g) => g.genre === genre).length,
+    count: games.filter((g) => g.genres.includes(genre)).length,
   })).filter((c) => c.count > 0);
   // Games without a genre only get a row of their own when there are genre rows to tell them apart from.
-  const noGenre = games.filter((g) => !g.genre).length;
+  const noGenre = games.filter((g) => g.genres.length === 0).length;
   if (genres.length > 0 && noGenre > 0)
     genres.push({ id: 'genre:other', label: 'library.genre.other', translate: true, count: noGenre });
 
@@ -65,8 +69,8 @@ export function filterGames(games: GameDto[], categoryId: string, now = new Date
     return games
       .filter((g) => isRecent(g, now))
       .sort((a, b) => new Date(b.lastPlayedAt!).getTime() - new Date(a.lastPlayedAt!).getTime());
-  if (categoryId === 'genre:other') return games.filter((g) => !g.genre);
-  if (categoryId.startsWith('genre:')) return games.filter((g) => g.genre === categoryId.slice('genre:'.length));
+  if (categoryId === 'genre:other') return games.filter((g) => g.genres.length === 0);
+  if (categoryId.startsWith('genre:')) return games.filter((g) => g.genres.includes(categoryId.slice('genre:'.length) as Genre));
   if (categoryId.startsWith('collection:')) {
     const name = categoryId.slice('collection:'.length);
     return games.filter((g) => g.collections.includes(name));

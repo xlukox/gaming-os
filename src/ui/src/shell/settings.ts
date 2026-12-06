@@ -1,11 +1,15 @@
 import { useSyncExternalStore } from 'react';
 import { bridge } from '../contracts/bridge';
+import { DEFAULT_ANIMATION, isAnimationId, type AnimationId } from './animations';
 import { dicts, translate, type Lang } from './i18n';
+import { DEFAULT_THEME, isThemeId, type ThemeId } from './themes';
 
 export interface Settings {
   lang: Lang;
   scale: 100 | 125 | 150; // UI size for monitor vs. TV distance
   fullscreen: boolean; // false = borderless window, the default
+  theme: ThemeId; // colour theme, see themes.css
+  animation: AnimationId; // animation played on selected actions, see animations.ts
 }
 
 // shortcut: kept in localStorage, move to the host's core_settings once the host exists.
@@ -14,13 +18,18 @@ let settings: Settings = {
   lang: 'sk',
   scale: 100,
   fullscreen: false,
+  theme: DEFAULT_THEME,
+  animation: DEFAULT_ANIMATION,
   ...JSON.parse(localStorage.getItem(KEY) ?? '{}'),
 };
+if (!isThemeId(settings.theme)) settings.theme = DEFAULT_THEME; // a removed theme in saved settings
+if (!isAnimationId(settings.animation)) settings.animation = DEFAULT_ANIMATION;
 const listeners = new Set<() => void>();
 let appliedFullscreen = false; // the host always starts borderless
 
 function apply() {
   document.documentElement.lang = settings.lang;
+  document.documentElement.dataset.theme = settings.theme;
   document.documentElement.style.setProperty('--scale', String(settings.scale / 100));
   if (settings.fullscreen !== appliedFullscreen) {
     appliedFullscreen = settings.fullscreen;

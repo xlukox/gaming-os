@@ -23,12 +23,14 @@ public sealed class GenreCache(LibraryStore store)
             var failed = 0;
             foreach (var game in games)
             {
-                if (known.TryGetValue(game.GameId, out var previous) && (previous.Genre is not null || now - previous.CheckedAt < RetryAfter)) continue;
-                string? genre = null;
+                // An answer from before games had several categories is asked again; so is one that found nothing, after a week.
+                if (known.TryGetValue(game.GameId, out var previous)
+                    && (previous.Current ? previous.Genres.Count > 0 || now - previous.CheckedAt < RetryAfter : previous.Genres.Count == 0 && now - previous.CheckedAt < RetryAfter)) continue;
+                IReadOnlyList<string> genres = [];
                 try
                 {
                     if ((game.SteamAppId ?? await ArtworkCache.FindSteamAppIdAsync(game.Title, ct)) is { } appId)
-                        genre = GameGenres.ParseSteamDetails(await ArtworkCache.Http.GetStringAsync(GameGenres.SteamDetailsUri(appId), ct), appId);
+                        genres = GameGenres.ParseSteamDetails(await ArtworkCache.Http.GetStringAsync(GameGenres.SteamDetailsUri(appId), ct), appId);
                     await Task.Delay(Pause, ct);
                 }
                 catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -38,8 +40,8 @@ public sealed class GenreCache(LibraryStore store)
                     if (failed <= 3) LibraryLog.Write($"genre lookup failed: {e.GetType().Name}: {e.Message}");
                     continue;
                 }
-                store.SetAutoGenre(game.GameId, genre, now);
-                found |= genre is not null;
+                store.SetAutoGenres(game.GameId, genres, now);
+                found |= genres.Count > 0;
             }
             LibraryLog.Write($"genre lookup finished: checked {known.Count + 0} before, failed {failed}, found any: {found}");
             return found;

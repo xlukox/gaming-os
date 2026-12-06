@@ -1,0 +1,217 @@
+/*
+ * Freeze: the targets frost over like a cold window. Frosted glass and fine ice grain creep in from the edges,
+ * frost feathers grow inwards and a few uneven flakes land. Ice colours are its own, not the theme's.
+ */
+
+.frost-layer {
+  --ice-white: #f4fbff;
+  --ice-light: #c8ecff;
+  --ice-blue: #6ccdff;
+  --ice-deep: #2a74c9;
+}
+
+.frost-dim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgb(10 30 60 / 0.25), rgb(3 8 20 / 0.82));
+  animation: frost-dim 1.15s ease-out both;
+}
+
+/* Cold mist settling into the corners of the screen. */
+.frost-breath {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 75% 70% at 50% 50%,
+    transparent 55%,
+    color-mix(in oklab, var(--ice-light) 22%, transparent) 85%,
+    color-mix(in oklab, var(--ice-white) 35%, transparent)
+  );
+  opacity: 0;
+  animation: frost-breath 1.15s ease-out both;
+}
+
+.frost-frame {
+  overflow: visible;
+}
+
+/*
+ * Everything on the ice creeps in from the edges: a mask that is opaque at the outline and clear in the middle,
+ * with the clear part shrinking as --frost-r grows.
+ */
+.frost-ice,
+.frost-grain,
+.frost-shine {
+  -webkit-mask: radial-gradient(
+    closest-side,
+    transparent calc(85% - var(--frost-r)),
+    #000 calc(140% - var(--frost-r))
+  );
+  mask: radial-gradient(closest-side, transparent calc(85% - var(--frost-r)), #000 calc(140% - var(--frost-r)));
+  animation: frost-creep 1.15s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+
+/* Frosted glass: the target behind turns milky and blurred, with a cold blue tint. */
+.frost-ice {
+  position: absolute;
+  inset: -1px;
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    160deg,
+    color-mix(in oklab, var(--ice-white) 45%, transparent),
+    color-mix(in oklab, var(--ice-light) 30%, transparent) 50%,
+    color-mix(in oklab, var(--ice-deep) 25%, transparent)
+  );
+  backdrop-filter: blur(3px) saturate(0.6);
+  box-shadow:
+    0 0 1.6rem color-mix(in oklab, var(--ice-blue) 50%, transparent),
+    inset 0 0 0.8rem color-mix(in oklab, var(--ice-white) 70%, transparent);
+}
+
+/* Fine white grain like rime on glass. */
+.frost-grain {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  opacity: 0.6;
+}
+
+/* Frost feathers drawn in from the edges. */
+.frost-feathers {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  fill: none;
+  stroke: var(--ice-white);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 0 2px var(--ice-blue));
+}
+.frost-feathers path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0.85;
+  animation: frost-grow 0.75s cubic-bezier(0.25, 0.8, 0.35, 1) var(--delay) both;
+}
+
+/* A cold glint sliding over once the ice has set. */
+.frost-shine {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.5rem;
+  background: linear-gradient(
+    115deg,
+    transparent 35%,
+    color-mix(in oklab, var(--ice-white) 70%, transparent) 50%,
+    transparent 60%
+  );
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  animation:
+    frost-creep 1.15s cubic-bezier(0.3, 0.7, 0.3, 1) both,
+    frost-shine 1.15s ease-in-out both;
+}
+
+/* A flake drifting down and settling, some slightly out of focus. */
+.frost-flake {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  overflow: visible;
+  fill: none;
+  stroke: var(--ice-white);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  filter: blur(var(--blur)) drop-shadow(0 0 0.25rem var(--ice-blue));
+  opacity: 0;
+  animation: frost-flake 0.7s ease-out var(--delay) both;
+}
+
+@property --frost-r {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes frost-dim {
+  from {
+    opacity: 0;
+  }
+  30%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes frost-breath {
+  from {
+    opacity: 0;
+  }
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes frost-creep {
+  from {
+    --frost-r: 0%;
+  }
+  70%,
+  to {
+    --frost-r: 58%;
+  }
+}
+
+@keyframes frost-grow {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes frost-shine {
+  0%,
+  60% {
+    background-position: 120% 0;
+    opacity: 0;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    background-position: -20% 0;
+    opacity: 0.5;
+  }
+}
+
+@keyframes frost-flake {
+  from {
+    opacity: 0;
+    transform: translateY(var(--fall)) rotate(var(--turn)) scale(0.7);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.9;
+    transform: translateY(0) rotate(0) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frost-dim,
+  .frost-breath,
+  .frost-ice,
+  .frost-grain,
+  .frost-shine,
+  .frost-feathers path,
+  .frost-flake {
+    animation: none;
+  }
+  .frost-feathers path {
+    stroke-dashoffset: 0;
+  }
+}

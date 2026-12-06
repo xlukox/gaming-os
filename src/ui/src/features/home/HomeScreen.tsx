@@ -232,7 +232,7 @@ export function HomeScreen() {
                   <Icon name="disc" />
                   {t(`library.platform.${game.platform}`)}
                 </span>
-                {game.genre && <span>{t(`library.genre.${game.genre}`)}</span>}
+                {game.genres.length > 0 && <span>{t(`library.genre.${game.genres[0]}`)}</span>}
               </p>
               <div className="home-hero-actions">
                 <div className="split-button">

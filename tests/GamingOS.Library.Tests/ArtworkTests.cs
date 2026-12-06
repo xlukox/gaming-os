@@ -82,13 +82,14 @@ public sealed class ArtworkTests : IDisposable
 
         Assert.Null(cache.Url(7, ArtKind.Custom));
         Assert.True(cache.SaveCustomCover(7, png));
-        Assert.StartsWith("https://art.gamingos.local/7/custom.png?v=", cache.Url(7, ArtKind.Custom));
+        var first = cache.Url(7, ArtKind.Custom)!;
+        Assert.Matches(@"^https://art\.gamingos\.local/7/custom-\d+\.png$", first); // no query string: the window's folder mapping cannot serve one
         Assert.True(cache.SaveCustomCover(7, jpg));
-        Assert.StartsWith("https://art.gamingos.local/7/custom.jpg?v=", cache.Url(7, ArtKind.Custom));
+        Assert.Matches(@"^https://art\.gamingos\.local/7/custom-\d+\.jpg$", cache.Url(7, ArtKind.Custom));
         Assert.Single(Directory.GetFiles(Path.Combine(_folder, "artwork", "7")));
 
         Assert.False(cache.SaveCustomCover(7, notImage));
         Assert.False(cache.SaveCustomCover(7, Path.Combine(_folder, "missing.png")));
-        Assert.StartsWith("https://art.gamingos.local/7/custom.jpg", cache.Url(7, ArtKind.Custom));
+        Assert.EndsWith(".jpg", cache.Url(7, ArtKind.Custom));
     }
 }

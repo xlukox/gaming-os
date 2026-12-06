@@ -5,7 +5,7 @@ import { homePlaytime, pickHomeGames, relativeDay } from './homeData';
 const game = (id: number, title: string, lastPlayedAt: string | null, playtimeMinutes: number | null, installed = true): GameDto => ({
   id, title, lastPlayedAt, playtimeMinutes, installed,
   platform: 'steam', accentColor: '#fff', coverUrl: null, heroUrl: null, logoUrl: null,
-  favorite: false, genre: null, collections: [],
+  favorite: false, genres: [], hidden: false, collections: [],
 });
 
 test('puts the most recently played first, then the most played, at most ten', () => {

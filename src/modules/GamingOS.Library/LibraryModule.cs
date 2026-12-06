@@ -42,10 +42,12 @@ public static class LibraryModule
         });
         router.Register("library.pickExe", _ => Task.Run<object?>(() => service.PickExe(pickExe)));
         router.Register("library.addGame", parameters =>
-            Task.Run<object?>(() => service.AddManual(parameters?.GetProperty("title").GetString(), OptionalGenre(parameters))));
-        router.Register("library.setGenre", parameters =>
+            Task.Run<object?>(() => service.AddManual(parameters?.GetProperty("title").GetString(), OptionalGenres(parameters),
+                parameters is { } p && p.TryGetProperty("withCover", out var cover) && cover.ValueKind == System.Text.Json.JsonValueKind.True)));
+        router.Register("library.pickNewCover", _ => Task.Run<object?>(() => pickImage is null ? null : service.PickNewCover(pickImage)));
+        router.Register("library.setGenres", parameters =>
         {
-            service.Store.SetGenre(GameId(parameters), OptionalGenre(parameters));
+            service.Store.SetGenres(GameId(parameters), OptionalGenres(parameters));
             return Task.FromResult<object?>(null);
         });
         router.Register("library.removeGame", parameters =>
@@ -57,6 +59,12 @@ public static class LibraryModule
         {
             var favorite = parameters?.GetProperty("favorite").GetBoolean() ?? throw new ArgumentException("favorite is required.");
             service.Store.SetFavorite(GameId(parameters), favorite);
+            return Task.FromResult<object?>(null);
+        });
+        router.Register("library.setHidden", parameters =>
+        {
+            var hidden = parameters?.GetProperty("hidden").GetBoolean() ?? throw new ArgumentException("hidden is required.");
+            service.Store.SetHidden(GameId(parameters), hidden);
             return Task.FromResult<object?>(null);
         });
         router.Register("library.setCollections", parameters =>
@@ -77,9 +85,11 @@ public static class LibraryModule
         service.RefreshSteamOwnedInBackground();
     }
 
-    /// <summary>The "genre" parameter: absent or null = none.</summary>
-    private static string? OptionalGenre(System.Text.Json.JsonElement? parameters) =>
-        parameters is { } p && p.TryGetProperty("genre", out var genre) && genre.ValueKind == System.Text.Json.JsonValueKind.String ? genre.GetString() : null;
+    /// <summary>The "genres" parameter: absent or null = automatic, a list (possibly empty) = the user's choice.</summary>
+    private static string[]? OptionalGenres(System.Text.Json.JsonElement? parameters) =>
+        parameters is { } p && p.TryGetProperty("genres", out var genres) && genres.ValueKind == System.Text.Json.JsonValueKind.Array
+            ? [.. genres.EnumerateArray().Select(g => g.GetString() ?? "")]
+            : null;
 
     private static long GameId(System.Text.Json.JsonElement? parameters) =>
         parameters?.GetProperty("gameId").GetInt64() ?? throw new ArgumentException("gameId is required.");
@@ -114,7 +124,7 @@ public static class LibraryModule
         (int Minutes, DateTimeOffset LastPlayedAt)? tracked = null,
         string? steamArtworkFolder = null,
         Func<long, ArtKind, string?>? downloadedArt = null,
-        string? autoGenre = null)
+        IReadOnlyList<string>? autoGenres = null)
     {
         var game = entry.Game;
         var (minutes, lastPlayed) = GameCatalog.Playtime(game, tracked);
@@ -125,11 +135,13 @@ public static class LibraryModule
             // Steam renamed the portrait cover over time; both names are still found on disk.
             // The user's own picture wins; then Steam's own images on disk; images looked up by title fill in what is missing (all of it for other platforms).
             CoverUrl = downloadedArt?.Invoke(entry.Id, ArtKind.Custom) ?? (art ? SteamArtwork.Find(steamArtworkFolder!, appId!.Value, "library_600x900.jpg", "library_capsule.jpg") : null) ?? downloadedArt?.Invoke(entry.Id, ArtKind.Cover),
-            HeroUrl = (art ? SteamArtwork.Find(steamArtworkFolder!, appId!.Value, "library_hero.jpg") : null) ?? downloadedArt?.Invoke(entry.Id, ArtKind.Hero),
+            // A picture the user chose also replaces the wide background, so the change is visible in the pop-up and big panel.
+            HeroUrl = downloadedArt?.Invoke(entry.Id, ArtKind.Custom) ?? (art ? SteamArtwork.Find(steamArtworkFolder!, appId!.Value, "library_hero.jpg") : null) ?? downloadedArt?.Invoke(entry.Id, ArtKind.Hero),
             LogoUrl = (art ? SteamArtwork.Find(steamArtworkFolder!, appId!.Value, "logo.png") : null) ?? downloadedArt?.Invoke(entry.Id, ArtKind.Logo),
             LastPlayedAt = lastPlayed,
             Favorite = prefs?.Favorite ?? false,
-            Genre = prefs?.Genre ?? autoGenre,
+            Hidden = prefs?.Hidden ?? false,
+            Genres = prefs?.Genres ?? autoGenres ?? [],
             Collections = prefs?.Collections ?? [],
         };
     }

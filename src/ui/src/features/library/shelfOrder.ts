@@ -25,6 +25,16 @@ export function swapGames(ids: number[], a: number, b: number): number[] {
   return next;
 }
 
+/** The order after one game is taken out and put in front of another (or at the end when beforeId is null). */
+export function moveGame(ids: number[], id: number, beforeId: number | null): number[] {
+  if (!ids.includes(id) || id === beforeId) return ids;
+  if (beforeId !== null && !ids.includes(beforeId)) return ids;
+  const rest = ids.filter((x) => x !== id);
+  const at = beforeId === null ? rest.length : rest.indexOf(beforeId);
+  const next = [...rest.slice(0, at), id, ...rest.slice(at)];
+  return next.every((x, i) => x === ids[i]) ? ids : next;
+}
+
 export function loadOrders(): ShelfOrders {
   try {
     const parsed: unknown = JSON.parse(localStorage.getItem(KEY) ?? '{}');

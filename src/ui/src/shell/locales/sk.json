@@ -7,5 +7,7 @@
   "shell.power.cancel": "Zrušiť",
   "shell.power.confirm": "Naozaj zavrieť Gaming OS?",
   "shell.power.confirmHint": "Hry, nastavenia aj história hrania ostanú uložené.",
-  "shell.power.menuHint": "Zavrieť alebo minimalizovať"
+  "shell.power.menuHint": "Zavrieť alebo minimalizovať",
+  "fx.levelUp": "LEVEL UP!",
+  "fx.levelUpBadge": "+1 LVL"
 }

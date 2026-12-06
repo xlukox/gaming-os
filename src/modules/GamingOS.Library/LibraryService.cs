@@ -86,10 +86,10 @@ public sealed class LibraryService
             tracked.TryGetValue(entry.Id, out var t) ? t : null,
             artwork,
             _artwork.Url,
-            autoGenres.TryGetValue(entry.Id, out var auto) ? auto.Genre : null))];
+            autoGenres.TryGetValue(entry.Id, out var auto) ? auto.Genres : null))];
         var missing = games.Where(g => g.CoverUrl is null).Select(g => g.Id).ToHashSet();
         FillArtworkInBackground([.. entries.Where(e => missing.Contains(e.Id)).Select(ArtworkRequestFor)]);
-        FillGenresInBackground([.. entries.Where(e => prefs.GetValueOrDefault(e.Id)?.Genre is null).Select(ArtworkRequestFor)]);
+        FillGenresInBackground([.. entries.Where(e => prefs.GetValueOrDefault(e.Id)?.Genres is null).Select(ArtworkRequestFor)]);
         return games;
     }
 
@@ -163,6 +163,19 @@ public sealed class LibraryService
     }
 
     private string? _pendingExe;
+    private string? _pendingCover;
+
+    /// <summary>
+    /// "Add game", optional picture: the host's own picker chooses it and keeps a copy until the game is added.
+    /// Returns the address of the preview the pop-up shows, or null when the user cancelled.
+    /// </summary>
+    public string? PickNewCover(Func<string?> pickImage)
+    {
+        if (pickImage() is not { } image) return null;
+        var url = _artwork.SavePendingCover(image, out var saved) ?? throw new InvalidOperationException("notImage");
+        _pendingCover = saved;
+        return url;
+    }
 
     /// <summary>
     /// First step of "Add game": remembers the program the user chose in the host's picker. The UI only learns
@@ -179,15 +192,18 @@ public sealed class LibraryService
 
     /// <summary>
     /// Second step: adds the picked program under the title the user typed (blank = the suggested title) and the
-    /// genre they chose (null = found automatically, when possible).
+    /// categories they chose (null or empty = found automatically, when possible).
     /// </summary>
-    public GameDto AddManual(string? title, string? genre = null)
+    public GameDto AddManual(string? title, IReadOnlyList<string>? genres = null, bool withCover = false)
     {
         var exe = _pendingExe ?? throw new InvalidOperationException("Pick a program first.");
-        if (genre is not null && !GameGenres.IsKnown(genre)) throw new ArgumentException($"Unknown genre '{genre}'.");
+        var chosen = genres is { Count: > 0 } ? GameGenres.Validate(genres) : null;
         var name = string.IsNullOrWhiteSpace(title) ? ManualTitle(exe) : title.Trim();
         var game = Store.AddManualGame(name.Length > 80 ? name[..80] : name, exe, DateTimeOffset.UtcNow);
-        if (genre is not null) Store.SetGenre(game.Id, genre);
+        if (chosen is not null) Store.SetGenres(game.Id, chosen);
+        if (withCover && _pendingCover is not null) _artwork.SaveCustomCover(game.Id, _pendingCover);
+        _artwork.ClearPendingCover();
+        _pendingCover = null;
         _pendingExe = null;
         _changed();
         return List().First(dto => dto.Id == game.Id);

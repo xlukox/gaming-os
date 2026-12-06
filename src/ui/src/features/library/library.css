@@ -62,8 +62,25 @@
 }
 
 .chip.primary {
-  border-color: rgb(210 190 255 / 0.7);
-  background: linear-gradient(90deg, #7b3ff2, var(--blue));
+  border-color: rgb(var(--edge-rgb) / 0.7);
+  background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
+}
+
+/* Add game uses the theme's accent (--ring), fading into the theme's second gradient colour. */
+.chip.primary.add-game {
+  border-color: color-mix(in oklab, var(--ring) 70%, white);
+  background: linear-gradient(90deg, var(--ring), color-mix(in oklab, var(--ring) 60%, var(--grad-b)));
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.chip.primary.add-game:hover {
+  border-color: var(--ring);
+  background: linear-gradient(
+    90deg,
+    color-mix(in oklab, var(--ring) 80%, white),
+    color-mix(in oklab, var(--ring) 70%, var(--grad-b))
+  );
 }
 
 .chip:disabled {
@@ -101,9 +118,9 @@
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, rgb(9 7 28 / 0.95) 0%, rgb(9 7 28 / 0.55) 40%, transparent 75%),
-    radial-gradient(30rem 30rem at 78% 40%, rgb(123 75 255 / 0.28), transparent 65%),
-    linear-gradient(160deg, #1a1538, #0b0920);
+    linear-gradient(90deg, rgb(var(--shade-rgb) / 0.95) 0%, rgb(var(--shade-rgb) / 0.55) 40%, transparent 75%),
+    radial-gradient(30rem 30rem at 78% 40%, rgb(var(--glow-rgb) / 0.28), transparent 65%),
+    linear-gradient(160deg, var(--solid-hi), var(--solid-lo));
   animation: hero-in 0.5s ease-out;
 }
 
@@ -115,13 +132,13 @@
   width: min(16rem, 28%);
   opacity: 0.5;
   transform: translateY(-50%);
-  filter: drop-shadow(0 0 2.5rem rgb(123 75 255 / 0.5));
+  filter: drop-shadow(0 0 2.5rem rgb(var(--glow-rgb) / 0.5));
 }
 
 .spotlight-art.has-art {
   background:
-    linear-gradient(90deg, rgb(9 7 28 / 0.92) 0%, rgb(9 7 28 / 0.45) 38%, transparent 70%),
-    linear-gradient(0deg, rgb(9 7 28 / 0.7), transparent 45%),
+    linear-gradient(90deg, rgb(var(--shade-rgb) / 0.92) 0%, rgb(var(--shade-rgb) / 0.45) 38%, transparent 70%),
+    linear-gradient(0deg, rgb(var(--shade-rgb) / 0.7), transparent 45%),
     var(--hero) right center / cover no-repeat;
   animation:
     hero-in 0.5s ease-out,
@@ -166,9 +183,9 @@
 
 .spotlight h1 {
   margin: 0;
-  font-size: clamp(2.5rem, 5.5vw, 5rem);
+  font-size: clamp(1.75rem, 3.5vw, 3.25rem);
   font-weight: 800;
-  line-height: 0.95;
+  line-height: 1;
   letter-spacing: -0.03em;
   text-wrap: balance;
   text-shadow: 0 0 1.75rem rgb(0 0 0 / 0.5);
@@ -284,7 +301,7 @@
 .hero-chips span {
   padding: 0.25rem 0.65rem;
   border-radius: 0.5rem;
-  background: rgb(140 110 255 / 0.24);
+  background: rgb(var(--soft-rgb) / 0.24);
 }
 
 .collections-list {
@@ -308,7 +325,7 @@
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--line);
   border-radius: 0.6rem;
-  background: rgb(7 6 22 / 0.7);
+  background: rgb(var(--shade-rgb) / 0.7);
   color: var(--text);
   font: inherit;
 }
@@ -345,6 +362,7 @@
   z-index: 3;
   display: flex;
   justify-content: flex-end;
+  gap: 0.5rem;
   margin: -0.75rem 0 1rem;
 }
 
@@ -360,7 +378,8 @@
   list-style: none;
   border: 1px solid var(--line);
   border-radius: 0.9rem;
-  background: color-mix(in oklab, var(--panel) 92%, black);
+  /* Solid, not see-through: same colour as --panel without its 72% alpha. */
+  background: color-mix(in oklab, rgb(var(--shade2-rgb)) 92%, black);
   box-shadow: 0 0.75rem 2rem rgb(0 0 0 / 0.5);
   scrollbar-width: thin;
 }
@@ -472,6 +491,28 @@
     0 0.6rem 1.5rem rgb(0 0 0 / 0.35);
 }
 
+/* Between two cards: a thin bar shows where the dragged card would be slotted in. */
+.card.gap-before::after,
+.card.gap-after::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  height: 15.75rem;
+  width: 0.22rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 0.8rem rgb(var(--glow-rgb) / 0.9);
+  pointer-events: none;
+}
+
+.card.gap-before::after {
+  left: -0.62rem;
+}
+
+.card.gap-after::after {
+  right: -0.62rem;
+}
+
 /* Arrows at the ends of a row that is wider than the screen; each shows only while there is more to see. */
 .shelf-arrow {
   position: absolute;
@@ -484,7 +525,7 @@
   padding: 0 0 0.2rem;
   border: 1px solid rgb(255 255 255 / 0.25);
   border-radius: 50%;
-  background: rgb(7 6 22 / 0.8);
+  background: rgb(var(--shade-rgb) / 0.8);
   color: #fff;
   font: inherit;
   font-size: 1.9rem;
@@ -520,7 +561,7 @@
 }
 
 .shelf-arrow:hover {
-  background: rgb(123 75 255 / 0.9);
+  background: rgb(var(--glow-rgb) / 0.9);
 }
 
 .cover {
@@ -534,9 +575,9 @@
   border-radius: 0.85rem;
   /* Default card for a game without artwork: dark, with the Gaming OS mark (see .cover-mark). */
   background:
-    linear-gradient(to top, rgb(7 6 22 / 0.9), transparent 55%),
-    radial-gradient(10rem 10rem at 50% 35%, rgb(123 75 255 / 0.22), transparent 70%),
-    linear-gradient(160deg, #1a1538, #0b0920);
+    linear-gradient(to top, rgb(var(--shade-rgb) / 0.9), transparent 55%),
+    radial-gradient(10rem 10rem at 50% 35%, rgb(var(--glow-rgb) / 0.22), transparent 70%),
+    linear-gradient(160deg, var(--solid-hi), var(--solid-lo));
   background-size: cover;
   background-position: center;
   box-shadow: 0 0.6rem 1.5rem rgb(0 0 0 / 0.35);
@@ -563,7 +604,7 @@
   width: 42%;
   opacity: 0.85;
   transform: translate(-50%, -50%);
-  filter: drop-shadow(0 0 1rem rgb(123 75 255 / 0.45));
+  filter: drop-shadow(0 0 1rem rgb(var(--glow-rgb) / 0.45));
   pointer-events: none;
 }
 
@@ -584,7 +625,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgb(7 6 22 / 0.55);
+  background: rgb(var(--shade-rgb) / 0.55);
   color: rgb(255 255 255 / 0.85);
   font: inherit;
   font-size: 1.15rem;
@@ -598,7 +639,7 @@
 }
 
 .card-star:hover {
-  background: rgb(7 6 22 / 0.85);
+  background: rgb(var(--shade-rgb) / 0.85);
   color: #ffd76a;
 }
 
@@ -626,7 +667,7 @@
   padding: 1.5rem;
   border: 1px solid var(--line);
   border-radius: 1rem;
-  background: #120f2b;
+  background: var(--solid-mid);
   box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
 }
 
@@ -686,6 +727,55 @@
   color: var(--text);
   font: inherit;
   font-size: 1rem;
+}
+
+.dialog-body {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+}
+
+.dialog-fields {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-width: 0;
+}
+
+.dialog-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  width: 7.5rem;
+  flex: none;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.dialog-cover-pick {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  padding: 0;
+  border: 1px dashed var(--line);
+  border-radius: 0.7rem;
+  background: rgb(255 255 255 / 0.06) center / cover no-repeat;
+  color: var(--muted);
+  font-size: 2rem;
+  cursor: pointer;
+}
+
+.dialog-cover-pick.has-art {
+  border-style: solid;
+}
+
+.dialog-cover-pick:hover,
+.dialog-cover-pick:focus-visible {
+  border-color: var(--ring);
+  outline: none;
 }
 
 .dialog-error {
@@ -851,84 +941,6 @@
   font-size: 0.85rem;
 }
 
-.lock-layer {
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-}
-
-.lock-frame {
-  --lock: #3dff8b;
-  position: fixed;
-  animation: lock-on 0.75s cubic-bezier(0.2, 0.9, 0.25, 1) both;
-}
-
-.lock-corner {
-  --lock: #3dff8b;
-  position: absolute;
-  width: 1.4rem;
-  height: 1.4rem;
-  border: 0 solid var(--lock);
-  filter: drop-shadow(0 0 0.4rem var(--lock));
-}
-
-.lock-corner.tl {
-  top: -4px;
-  left: -4px;
-  border-width: 3px 0 0 3px;
-}
-.lock-corner.tr {
-  top: -4px;
-  right: -4px;
-  border-width: 3px 3px 0 0;
-}
-.lock-corner.bl {
-  bottom: -4px;
-  left: -4px;
-  border-width: 0 0 3px 3px;
-}
-.lock-corner.br {
-  right: -4px;
-  bottom: -4px;
-  border-width: 0 3px 3px 0;
-}
-
-.lock-scan {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, #3dff8b, transparent);
-  box-shadow: 0 0 0.8rem #3dff8b;
-  animation: lock-scan 0.75s linear both;
-}
-
-@keyframes lock-on {
-  0% {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-  55% {
-    opacity: 1;
-    transform: scale(0.97);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes lock-scan {
-  from {
-    top: 0;
-    opacity: 1;
-  }
-  to {
-    top: 100%;
-    opacity: 0.2;
-  }
-}
-
 /* Big detail pop-up. */
 .detail-backdrop {
   position: fixed;
@@ -942,25 +954,27 @@
 }
 
 .detail {
-  --lock: #3dff8b;
+  --lock: var(--theme-lock);
   position: relative;
   width: min(62rem, 92vw);
   max-height: 88vh;
   overflow-y: auto;
   border: 1px solid color-mix(in oklab, var(--lock) 55%, transparent);
   border-radius: 0.6rem;
-  background: #0d0b22;
+  background: var(--solid-lo);
   box-shadow:
     0 0 3rem color-mix(in oklab, var(--lock) 22%, transparent),
     0 1.5rem 4rem rgb(0 0 0 / 0.65);
-  animation: detail-open 0.3s cubic-bezier(0.2, 0.9, 0.25, 1);
+  animation:
+    detail-open 0.4s cubic-bezier(0.2, 0.9, 0.25, 1),
+    detail-glow 0.8s ease-out;
 }
 
 .detail-art {
   height: 12rem;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #1a1540, #0d0b22);
+  background: linear-gradient(135deg, var(--solid-hi), var(--solid-lo));
   background-size: cover;
   background-position: center 25%;
   mask-image: linear-gradient(#000 55%, transparent);
@@ -971,29 +985,10 @@
   opacity: 0.35;
 }
 
-.detail-body {
-  display: flex;
-  gap: 1.6rem;
-  padding: 0 2rem 1.6rem;
-  margin-top: -5rem;
-  position: relative;
-}
-
-.detail-cover {
-  flex: none;
-  width: 11rem;
-  aspect-ratio: 2 / 3;
-  display: grid;
-  place-items: center;
-  border-radius: 0.6rem;
-  background: #171332 center / cover no-repeat;
-  box-shadow: 0 0.8rem 2rem rgb(0 0 0 / 0.6);
-}
-
 .detail-main {
-  flex: 1;
-  min-width: 0;
-  padding-top: 4.6rem;
+  position: relative;
+  padding: 0 2rem 1.8rem;
+  margin-top: -3.5rem;
 }
 
 .detail-main h2 {
@@ -1031,12 +1026,152 @@
   font-weight: 600;
 }
 
-.detail-actions {
+.detail-main > * {
+  animation: detail-rise 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) both;
+}
+.detail-main > :nth-child(1) {
+  animation-delay: 0.14s;
+}
+.detail-main > :nth-child(2) {
+  animation-delay: 0.2s;
+}
+.detail-main > :nth-child(3) {
+  animation-delay: 0.26s;
+}
+.detail-main > :nth-child(n + 4) {
+  animation-delay: 0.32s;
+}
+
+.detail-close {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: rgb(var(--shade-rgb) / 0.7);
+  color: inherit;
+}
+
+.detail-close svg,
+.danger-icon svg {
+  display: block;
+  width: 0.9rem;
+  height: 0.9rem;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.detail-close:hover,
+.detail-close:focus-visible {
+  background: #ff3b4e;
+  border-color: #ff3b4e;
+  color: #fff;
+}
+
+/* Hide and delete: grey until the user points at them, then red. */
+.danger-icon {
+  color: rgb(255 255 255 / 0.5);
+}
+
+.danger-icon:hover,
+.danger-icon:focus-visible {
+  color: #ff5a6a;
+  border-color: #ff5a6a;
+}
+
+.detail-year {
+  margin: -0.6rem 0 1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  opacity: 0.65;
+}
+
+.detail-info {
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.8rem;
+  background: rgb(var(--soft-rgb) / 0.08);
+  max-height: 14rem;
+  overflow-y: auto;
+}
+
+.detail-info p {
+  margin: 0 0 0.8rem;
+  line-height: 1.5;
+}
+
+.detail-info h4 {
+  margin: 0.6rem 0 0.4rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+
+.detail-info-empty {
+  opacity: 0.6;
+}
+
+/* Full game text can be long: the pop-up itself scrolls, so this box does not cut it off. */
+.detail-about {
+  max-height: none;
+}
+
+/* "Read more on Steam": says where the text comes from, then the button that leads there. */
+.detail-source {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.6rem;
-  margin-top: 1.4rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  opacity: 0.75;
 }
+
+.detail-info > .chip {
+  margin-top: 0.6rem;
+}
+
+/* Asks before the app leaves for the browser: a small pop-up centred over the detail window. */
+.detail-leave-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 0.55);
+}
+
+.detail-leave {
+  width: min(28rem, 90vw);
+  padding: 1.4rem 1.6rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: #14161f;
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
+}
+
+.detail-leave p {
+  margin: 0 0 0.8rem;
+  line-height: 1.5;
+}
+
+.detail-leave-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
 
 @keyframes detail-fade {
   from {
@@ -1045,17 +1180,253 @@
 }
 
 @keyframes detail-open {
+  0% {
+    opacity: 0;
+    transform: scale(0.8) translateY(2rem);
+    filter: blur(0.6rem) brightness(2);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.02);
+    filter: blur(0) brightness(1.2);
+  }
+  100% {
+    transform: scale(1);
+    filter: none;
+  }
+}
+
+@keyframes detail-rise {
   from {
     opacity: 0;
-    transform: scale(0.94);
+    transform: translateY(1.2rem);
+  }
+}
+
+@keyframes detail-glow {
+  0% {
+    box-shadow:
+      0 0 7rem color-mix(in oklab, var(--theme-lock) 90%, transparent),
+      0 1.5rem 4rem rgb(0 0 0 / 0.65);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lock-frame,
-  .lock-scan,
+  .detail-main > *,
   .detail,
   .detail-backdrop {
     animation: none;
   }
+}
+
+.hidden-games {
+  display: grid;
+  gap: 12px;
+  max-width: 720px;
+  padding: 24px;
+}
+
+.hidden-games h2 {
+  margin: 0;
+}
+
+.hidden-games ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hidden-games li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.hidden-games small {
+  margin-left: 8px;
+  color: var(--muted);
+}
+
+/* Big pop-up: smaller round icons and a lighter Play button. */
+.detail .spotlight-actions {
+  margin-top: 0.8rem;
+}
+
+/* Star, hide and delete are one family: same size, same soft glass look; only the hover colour tells them apart. */
+.spotlight-actions .card-star,
+.spotlight-actions .round {
+  position: static;
+  display: grid;
+  place-items: center;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(10px);
+  color: rgb(255 255 255 / 0.8);
+  font-size: 1.2rem;
+  line-height: 1;
+  text-shadow: none;
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.spotlight-actions .round svg {
+  width: 1.05rem;
+  height: 1.05rem;
+}
+
+/* Same dark fill as the card stars in the top right corner of each card. */
+.spotlight-actions .card-star:hover,
+.spotlight-actions .card-star:focus-visible {
+  background: rgb(var(--shade-rgb) / 0.85);
+  color: #ffd76a;
+}
+
+.spotlight-actions .card-star[aria-pressed='true'] {
+  border-color: rgb(255 215 106 / 0.6);
+  color: #ffd76a;
+}
+
+.spotlight-actions .danger-icon:hover,
+.spotlight-actions .danger-icon:focus-visible {
+  border-color: #ff5a6a;
+  background: rgb(255 70 90 / 0.22);
+  color: #ff5a6a;
+}
+
+/* "Change picture" sits on the picture itself, so it is always in view whatever the game's text length. */
+.detail-art {
+  position: relative;
+}
+
+.detail-change-art {
+  position: absolute;
+  top: 0.8rem;
+  left: 0.8rem;
+  z-index: 2;
+  background: rgb(var(--shade-rgb) / 0.7);
+}
+
+/* The game's categories, side by side (at most five, each shortened when too long). */
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-tags li {
+  min-width: 0;
+  max-width: 11rem;
+  overflow: hidden;
+  padding: 0.25rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(var(--soft-rgb) / 0.12);
+  font-size: 0.85rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Play, Show more and the star share one look in the big panel and in the pop-up; hover turns turquoise. */
+.spotlight-actions .play {
+  padding: 0.6rem 1.8rem;
+  font-size: 1.05rem;
+  transition:
+    transform 0.15s ease-out,
+    background-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.spotlight-actions .play:hover:not([aria-disabled='true']),
+.spotlight-actions .play:focus-visible {
+  background: var(--ring);
+  color: var(--ink);
+}
+
+.spotlight-actions .show-more {
+  margin-top: 0;
+  padding: 0.5rem 1.4rem;
+  font-size: 1rem;
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.spotlight-actions .show-more:hover:not(:disabled),
+.spotlight-actions .show-more:focus-visible {
+  border-color: var(--ring);
+  background: color-mix(in oklab, var(--ring) 30%, transparent);
+  color: #fff;
+}
+
+/* The small "+" after the last category of a game; it opens the list of every category. */
+.detail-tags li.detail-tag-add {
+  overflow: visible;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.detail-tag-add-button {
+  display: grid;
+  place-items: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgb(var(--soft-rgb) / 0.12);
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease-out,
+    border-color 0.15s ease-out,
+    color 0.15s ease-out;
+}
+
+.detail-tag-add-button svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+}
+
+.detail-tag-add-button:hover,
+.detail-tag-add-button:focus-visible,
+.detail-tag-add-button[aria-expanded='true'] {
+  border-color: var(--ring);
+  background: color-mix(in oklab, var(--ring) 30%, transparent);
+  color: #fff;
+}
+
+.detail-genre-picker {
+  margin-top: 0.8rem;
+}
+
+.detail-genre-picker p {
+  margin: 0 0 0.5rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.detail-genre-picker .chip[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: not-allowed;
 }

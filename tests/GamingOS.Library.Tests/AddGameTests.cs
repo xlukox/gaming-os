@@ -20,8 +20,20 @@ public sealed class AddGameTests : IDisposable
 
     public void Dispose()
     {
-        SqliteConnection.ClearAllPools();
-        Directory.Delete(_folder, recursive: true);
+        // List() starts lookups in the background that may still hold the database for a moment.
+        for (var attempt = 0; ; attempt++)
+        {
+            SqliteConnection.ClearAllPools();
+            try
+            {
+                Directory.Delete(_folder, recursive: true);
+                return;
+            }
+            catch (IOException) when (attempt < 50)
+            {
+                Thread.Sleep(100);
+            }
+        }
     }
 
     [Fact]
@@ -30,9 +42,9 @@ public sealed class AddGameTests : IDisposable
         var picked = _service.PickExe(() => _exe);
         Assert.Equal(new PickedExeDto("Lantern Road.exe", "Lantern Road", _folder), picked);
 
-        var game = _service.AddManual("  My Lantern  ", "racing");
+        var game = _service.AddManual("  My Lantern  ", ["racing", "coop"]);
         Assert.Equal("My Lantern", game.Title);
-        Assert.Equal("racing", game.Genre);
+        Assert.Equal(["racing", "coop"], game.Genres);
         Assert.Equal("manual", game.Platform);
         Assert.True(game.Installed);
 
@@ -41,11 +53,42 @@ public sealed class AddGameTests : IDisposable
     }
 
     [Fact]
-    public void Unknown_genre_is_refused_and_keeps_the_pick()
+    public void Picture_chosen_while_adding_becomes_the_new_games_cover()
+    {
+        var png = Path.Combine(_folder, "cover.png");
+        File.WriteAllBytes(png, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3]);
+        _service.PickExe(() => _exe);
+
+        var preview = _service.PickNewCover(() => png);
+        Assert.StartsWith("https://art.gamingos.local/pending/", preview);
+        Assert.Null(_service.PickNewCover(() => null)); // cancelled: the earlier choice stays
+
+        var game = _service.AddManual("x", withCover: true);
+        Assert.Matches(@"/custom-\d+\.png$", game.CoverUrl);
+        Assert.Equal(game.CoverUrl, game.HeroUrl);
+        Assert.False(Directory.Exists(Path.Combine(_folder, "art", "pending")));
+    }
+
+    [Fact]
+    public void Picture_is_not_used_unless_the_dialog_still_wants_it_and_must_be_a_picture()
+    {
+        var png = Path.Combine(_folder, "cover.png");
+        File.WriteAllBytes(png, [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1]);
+        _service.PickExe(() => _exe);
+        _service.PickNewCover(() => png);
+        Assert.Null(_service.AddManual("x").CoverUrl);
+
+        _service.PickExe(() => _exe);
+        Assert.Throws<InvalidOperationException>(() => _service.PickNewCover(() => _exe));
+    }
+
+    [Fact]
+    public void Unknown_or_too_many_genres_are_refused_and_keep_the_pick()
     {
         _service.PickExe(() => _exe);
-        Assert.Throws<ArgumentException>(() => _service.AddManual("x", "not-a-genre"));
-        Assert.Null(_service.AddManual("x").Genre);
+        Assert.Throws<ArgumentException>(() => _service.AddManual("x", ["not-a-genre"]));
+        Assert.Throws<ArgumentException>(() => _service.AddManual("x", ["action", "rpg", "coop", "moba", "racing", "sports"]));
+        Assert.Empty(_service.AddManual("x").Genres);
     }
 
     [Fact]

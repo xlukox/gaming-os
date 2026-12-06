@@ -1,20 +1,19 @@
 import { setFocus } from '@noriginmedia/norigin-spatial-navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { GameDto, Genre, NewsItemDto } from '../../contracts/api';
+import type { GameAboutDto, GameDto, Genre, NewsItemDto } from '../../contracts/api';
 import { bridge } from '../../contracts/bridge';
+import { ActionAnimation } from '../../shell/animations/ActionAnimation';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
 import { AddGameDialog } from './AddGameDialog';
 import { BrandMark } from './BrandMark';
 import { CategoryJump } from './CategoryJump';
 import { GameDetail } from './GameDetail';
-import { buildShelves, featuredGame } from './categories';
+import { buildShelves } from './categories';
 import './library.css';
-import { PlatformsPanel } from './PlatformsPanel';
 import { playtimeLabel } from './playtime';
-import { applyOrder, loadOrders, saveOrders, swapGames, type ShelfOrders } from './shelfOrder';
+import { applyOrder, loadOrders, saveOrders, moveGame, swapGames, type ShelfOrders } from './shelfOrder';
 import { ShelfRow } from './ShelfRow';
-import { TargetLock } from './TargetLock';
 
 export function LibraryScreen() {
   const t = useT();
@@ -24,11 +23,11 @@ export function LibraryScreen() {
   const [launchedId, setLaunchedId] = useState<number | null>(null);
   const [launchFailedId, setLaunchFailedId] = useState<number | null>(null);
   const [news, setNews] = useState<NewsItemDto[]>([]);
-  const [infoOpen, setInfoOpen] = useState(false);
-  // 'locking' = the green targeting brackets close in on the card and info pop-up; then the big detail opens.
+  const [about, setAbout] = useState<GameAboutDto | null>(null);
+  // 'locking' = the animation chosen in Appearance plays on the card and the button; then the big detail opens.
   const [phase, setPhase] = useState<'none' | 'locking' | 'detail'>('none');
-  const [showPlatforms, setShowPlatforms] = useState(false);
   const [addOpen, setAddOpen] = useState(false);
+  const [showHidden, setShowHidden] = useState(false);
   const { lang } = useSettings();
 
   const load = () => bridge.call('library.list').then(setGames, () => setError(true));
@@ -38,9 +37,12 @@ export function LibraryScreen() {
   }, []);
 
   const [orders, setOrders] = useState<ShelfOrders>(loadOrders);
+  // Hidden games stay in the host's list but never appear on the shelves or in the big panel.
+  const visible = useMemo(() => games?.filter((g) => !g.hidden) ?? null, [games]);
+  const hiddenGames = useMemo(() => games?.filter((g) => g.hidden) ?? [], [games]);
   const shelves = useMemo(
-    () => (games ? buildShelves(games).map((s) => ({ ...s, games: applyOrder(s.games, orders[s.id]) })) : []),
-    [games, orders],
+    () => (visible ? buildShelves(visible).map((s) => ({ ...s, games: applyOrder(s.games, orders[s.id]) })) : []),
+    [visible, orders],
   );
 
   // Two cards traded places: remember the whole row's order, so later changes to the library keep it.
@@ -49,11 +51,18 @@ export function LibraryScreen() {
     setOrders(next);
     saveOrders(next);
   };
-  const featured = useMemo(() => (games ? featuredGame(games) : null), [games]);
-  const game = games?.find((g) => g.id === selectedId) ?? featured;
+  // A card was dropped between two others: it moves there and the rest shuffle along.
+  const moveInShelf = (shelfId: string, shown: GameDto[], id: number, beforeId: number | null) => {
+    const next = { ...orders, [shelfId]: moveGame(shown.map((g) => g.id), id, beforeId) };
+    setOrders(next);
+    saveOrders(next);
+  };
+  // The big panel starts on the first card of the first row (normally "ready to play"), in the order the user sees it.
+  const featured = useMemo(() => shelves[0]?.games[0] ?? null, [shelves]);
+  const game = visible?.find((g) => g.id === selectedId) ?? featured;
 
   // Games arrive after the screen mounts, so focus has to be placed once they exist.
-  const hasGames = !!games?.length;
+  const hasGames = !!visible?.length;
   useEffect(() => {
     if (hasGames) setFocus('content');
   }, [hasGames]);
@@ -62,7 +71,7 @@ export function LibraryScreen() {
   // A game without artwork keeps the default look, matching its dark default card.
   useEffect(() => {
     const root = document.documentElement.style;
-    if (!game || showPlatforms) {
+    if (!game) {
       root.removeProperty('--backdrop');
       root.removeProperty('--accent');
       return;
@@ -70,7 +79,7 @@ export function LibraryScreen() {
     if (game.heroUrl) root.setProperty('--backdrop', `url("${game.heroUrl}")`);
     else root.removeProperty('--backdrop');
     root.removeProperty('--accent');
-  }, [game, showPlatforms]);
+  }, [game]);
   // Leaving the library must not leave a game's colours on other screens.
   useEffect(
     () => () => {
@@ -82,6 +91,7 @@ export function LibraryScreen() {
 
   // News for the game in the big panel. The short wait keeps fast browsing from asking for every game passed.
   const gameId = game?.id;
+  const gameTitle = game?.title ?? '';
   useEffect(() => {
     setNews([]);
     if (gameId === undefined) return;
@@ -99,6 +109,21 @@ export function LibraryScreen() {
       clearTimeout(timer);
     };
   }, [gameId]);
+
+  // Release year and description: only asked for once the user opens the big detail, so browsing stays quiet.
+  const detailOpen = phase !== 'none';
+  useEffect(() => {
+    setAbout(null);
+    if (!detailOpen || gameId === undefined) return;
+    let current = true;
+    bridge.call('intel.about', { gameId, lang, title: gameTitle }).then(
+      (result) => current && setAbout(result),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [detailOpen, gameId, gameTitle, lang]);
 
   const locked = useCallback(() => setPhase('detail'), []);
 
@@ -124,7 +149,6 @@ export function LibraryScreen() {
   const gameAdded = async (added: GameDto) => {
     setAddOpen(false);
     await load();
-    setShowPlatforms(false);
     setSelectedId(added.id);
   };
 
@@ -138,51 +162,72 @@ export function LibraryScreen() {
     bridge.call('library.setFavorite', { gameId: target.id, favorite: !target.favorite }).catch(load);
   };
 
-  const setCollections = (target: GameDto, collections: string[]) => {
-    update(target.id, { collections });
-    bridge.call('library.setCollections', { gameId: target.id, collections }).catch(load);
-  };
-
-  const setGenre = (target: GameDto, genre: Genre | null) => {
-    update(target.id, { genre });
-    // Clearing goes back to the automatic genre, which only the host knows: ask for the list again.
-    bridge.call('library.setGenre', { gameId: target.id, genre }).then(genre ? () => {} : load, load);
+  const setGenres = (target: GameDto, genres: Genre[]) => {
+    update(target.id, { genres });
+    bridge.call('library.setGenres', { gameId: target.id, genres }).catch(load);
   };
 
   const closeDetail = () => {
     setPhase('none');
-    setInfoOpen(false);
     // Back to the shelves: put focus on the card the user was looking at.
     setTimeout(() => setFocus('content'), 0);
   };
 
   const remove = (target: GameDto) => {
     setSelectedId(null);
-    setInfoOpen(false);
     setPhase('none');
     bridge.call('library.removeGame', { gameId: target.id }).then(load, load);
   };
 
-  const allCollections = [...new Set(games.flatMap((g) => g.collections))].sort((a, b) => a.localeCompare(b));
+  const setHidden = (target: GameDto, hidden: boolean) => {
+    update(target.id, { hidden });
+    bridge.call('library.setHidden', { gameId: target.id, hidden }).catch(load);
+  };
+
+  const hide = (target: GameDto) => {
+    setSelectedId(null);
+    setPhase('none');
+    setHidden(target, true);
+  };
+
   const continuing = !!game && game.id === featured?.id && game.lastPlayedAt !== null;
 
   const toolbar = (
     <div className="library-toolbar">
-      <FocusButton className="chip" aria-pressed={showPlatforms} onClick={() => setShowPlatforms((v) => !v)}>
-        {showPlatforms ? t('library.backToGames') : t('library.platforms.title')}
-      </FocusButton>
-      <FocusButton className="chip primary" onClick={() => setAddOpen(true)}>
-        + {t('library.addGame')}
-      </FocusButton>
+      {(hiddenGames.length > 0 || showHidden) && (
+        <FocusButton className="chip" aria-pressed={showHidden} onClick={() => setShowHidden((v) => !v)}>
+          {showHidden ? t('library.backToGames') : `${t('library.hidden.title')} (${hiddenGames.length})`}
+        </FocusButton>
+      )}
     </div>
+  );
+  const addButton = (
+    <FocusButton className="chip primary add-game" onClick={() => setAddOpen(true)}>
+      + {t('library.addGame')}
+    </FocusButton>
   );
   const dialog = addOpen && <AddGameDialog onAdded={(added) => void gameAdded(added)} onClose={() => setAddOpen(false)} />;
 
-  if (showPlatforms)
+  if (showHidden)
     return (
       <div className="library library-platforms">
         {toolbar}
-        <PlatformsPanel />
+        <section className="hidden-games" aria-label={t('library.hidden.title')}>
+          <h2>{t('library.hidden.title')}</h2>
+          <p className="dialog-hint">{hiddenGames.length ? t('library.hidden.hint') : t('library.hidden.empty')}</p>
+          <ul>
+            {hiddenGames.map((item) => (
+              <li key={item.id}>
+                <span>
+                  {item.title} <small>{t(`library.platform.${item.platform}`)}</small>
+                </span>
+                <FocusButton className="chip" onClick={() => setHidden(item, false)}>
+                  {t('library.hidden.show')}
+                </FocusButton>
+              </li>
+            ))}
+          </ul>
+        </section>
         {dialog}
       </div>
     );
@@ -191,6 +236,7 @@ export function LibraryScreen() {
     return (
       <div className="library">
         {toolbar}
+        <div className="library-toolbar">{addButton}</div>
         <p className="library-note">{t('library.empty')}</p>
         {dialog}
       </div>
@@ -200,20 +246,21 @@ export function LibraryScreen() {
     <div className="library">
       {dialog}
       {phase === 'locking' && (
-        <TargetLock selectors={[`[data-game-id="${game.id}"]`, '.spotlight-info']} onLocked={locked} />
+        <ActionAnimation targets={[`[data-game-id="${game.id}"]`, '.spotlight-actions .show-more']} onDone={locked} />
       )}
       {phase === 'detail' && (
         <GameDetail
           game={game}
           news={news}
-          allCollections={allCollections}
-          onSetGenre={(genre) => setGenre(game, genre)}
-          onSetCollections={(collections) => setCollections(game, collections)}
+          about={about}
           canPlay={canPlay(game)}
           onPlay={() => launch(game)}
           onToggleFavorite={() => toggleFavorite(game)}
+          onSetGenres={(genres) => setGenres(game, genres)}
           onPickCover={() => void pickCover(game)}
           onRemove={() => remove(game)}
+          onHide={() => hide(game)}
+          onOpenLink={(url) => void bridge.call('intel.openLink', { url })}
           onClose={closeDetail}
         />
       )}
@@ -241,19 +288,11 @@ export function LibraryScreen() {
                 </svg>
                 {game.installed ? t('library.play') : t('library.install')}
               </FocusButton>
-              <FocusButton
-                className="round"
-                aria-label={t('library.info')}
-                aria-expanded={infoOpen}
-                onClick={() => {
-                  setInfoOpen((v) => !v);
-                  setPhase('none');
-                }}
-              >
-                i
+              <FocusButton className="chip show-more" disabled={phase !== 'none'} onClick={() => setPhase('locking')}>
+                {t('library.showMore')}
               </FocusButton>
               <FocusButton
-                className="round"
+                className="card-star"
                 aria-pressed={game.favorite}
                 aria-label={game.favorite ? t('library.unfavorite') : t('library.favorite')}
                 onClick={() => toggleFavorite(game)}
@@ -270,29 +309,11 @@ export function LibraryScreen() {
             </div>
           </div>
 
-          {infoOpen && (
-            <aside className="spotlight-info" aria-label={t('library.info')}>
-              <p className="hero-chips">
-                <span>{t(`library.platform.${game.platform}`)}</span>
-                <span>{game.installed ? t('library.installed') : t('library.notInstalled')}</span>
-                <span>{t(...playtimeLabel(game.playtimeMinutes))}</span>
-                {game.genre && <span>{t(`library.genre.${game.genre}`)}</span>}
-              </p>
-              <p className="info-last">
-                {t('library.detail.lastPlayed')}:{' '}
-                {game.lastPlayedAt
-                  ? new Date(game.lastPlayedAt).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
-                  : t('library.detail.never')}
-              </p>
-              <FocusButton className="chip primary show-more" disabled={phase !== 'none'} onClick={() => setPhase('locking')}>
-                {t('library.showMore')}
-              </FocusButton>
-            </aside>
-          )}
         </div>
       </section>
 
       <CategoryJump
+        leading={addButton}
         targets={shelves.map((s) => ({ id: s.id, label: s.translate ? t(s.label) : s.label, count: s.games.length }))}
       />
 
@@ -305,6 +326,7 @@ export function LibraryScreen() {
           <ShelfRow
             games={shelf.games}
             onSwap={(from, to) => swapInShelf(shelf.id, shelf.games, from, to)}
+            onMove={(id, beforeId) => moveInShelf(shelf.id, shelf.games, id, beforeId)}
             renderCard={(item) => (
               <>
                 <FocusButton
@@ -314,7 +336,7 @@ export function LibraryScreen() {
                   data-game-id={item.id}
                   aria-current={item.id === game.id ? 'true' : undefined}
                   aria-disabled={!item.installed}
-                  onClick={() => (item.id === game.id ? launch(item) : setSelectedId(item.id))}
+                  onClick={() => setSelectedId(item.id)}
                   onFocused={() => setSelectedId(item.id)}
                   onFocus={(event) => event.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest' })}
                 >

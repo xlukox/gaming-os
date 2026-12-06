@@ -47,6 +47,19 @@ public sealed class LibraryStoreTests : IDisposable
     }
 
     [Fact]
+    public void Hiding_a_game_is_kept_and_can_be_undone_without_touching_other_choices()
+    {
+        _store.SetFavorite(550, true);
+        _store.SetHidden(550, true);
+        Assert.True(_store.Prefs()[550].Hidden);
+        Assert.True(_store.Prefs()[550].Favorite);
+
+        _store.SetHidden(550, false);
+        Assert.False(_store.Prefs()[550].Hidden);
+        Assert.True(_store.Prefs()[550].Favorite);
+    }
+
+    [Fact]
     public void Steam_owned_list_is_replaced_as_a_whole()
     {
         var at = new DateTimeOffset(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);

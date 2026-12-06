@@ -1,0 +1,276 @@
+/*
+ * Level up: a golden celebration like reaching a new level in a game. A LEVEL UP title that slams in, little badges and arrows popping out at the sides, sparks and stars.
+ * Gold is its own colour, not the theme's.
+ */
+
+.lvl-layer {
+  --gold: #ffd257;
+  --gold-light: #fff4c2;
+  --gold-deep: #e88a00;
+  --lvl-up: #7dff8a;
+}
+
+.lvl-dim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgb(30 18 0 / 0.3), rgb(4 3 10 / 0.86));
+  animation: lvl-dim 1.6s ease-out both;
+}
+
+.lvl-frame {
+  overflow: visible;
+}
+
+/* Shock rings spreading out. */
+.lvl-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 40%;
+  aspect-ratio: 1;
+  border: 3px solid var(--gold);
+  border-radius: 50%;
+  box-shadow:
+    0 0 1rem var(--gold),
+    inset 0 0 1rem var(--gold);
+  translate: -50% -50%;
+  opacity: 0;
+  animation: lvl-ring 0.75s ease-out 0.15s both;
+}
+.lvl-ring.late {
+  animation-delay: 0.32s;
+  border-width: 2px;
+}
+
+.lvl-spark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: var(--gold-light);
+  box-shadow:
+    0 0 0.4rem var(--gold),
+    0 0 0.9rem var(--gold-deep);
+  opacity: 0;
+  animation: lvl-spark 0.7s cubic-bezier(0.1, 0.8, 0.3, 1) var(--delay) both;
+}
+
+/* Four-pointed stars twinkling around the target. */
+.lvl-star {
+  position: absolute;
+  width: var(--size);
+  height: var(--size);
+  margin: calc(var(--size) / -2) 0 0 calc(var(--size) / -2);
+  background: var(--gold-light);
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  filter: drop-shadow(0 0 4px var(--gold));
+  opacity: 0;
+  animation: lvl-star 0.9s ease-out var(--delay) both;
+}
+
+/* Columns of chevrons rising at both sides. */
+.lvl-arrows {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1.6rem;
+}
+.lvl-arrows.left {
+  right: calc(100% + 0.6rem);
+}
+.lvl-arrows.right {
+  left: calc(100% + 0.6rem);
+}
+
+.lvl-arrow {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1.6rem;
+  height: 1rem;
+  background: var(--lvl-up);
+  clip-path: polygon(50% 0, 100% 70%, 78% 100%, 50% 52%, 22% 100%, 0 70%);
+  filter: drop-shadow(0 0 5px var(--lvl-up));
+  opacity: 0;
+  animation: lvl-arrow 0.75s ease-out var(--delay) both;
+}
+
+/* Small badges popping out at the sides. */
+.lvl-badge {
+  position: absolute;
+  top: -0.6rem;
+  padding: 0.1rem 0.45rem;
+  border: 1px solid var(--lvl-up);
+  border-radius: 999px;
+  background: rgb(6 30 10 / 0.85);
+  color: var(--lvl-up);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  box-shadow: 0 0 0.8rem color-mix(in oklab, var(--lvl-up) 60%, transparent);
+  opacity: 0;
+}
+.lvl-badge.left {
+  right: calc(100% + 2.4rem);
+  --out: -1;
+  animation: lvl-badge 1.1s cubic-bezier(0.3, 1.5, 0.5, 1) 0.3s both;
+}
+.lvl-badge.right {
+  left: calc(100% + 2.4rem);
+  --out: 1;
+  animation: lvl-badge 1.1s cubic-bezier(0.3, 1.5, 0.5, 1) 0.42s both;
+}
+
+/* The big title that slams in, holds and floats away. */
+.lvl-title {
+  position: absolute;
+  bottom: calc(100% + 0.7rem);
+  left: 50%;
+  translate: -50% 0;
+  font-size: clamp(1rem, 1.3vw, 1.45rem);
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  background: linear-gradient(180deg, #fffbe6 10%, var(--gold) 55%, var(--gold-deep) 90%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  -webkit-text-stroke: 1px rgb(120 60 0 / 0.6);
+  filter: drop-shadow(0 0.15rem 0 rgb(90 40 0)) drop-shadow(0 0 0.8rem var(--gold));
+  opacity: 0;
+  animation: lvl-title 1.5s cubic-bezier(0.2, 1.4, 0.4, 1) 0.15s both;
+}
+.lvl-title.below {
+  top: calc(100% + 0.7rem);
+  bottom: auto;
+}
+
+@keyframes lvl-dim {
+  from {
+    opacity: 0;
+  }
+  20%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes lvl-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(6);
+  }
+}
+
+@keyframes lvl-spark {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(1);
+  }
+}
+
+@keyframes lvl-star {
+  0% {
+    opacity: 0;
+    transform: scale(0) rotate(0);
+  }
+  35% {
+    opacity: 1;
+    transform: scale(1.3) rotate(45deg);
+  }
+  60% {
+    opacity: 0.6;
+    transform: scale(0.8) rotate(70deg);
+  }
+  80% {
+    opacity: 1;
+    transform: scale(1) rotate(85deg);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.4) rotate(120deg);
+  }
+}
+
+@keyframes lvl-arrow {
+  0% {
+    opacity: 0;
+    transform: translateY(0.5rem) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4.5rem) scale(0.9);
+  }
+}
+
+@keyframes lvl-badge {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0.6rem) scale(0.3);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(calc(var(--out) * 0.4rem), 0) scale(1.1);
+  }
+  40% {
+    transform: translate(calc(var(--out) * 0.5rem), -0.2rem) scale(1);
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--out) * 0.8rem), -2rem) scale(0.95);
+  }
+}
+
+@keyframes lvl-title {
+  0% {
+    opacity: 0;
+    transform: scale(2);
+  }
+  14% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-0.3rem) scale(1.04);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-1.6rem) scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lvl-dim,
+  .lvl-ring,
+  .lvl-spark,
+  .lvl-star,
+  .lvl-arrow,
+  .lvl-badge,
+  .lvl-title {
+    animation: none;
+  }
+}

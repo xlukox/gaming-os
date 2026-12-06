@@ -16,6 +16,7 @@ public sealed record ArtworkRequest(long GameId, string Title, long? SteamAppId)
 public sealed class ArtworkCache(string folder, LibraryStore store)
 {
     public const string Host = "art.gamingos.local";
+    private const string PendingFolder = "pending";
     private const long MaxImageBytes = 15 * 1024 * 1024;
     private static readonly TimeSpan RetryMissingAfter = TimeSpan.FromDays(7);
     internal static readonly HttpClient Http = CreateClient();
@@ -28,11 +29,44 @@ public sealed class ArtworkCache(string folder, LibraryStore store)
     {
         var dir = GameFolder(gameId);
         if (!Directory.Exists(dir)) return null;
-        var file = Directory.EnumerateFiles(dir, $"{Name(kind)}.*").FirstOrDefault();
-        if (file is null) return null;
-        // The user may replace their picture with another of the same type; the time makes the window load the new one.
-        var version = kind == ArtKind.Custom ? $"?v={File.GetLastWriteTimeUtc(file).Ticks}" : "";
-        return $"https://{Host}/{gameId}/{Path.GetFileName(file)}{version}";
+        // The user's picture is saved as custom-<time>.<ext>: replacing it changes the file name, so the window loads
+        // the new one. (A "?v=" on the address is not used: the window's folder mapping does not strip it.)
+        var pattern = kind == ArtKind.Custom ? "custom*.*" : $"{Name(kind)}.*";
+        var file = Directory.EnumerateFiles(dir, pattern).OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault();
+        return file is null ? null : $"https://{Host}/{gameId}/{Path.GetFileName(file)}";
+    }
+
+    /// <summary>
+    /// Keeps a copy of a picture for a game that is not in the library yet (the "Add game" pop-up shows it as a
+    /// preview). Same rules as <see cref="SaveCustomCover"/>. Returns the preview's address, or null when it is not a picture.
+    /// </summary>
+    public string? SavePendingCover(string imagePath, out string? savedPath)
+    {
+        savedPath = null;
+        if (ReadImage(imagePath) is not { } image) return null;
+        var (bytes, extension) = image;
+        var dir = Path.Combine(folder, PendingFolder);
+        Directory.CreateDirectory(dir);
+        foreach (var old in Directory.EnumerateFiles(dir)) File.Delete(old);
+        var name = $"preview-{DateTime.UtcNow.Ticks}{extension}";
+        savedPath = Path.Combine(dir, name);
+        File.WriteAllBytes(savedPath, bytes);
+        return $"https://{Host}/{PendingFolder}/{name}";
+    }
+
+    /// <summary>Removes the pending preview picture, if any.</summary>
+    public void ClearPendingCover()
+    {
+        var dir = Path.Combine(folder, PendingFolder);
+        if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);
+    }
+
+    private static (byte[] Bytes, string Extension)? ReadImage(string imagePath)
+    {
+        var info = new FileInfo(imagePath);
+        if (!info.Exists || info.Length > MaxImageBytes) return null;
+        var bytes = File.ReadAllBytes(imagePath);
+        return ImageExtension(bytes) is { } extension ? (bytes, extension) : null;
     }
 
     /// <summary>
@@ -41,14 +75,12 @@ public sealed class ArtworkCache(string folder, LibraryStore store)
     /// </summary>
     public bool SaveCustomCover(long gameId, string imagePath)
     {
-        var info = new FileInfo(imagePath);
-        if (!info.Exists || info.Length > MaxImageBytes) return false;
-        var bytes = File.ReadAllBytes(imagePath);
-        if (ImageExtension(bytes) is not { } extension) return false;
+        if (ReadImage(imagePath) is not { } image) return false;
+        var (bytes, extension) = image;
         var dir = GameFolder(gameId);
         Directory.CreateDirectory(dir);
-        foreach (var old in Directory.EnumerateFiles(dir, $"{Name(ArtKind.Custom)}.*")) File.Delete(old);
-        File.WriteAllBytes(Path.Combine(dir, Name(ArtKind.Custom) + extension), bytes);
+        foreach (var old in Directory.EnumerateFiles(dir, "custom*.*")) File.Delete(old);
+        File.WriteAllBytes(Path.Combine(dir, $"custom-{DateTime.UtcNow.Ticks}{extension}"), bytes);
         return true;
     }
 

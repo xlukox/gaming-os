@@ -93,8 +93,8 @@
 }
 
 .life .outline[aria-pressed='true'] {
-  border-color: rgb(190 160 255 / 0.55);
-  background: linear-gradient(90deg, #6b3bf0, var(--blue));
+  border-color: rgb(var(--edge-rgb) / 0.55);
+  background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
 }
 
 .life .bars {
@@ -165,6 +165,6 @@
   display: block;
   height: 0.4rem;
   border-radius: 999px;
-  background: linear-gradient(90deg, #a77bff, #5a4ae0);
-  box-shadow: 0 0 0.4rem rgb(150 110 255 / 0.5);
+  background: linear-gradient(90deg, var(--bar-a), var(--bar-b));
+  box-shadow: 0 0 0.4rem rgb(var(--glow-rgb) / 0.5);
 }

@@ -4,6 +4,7 @@ import { bridge } from '../../contracts/bridge';
 import { BridgeError } from '../../contracts/webviewBridge';
 import { FocusButton } from '../../shell/Focusable';
 import { useT } from '../../shell/settings';
+import './library.css';
 
 const knownErrors = ['keyFormat', 'keyRejected', 'notSignedIn', 'steamMissing', 'offline', 'steamDown'];
 
