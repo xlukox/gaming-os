@@ -1,0 +1,10 @@
+{
+  "id": "startup-app",
+  "title": "Vypnutie programu po štarte Windows",
+  "why": "Menej programov na pozadí po zapnutí počítača: rýchlejší štart a viac voľnej pamäte pre hry.",
+  "scope": "persistent",
+  "requiresAdmin": false,
+  "detect": "Hodnoty v HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run a súbory v priečinku Po spustení aktuálneho používateľa. Zapnuté sú, ak ich značka v HKCU\\...\\Explorer\\StartupApproved\\Run alebo \\StartupFolder chýba alebo má prvý bajt párny (rovnako ako Správca úloh). Programy pre všetkých používateľov sa nezobrazujú: zmena by potrebovala práva správcu.",
+  "apply": "Iba program, ktorý používateľ vypol alebo zapol: uloží pôvodnú značku do žurnálu a zapíše novú do StartupApproved. Samotný záznam programu (hodnota Run alebo odkaz) zostáva nedotknutý. Bezpečnostné programy, nástroje ovládačov, anti-cheat a programy z priečinka Windows sa vypnúť nedajú.",
+  "revert": "Vráti pôvodnú značku zo žurnálu; ak žiadna nebola, značku zmaže."
+}
