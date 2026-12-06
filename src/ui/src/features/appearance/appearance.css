@@ -34,6 +34,56 @@
   margin-top: 1.25rem;
 }
 
+/* A theme card with its colour squares (special themes) sitting in the bottom-right corner. */
+.theme-item {
+  position: relative;
+}
+
+.theme-item > .theme-card {
+  width: 100%;
+  height: 100%;
+}
+
+.theme-item.has-variants .theme-desc {
+  padding-right: 6.5rem;
+}
+
+.variant-swatches {
+  position: absolute;
+  right: 0.9rem;
+  bottom: 0.9rem;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.variant-swatch {
+  width: 1.55rem;
+  height: 1.55rem;
+  padding: 0;
+  border: 2px solid rgb(255 255 255 / 0.25);
+  border-radius: 0.35rem;
+  /* Two-tone square: the main colour of the version and its second colour. */
+  background: linear-gradient(135deg, var(--s-main) 50%, var(--s-second) 50%);
+  cursor: pointer;
+  transition:
+    transform 0.15s ease-out,
+    border-color 0.15s ease-out;
+}
+
+.variant-swatch:hover {
+  transform: scale(1.12);
+}
+
+.variant-swatch[aria-pressed='true'] {
+  border-color: #fff;
+  box-shadow: 0 0 0.6rem var(--s-main);
+}
+
+.variant-swatch:focus-visible {
+  outline: 0.2rem solid #fff;
+  outline-offset: 0.15rem;
+}
+
 .theme-card {
   display: flex;
   flex-direction: column;

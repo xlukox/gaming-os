@@ -3,38 +3,71 @@ import { ANIMATIONS, type AnimationId } from '../../shell/animations';
 import { ActionAnimation } from '../../shell/animations/ActionAnimation';
 import { FocusButton } from '../../shell/Focusable';
 import { updateSettings, useSettings, useT } from '../../shell/settings';
-import { THEMES, type Theme } from '../../shell/themes';
+import { THEME_LIST, previewOf, variantOf, type Theme, type ThemeId, type VariantChoices } from '../../shell/themes';
 import './appearance.css';
 
-function ThemeGroup({ kind, selectedId }: { kind: Theme['kind']; selectedId: string }) {
+function ThemeGroup({
+  kind,
+  selectedId,
+  choices,
+}: {
+  kind: Theme['kind'];
+  selectedId: string;
+  choices: VariantChoices;
+}) {
   const t = useT();
+  const chooseVariant = (id: ThemeId, variant: string) =>
+    updateSettings({ theme: id, variants: { ...choices, [id]: variant } });
   return (
     <section aria-labelledby={`appearance-${kind}`}>
       <h2 id={`appearance-${kind}`}>{t(`appearance.${kind}`)}</h2>
       <p>{t(`appearance.${kind}Hint`)}</p>
       <div className="theme-grid">
-        {THEMES.filter((theme) => theme.kind === kind).map((theme) => {
-          const [base, main, second] = theme.preview;
+        {THEME_LIST.filter((theme) => theme.kind === kind).map((theme) => {
+          const [base, main, second] = previewOf(theme.id, choices);
+          const { variants } = theme;
+          const chosen = variantOf(theme.id, choices);
           return (
-            <FocusButton
-              key={theme.id}
-              className="theme-card panel"
-              aria-pressed={selectedId === theme.id}
-              onClick={() => updateSettings({ theme: theme.id })}
-              style={
-                {
-                  '--p-base': base,
-                  '--p-main': main,
-                  '--p-second': second,
-                } as CSSProperties
-              }
-            >
-              <span className="theme-preview" aria-hidden="true">
-                <span className="theme-preview-bar" />
-              </span>
-              <span className="theme-name">{t(`appearance.theme.${theme.id}`)}</span>
-              <span className="theme-desc">{t(`appearance.themeDesc.${theme.id}`)}</span>
-            </FocusButton>
+            <div key={theme.id} className={variants ? 'theme-item has-variants' : 'theme-item'}>
+              <FocusButton
+                className="theme-card panel"
+                aria-pressed={selectedId === theme.id}
+                onClick={() => updateSettings({ theme: theme.id })}
+                style={
+                  {
+                    '--p-base': base,
+                    '--p-main': main,
+                    '--p-second': second,
+                  } as CSSProperties
+                }
+              >
+                <span className="theme-preview" aria-hidden="true">
+                  <span className="theme-preview-bar" />
+                </span>
+                <span className="theme-name">{t(`appearance.theme.${theme.id}`)}</span>
+                <span className="theme-desc">{t(`appearance.themeDesc.${theme.id}`)}</span>
+              </FocusButton>
+              {variants && (
+                <div className="variant-swatches">
+                  {variants.map((variant) => (
+                    <FocusButton
+                      key={variant.id}
+                      className="variant-swatch"
+                      aria-pressed={chosen === variant.id}
+                      aria-label={t(`appearance.variant.${theme.id}.${variant.id}`)}
+                      title={t(`appearance.variant.${theme.id}.${variant.id}`)}
+                      onClick={() => chooseVariant(theme.id, variant.id)}
+                      style={
+                        {
+                          '--s-main': variant.preview[1],
+                          '--s-second': variant.preview[2],
+                        } as CSSProperties
+                      }
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
           );
         })}
       </div>
@@ -107,13 +140,13 @@ function AnimationGroup({ selectedId }: { selectedId: AnimationId }) {
 
 export function AppearanceScreen() {
   const t = useT();
-  const { theme, animation } = useSettings();
+  const { theme, animation, variants } = useSettings();
 
   return (
     <div className="appearance">
       <h1>{t('appearance.title')}</h1>
-      <ThemeGroup kind="classic" selectedId={theme} />
-      <ThemeGroup kind="special" selectedId={theme} />
+      <ThemeGroup kind="classic" selectedId={theme} choices={variants} />
+      <ThemeGroup kind="special" selectedId={theme} choices={variants} />
       <AnimationGroup selectedId={animation} />
     </div>
   );

@@ -47,5 +47,20 @@
   "appearance.animation.levelUp": "Level up",
   "appearance.animationDesc.levelUp": "A golden LEVEL UP with rising arrows, badges, sparks and stars around the target.",
   "appearance.animation.slots": "Jackpot!",
-  "appearance.animationDesc.slots": "Three casino reels spin inside the target and stop on random fruits or a seven. Three of a kind is rare, and that is the jackpot."
+  "appearance.animationDesc.slots": "Three casino reels spin inside the target and stop on random fruits or a seven. Three of a kind is rare, and that is the jackpot.",
+  "appearance.variant.christmas.redgreen": "Red and green",
+  "appearance.variant.christmas.cinnamon": "Cinnamon and apple",
+  "appearance.variant.christmas.ice": "White and blue",
+  "appearance.variant.sakura.pink": "Pink",
+  "appearance.variant.sakura.green": "Green",
+  "appearance.variant.sakura.blue": "Blue",
+  "appearance.variant.sunset.orange": "Orange dusk",
+  "appearance.variant.sunset.violet": "Violet twilight",
+  "appearance.variant.sunset.teal": "Teal beach",
+  "appearance.variant.neon.pinkcyan": "Pink and cyan",
+  "appearance.variant.neon.orange": "Orange and violet",
+  "appearance.variant.neon.lime": "Lime and blue",
+  "appearance.variant.tactical.green": "Green",
+  "appearance.variant.tactical.red": "Red",
+  "appearance.variant.tactical.yellow": "Yellow"
 }

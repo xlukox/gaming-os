@@ -69,14 +69,14 @@ const WAVES = [
   { top: 78, height: 16, seconds: 15, opacity: 0.5 },
 ];
 
-/** Light-cycle trails running along the Tron grid of Neon Vice: lane (%), colour, duration and delay. */
+/** Light-cycle trails running along the Tron grid of Neon Vice: lane (%), colour role (see --nx/--ny/--nz in themes.css), duration and delay. */
 const TRAILS = [
-  { left: 12, colour: '#00f0ff', seconds: 3.4, delay: 0 },
-  { left: 27, colour: '#ff3fb4', seconds: 4.6, delay: -1.8 },
-  { left: 41, colour: '#00f0ff', seconds: 5.2, delay: -3.1 },
-  { left: 58, colour: '#ff3fb4', seconds: 3.9, delay: -0.9 },
-  { left: 73, colour: '#ffe45e', seconds: 4.8, delay: -2.5 },
-  { left: 88, colour: '#00f0ff', seconds: 3.6, delay: -1.2 },
+  { left: 12, colour: 'nx', seconds: 3.4, delay: 0 },
+  { left: 27, colour: 'ny', seconds: 4.6, delay: -1.8 },
+  { left: 41, colour: 'nx', seconds: 5.2, delay: -3.1 },
+  { left: 58, colour: 'ny', seconds: 3.9, delay: -0.9 },
+  { left: 73, colour: 'nz', seconds: 4.8, delay: -2.5 },
+  { left: 88, colour: 'nx', seconds: 3.6, delay: -1.2 },
 ];
 
 /** Compass strip of the tactical HUD; it is repeated twice so the scroll can loop. */
@@ -121,7 +121,7 @@ function ChristmasLights() {
             const style = {
               left: `${t * 100}%`,
               top: `${6 + 4 * SWAG_SAG * t * (1 - t)}%`,
-              '--c': BULB_COLOURS[index % BULB_COLOURS.length],
+              '--c': `var(--bulb-${index % BULB_COLOURS.length}, ${BULB_COLOURS[index % BULB_COLOURS.length]})`,
               animationDelay: `${-(index % 4) * 0.45}s`,
             } as CSSProperties;
             return <i className="xmas-bulb" style={style} key={b} />;
@@ -185,7 +185,7 @@ function NeonScene() {
             style={
               {
                 left: `${trail.left}%`,
-                '--c': trail.colour,
+                '--c': `rgb(var(--${trail.colour}-rgb))`,
                 animationDuration: `${trail.seconds}s`,
                 animationDelay: `${trail.delay}s`,
               } as CSSProperties

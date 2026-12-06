@@ -47,5 +47,20 @@
   "appearance.animation.levelUp": "Level up",
   "appearance.animationDesc.levelUp": "Zlatý LEVEL UP so stúpajúcimi šípkami, odznakmi, iskrami a hviezdami okolo cieľa.",
   "appearance.animation.slots": "Jackpot!",
-  "appearance.animationDesc.slots": "Tri kasínové valce sa točia priamo v cieli a zastavia sa na náhodných ovociach alebo sedmičke. Tri rovnaké padnú len zriedka, a to je jackpot."
+  "appearance.animationDesc.slots": "Tri kasínové valce sa točia priamo v cieli a zastavia sa na náhodných ovociach alebo sedmičke. Tri rovnaké padnú len zriedka, a to je jackpot.",
+  "appearance.variant.christmas.redgreen": "Červeno-zelená",
+  "appearance.variant.christmas.cinnamon": "Škorica a jablko",
+  "appearance.variant.christmas.ice": "Bielo-modrá",
+  "appearance.variant.sakura.pink": "Ružová",
+  "appearance.variant.sakura.green": "Zelená",
+  "appearance.variant.sakura.blue": "Modrá",
+  "appearance.variant.sunset.orange": "Oranžový západ",
+  "appearance.variant.sunset.violet": "Fialový súmrak",
+  "appearance.variant.sunset.teal": "Tyrkysová pláž",
+  "appearance.variant.neon.pinkcyan": "Ružová a azúrová",
+  "appearance.variant.neon.orange": "Oranžová a fialová",
+  "appearance.variant.neon.lime": "Limetková a modrá",
+  "appearance.variant.tactical.green": "Zelená",
+  "appearance.variant.tactical.red": "Červená",
+  "appearance.variant.tactical.yellow": "Žltá"
 }

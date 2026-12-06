@@ -44,3 +44,23 @@ describe('saved appearance', () => {
     await expect(startApp()).resolves.toBeDefined();
   });
 });
+
+describe('saved colour versions', () => {
+  beforeEach(() => store.clear());
+
+  it('remembers the colour version of each theme across starts', async () => {
+    const first = await startApp();
+    first.updateSettings({ theme: 'sakura', variants: { sakura: 'green', neon: 'lime' } });
+    await startApp();
+    const document_ = globalThis.document as unknown as { documentElement: { dataset: { variant?: string } } };
+    expect(document_.documentElement.dataset.variant).toBe('green');
+    expect(JSON.parse(store.get('gamingos.settings') ?? '{}').variants).toEqual({ sakura: 'green', neon: 'lime' });
+  });
+
+  it('ignores a removed colour version in saved settings', async () => {
+    store.set('gamingos.settings', JSON.stringify({ theme: 'sakura', variants: { sakura: 'gone', neon: 'orange' } }));
+    await startApp();
+    const document_ = globalThis.document as unknown as { documentElement: { dataset: { variant?: string } } };
+    expect(document_.documentElement.dataset.variant).toBe('pink');
+  });
+});
