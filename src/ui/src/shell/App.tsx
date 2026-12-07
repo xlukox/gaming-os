@@ -5,6 +5,7 @@ import { FocusButton, FocusGroup } from './Focusable';
 import { startGamepad } from './input';
 import { SystemStatus } from '../features/system/SystemStatus';
 import { useT } from './settings';
+import { ButtonFxHost } from './animations/ButtonFxHost';
 import { ThemeBackdrop } from './ThemeBackdrop';
 
 // DOM focus follows spatial focus, so :focus-visible, Enter and screen readers work as usual.
@@ -34,6 +35,7 @@ export function App() {
   return (
     <div className="shell">
       <ThemeBackdrop />
+      <ButtonFxHost />
       <nav className="rail" aria-label={t('app.name')}>
         <p className="rail-name">
           <svg aria-hidden="true" viewBox="0 0 30 30">

@@ -133,6 +133,7 @@ export function LibraryScreen() {
     };
   }, [detailOpen, gameId, gameTitle, lang]);
 
+  const noop = useCallback(() => {}, []);
   const locked = useCallback(() => {
     setPreviewOpen(false);
     setPhase('detail');
@@ -308,7 +309,13 @@ export function LibraryScreen() {
         />
       )}
       {phase === 'locking' && game && (
-        <ActionAnimation targets={[`[data-game-id="${game.id}"]`, '.preview-actions .show-more']} onDone={locked} />
+        <>
+          {/* The card is behind the pop-up: its animation plays there, under the pop-up and a little blurred. */}
+          <div className="fx-behind">
+            <ActionAnimation targets={[`[data-game-id="${game.id}"]`]} onDone={locked} />
+          </div>
+          <ActionAnimation targets={['.preview-actions .show-more']} onDone={noop} />
+        </>
       )}
       {previewOpen && game && (
         <GamePreview
