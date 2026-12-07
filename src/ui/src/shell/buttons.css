@@ -109,6 +109,50 @@
   filter: grayscale(0.6);
 }
 
+/* ---------- Menu and Settings buttons ----------
+   Side menu items, Settings tabs and Settings options wear the same style. They keep their own size and spacing
+   (padding), so the layout does not move; only the paint changes. The selected one uses the strong variant. */
+:root[data-buttons]:not([data-buttons='classic']) :is(.rail-item, .settings-tab, .option) {
+  border: var(--bt-border);
+  border-radius: var(--bt-radius);
+  background: var(--bt-bg);
+  color: var(--bt-color);
+  box-shadow: var(--bt-shadow);
+  text-shadow: var(--bt-text-shadow, none);
+  /* No capitals or wide letter spacing here: the menu is narrow and long names (ACHIEVEMENTY) would be cut off. */
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  backdrop-filter: none;
+  transition:
+    filter 0.15s ease-out,
+    transform 0.15s ease-out,
+    box-shadow 0.15s ease-out;
+}
+
+:root[data-buttons]:not([data-buttons='classic']) :is(.rail-item, .settings-tab)[aria-current='page'],
+:root[data-buttons]:not([data-buttons='classic']) .option[aria-pressed='true'] {
+  border: var(--bt-p-border);
+  background: var(--bt-p-bg);
+  color: var(--bt-p-color);
+  box-shadow: var(--bt-p-shadow);
+  text-shadow: var(--bt-p-text-shadow, none);
+}
+
+:root[data-buttons]:not([data-buttons='classic']) :is(.rail-item, .settings-tab, .option):hover {
+  filter: brightness(1.15);
+}
+
+:root[data-buttons]:not([data-buttons='classic']) :is(.rail-item, .settings-tab, .option):active {
+  transform: translateY(0.12rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-buttons]:not([data-buttons='classic']) :is(.rail-item, .settings-tab, .option) {
+    transition: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .ghost, .outline, .chip):not(.btn-demo *),
   .btn-demo[data-buttons]:not([data-buttons='classic']) :is(.play, .play-more, .ghost, .outline, .chip) {

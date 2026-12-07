@@ -25,7 +25,7 @@ public static class ActivityModule
         });
 
     /// <summary>Minutes played and last time played per game id, for the library. Empty before <see cref="Start"/>.</summary>
-    public static IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)> Totals(Database db)
+    public static IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt, int LastSessionMinutes)> Totals(Database db)
     {
         try
         {
@@ -33,7 +33,7 @@ public static class ActivityModule
         }
         catch (Microsoft.Data.Sqlite.SqliteException)
         {
-            return new Dictionary<long, (int, DateTimeOffset)>(); // table not created yet
+            return new Dictionary<long, (int, DateTimeOffset, int)>(); // table not created yet
         }
     }
 

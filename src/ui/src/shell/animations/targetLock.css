@@ -1,23 +1,6 @@
 /* Target lock: theme-coloured brackets close in on the targets. Used by ActionAnimation; previewed in Appearance. */
 
-.lock-dim {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 50%, rgb(4 3 14 / 0.25), rgb(4 3 14 / 0.82));
-  animation: lock-dim 0.8s ease-out both;
-}
 
-.lock-flash {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle at 50% 50%,
-    color-mix(in oklab, var(--theme-lock) 55%, transparent),
-    transparent 65%
-  );
-  opacity: 0;
-  animation: lock-flash 0.8s ease-out both;
-}
 
 .lock-line {
   position: fixed;
@@ -116,28 +99,7 @@
   animation: lock-scan 0.5s ease-in-out both;
 }
 
-@keyframes lock-dim {
-  from {
-    opacity: 0;
-  }
-  35%,
-  100% {
-    opacity: 1;
-  }
-}
 
-@keyframes lock-flash {
-  0%,
-  55% {
-    opacity: 0;
-  }
-  72% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
 
 @keyframes lock-line-h {
   0% {
@@ -248,8 +210,6 @@
 @media (prefers-reduced-motion: reduce) {
   .lock-frame,
   .lock-scan,
-  .lock-dim,
-  .lock-flash,
   .lock-line,
   .lock-fill,
   .lock-ring,

@@ -67,6 +67,14 @@
   color: var(--muted);
 }
 
+.library-note-center {
+  display: grid;
+  place-items: center;
+  min-height: 70vh;
+  margin: 0;
+  text-align: center;
+}
+
 .library-toolbar {
   position: relative;
   z-index: 2;
@@ -119,6 +127,8 @@
   background: linear-gradient(90deg, var(--ring), color-mix(in oklab, var(--ring) 60%, var(--grad-b)));
   color: var(--ink);
   font-weight: 600;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.8rem;
 }
 
 .chip.primary.add-game:hover {

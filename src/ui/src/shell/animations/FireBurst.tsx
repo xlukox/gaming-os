@@ -30,7 +30,7 @@ export function fireSources(box: Box, seed: number): { x: number; y: number; sca
 /** Flames licking up one target: many glowing blobs rising and shrinking, smoke above them and embers. */
 function Blaze({ box, seed }: { box: Box; seed: number }) {
   // Flame blobs are sized from the target so a small button and a big card both burn convincingly.
-  const unit = Math.max(22, Math.min(60, Math.min(box.height * 0.9, box.width / 4)));
+  const unit = Math.max(10, Math.min(26, Math.min(box.height * 0.5, box.width / 6)));
   const sources = fireSources(box, seed);
   const embers = Math.max(6, Math.round(box.width / 28));
   return (
@@ -46,7 +46,7 @@ function Blaze({ box, seed }: { box: Box; seed: number }) {
             left: `${p.x * 100}%`,
             top: `${p.y * 100}%`,
             '--size': `${size}px`,
-            '--rise': `${-size * (1.3 + scatter(seed + i + 200) * 1.1)}px`,
+            '--rise': `${-size * (0.9 + scatter(seed + i + 200) * 0.7)}px`,
             '--drift': `${(scatter(seed + i + 300) - 0.5) * size * 0.8}px`,
             '--dur': `${0.45 + scatter(seed + i + 400) * 0.35}s`,
             '--delay': `${-scatter(seed + i + 450) * 0.8}s`,
@@ -58,7 +58,7 @@ function Blaze({ box, seed }: { box: Box; seed: number }) {
         const style = {
           left: `${scatter(seed + i + 600) * 100}%`,
           '--size': `${unit * (1 + scatter(seed + i + 650))}px`,
-          '--rise': `${-unit * (3.5 + scatter(seed + i + 700) * 2)}px`,
+          '--rise': `${-unit * (1.2 + scatter(seed + i + 700) * 1)}px`,
           '--drift': `${(scatter(seed + i + 750) - 0.5) * unit * 2}px`,
           '--delay': `${0.2 + scatter(seed + i + 800) * 0.4}s`,
         } as CSSProperties;
@@ -68,7 +68,7 @@ function Blaze({ box, seed }: { box: Box; seed: number }) {
         const r = scatter(seed + i + 1000);
         const style = {
           left: `${scatter(seed + i + 1100) * 100}%`,
-          '--rise': `${-unit * (3 + r * 3)}px`,
+          '--rise': `${-unit * (1.2 + r * 1.2)}px`,
           '--drift': `${(scatter(seed + i + 1200) - 0.5) * unit * 2.5}px`,
           '--delay': `${0.15 + r * 0.6}s`,
           '--dur': `${0.6 + scatter(seed + i + 1300) * 0.4}s`,
@@ -85,7 +85,6 @@ export function FireBurst({ selectors, onDone, scope }: EffectProps) {
   useFinish(onDone, FIRE_MS);
   return (
     <div className={layerClass('fire-layer', scope)} aria-hidden="true">
-      <div className="fire-dim" />
       {boxes.map((box, index) => (
         <Blaze key={index} box={box} seed={index * 17} />
       ))}

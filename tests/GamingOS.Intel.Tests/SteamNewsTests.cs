@@ -1,3 +1,4 @@
+using GamingOS.Core;
 using GamingOS.Intel;
 
 namespace GamingOS.Intel.Tests;
@@ -36,6 +37,40 @@ public class SteamNewsTests
         var long_ = SteamNews.Summarize(string.Join(' ', Enumerable.Repeat("word", 200)), "t");
         Assert.True(long_.Length <= 321);
         Assert.EndsWith("…", long_);
+    }
+
+    [Fact]
+    public void ParseBody_splits_an_announcement_into_headings_text_list_entries_and_pictures()
+    {
+        const string contents = "Patch 2.0 notes[h2]New[/h2]{STEAM_CLAN_IMAGE}/1/a.png\n" +
+            "Big update with [b]new[/b] cars. See https://x.y/z\n[list][*]Added a track[*]Fixed a crash &amp; a bug[/list]" +
+            "[img]https://evil.example/x.png[/img][h3]Fixes[/h3]<p>Done.</p>";
+
+        var body = SteamNews.ParseBody(contents, "Patch 2.0 notes");
+
+        Assert.Equal(
+            [
+                new NewsBlockDto("heading", "New"),
+                new NewsBlockDto("image", "https://clan.cloudflare.steamstatic.com/images/1/a.png"),
+                new NewsBlockDto("text", "Big update with new cars. See"),
+                new NewsBlockDto("item", "Added a track"),
+                new NewsBlockDto("item", "Fixed a crash & a bug"),
+                new NewsBlockDto("heading", "Fixes"),
+                new NewsBlockDto("text", "Done."),
+            ],
+            body);
+    }
+
+    [Fact]
+    public void ParseBody_is_empty_without_text_and_capped_for_huge_posts()
+    {
+        Assert.Empty(SteamNews.ParseBody(null, "t"));
+        Assert.Empty(SteamNews.ParseBody("  ", "t"));
+
+        var huge = string.Join('\n', Enumerable.Repeat(new string('a', 200), 500));
+        var body = SteamNews.ParseBody(huge, "t");
+        Assert.InRange(body.Count, 1, 150);
+        Assert.True(body.Sum(b => b.Text.Length) < 9500);
     }
 
     [Theory]

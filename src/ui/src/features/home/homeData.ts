@@ -29,6 +29,17 @@ export function homePlaytime(minutes: number | null): [key: string, params?: Rec
   return ['home.hours', { hours: Math.round(minutes / 60) }];
 }
 
+const MILESTONES_HOURS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000];
+
+/** Percent of the way from the previous playtime milestone (10 h, 25 h, 50 h, 100 h…) to the next one. */
+export function milestoneProgress(minutes: number): number {
+  const hours = minutes / 60;
+  const next = MILESTONES_HOURS.find((m) => hours < m);
+  if (next === undefined) return 100;
+  const prev = MILESTONES_HOURS[MILESTONES_HOURS.indexOf(next) - 1] ?? 0;
+  return Math.round(((hours - prev) / (next - prev)) * 100);
+}
+
 const DAY = 86_400_000;
 
 /** "Today", "Yesterday", "4 days ago", "2 weeks ago"… in the UI language, counted in calendar days. */
@@ -48,4 +59,17 @@ export function artColors(accent: string): CSSProperties {
     '--glow': accent,
     '--hi': `color-mix(in oklab, ${accent} 45%, #fff)`,
   } as CSSProperties;
+}
+
+const SESSION_FULL_RING_MINUTES = 180;
+
+/** Translation key and parameters for a session length: minutes below an hour, else hours with one decimal. */
+export function sessionLength(minutes: number): [key: string, params: Record<string, number>] {
+  if (minutes < 60) return ['home.minutes', { minutes }];
+  return ['home.hours', { hours: Math.round(minutes / 6) / 10 }];
+}
+
+/** Percent of the ring a session fills; a three-hour session is a full circle. */
+export function sessionProgress(minutes: number): number {
+  return Math.min(100, Math.round((minutes / SESSION_FULL_RING_MINUTES) * 100));
 }

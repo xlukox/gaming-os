@@ -1,11 +1,11 @@
 import type { ActivityStatsDto, BoostStateDto, Bridge, DiagnosisDto, DoctorEvidenceDto, GameDto, Genre, HardwareInfoDto, LoadDto, Platform, PlatformStatusDto } from './api';
 
 type MockTitle = Pick<GameDto, 'id' | 'title' | 'platform' | 'installed' | 'playtimeMinutes' | 'accentColor'> &
-  Partial<Pick<GameDto, 'lastPlayedAt' | 'favorite' | 'hidden' | 'collections' | 'genres'>>;
+  Partial<Pick<GameDto, 'lastPlayedAt' | 'lastSessionMinutes' |'favorite' | 'hidden' | 'collections' | 'genres'>>;
 
 // Fictional titles on purpose: no real game names or artwork in the repository.
 const titles: MockTitle[] = [
-  { id: 1, title: 'Neon Drift', platform: 'steam', installed: true, playtimeMinutes: 2530, accentColor: '#2fe6de', genres: ['racing', 'coop'], lastPlayedAt: '2026-12-04T20:15:00Z', favorite: true, collections: ['With friends'] },
+  { id: 1, title: 'Neon Drift', platform: 'steam', installed: true, playtimeMinutes: 2530, accentColor: '#2fe6de', genres: ['racing', 'coop'], lastPlayedAt: '2026-12-04T20:15:00Z', lastSessionMinutes: 95, favorite: true, collections: ['With friends'] },
   { id: 2, title: 'Hollow Tides', platform: 'epic', installed: true, playtimeMinutes: null, accentColor: '#3d7bff', genres: ['rpg', 'adventure'] },
   { id: 3, title: 'Iron Orchard', platform: 'gog', installed: true, playtimeMinutes: 410, accentColor: '#9b5cff', genres: ['strategy'], lastPlayedAt: '2026-11-28T18:00:00Z' },
   { id: 4, title: 'Starfall Protocol', platform: 'steam', installed: false, playtimeMinutes: 6120, accentColor: '#ff5ca8', genres: ['shooter', 'coop'], collections: ['With friends'] },
@@ -336,11 +336,22 @@ export function createMockBridge(
     'intel.news': ({ gameId }) =>
       !detected && gameId % 2 === 1
         ? [
-            { title: 'Update 2.2: three new night tracks', url: 'https://example.com/news/1', publishedAt: '2026-11-21T10:00:00Z', summary: 'Three new night tracks join the game: Harbour Lights, Neon Overpass and Midnight Loop. Each comes with its own time trial and leaderboard.' },
-            { title: 'Hotfix for crashes when loading the garage', url: 'https://example.com/news/2', publishedAt: '2026-11-12T16:30:00Z', summary: 'Fixes a crash that could happen while the garage was loading after changing a car livery.' },
-            { title: 'Winter event: snow on every track', url: 'https://example.com/news/3', publishedAt: '2026-11-05T12:00:00Z', summary: 'A limited winter event: snow covers every track until the end of the month, with special seasonal rewards.' },
-            { title: 'Controller remapping is here', url: 'https://example.com/news/4', publishedAt: '2026-10-28T09:15:00Z', summary: 'Buttons and axes can now be remapped freely for every controller in the new input settings.' },
-            { title: 'Dev diary #7: how the rain works', url: 'https://example.com/news/5', publishedAt: '2026-10-14T18:45:00Z', summary: '' },
+            { title: 'Update 2.2: three new night tracks', url: 'https://example.com/news/1', publishedAt: '2026-11-21T10:00:00Z', summary: 'Three new night tracks join the game: Harbour Lights, Neon Overpass and Midnight Loop. Each comes with its own time trial and leaderboard.', body: [
+              { kind: 'text', text: 'Three new night tracks join the game, each with its own time trial and leaderboard.' },
+              { kind: 'heading', text: 'New content' },
+              { kind: 'item', text: 'Harbour Lights: a wet harbour circuit with long straights.' },
+              { kind: 'item', text: 'Neon Overpass: a tight city track lit by neon signs.' },
+              { kind: 'item', text: 'Midnight Loop: a fast, flowing night circuit.' },
+              { kind: 'heading', text: 'Improvements' },
+              { kind: 'item', text: 'Headlights now reach further and cast softer shadows.' },
+              { kind: 'item', text: 'Lap times are saved even when you leave a race early.' },
+              { kind: 'heading', text: 'Fixes' },
+              { kind: 'text', text: 'Fixed a crash that could happen while the garage was loading, and a leaderboard that showed the wrong car class.' },
+            ] },
+            { title: 'Hotfix for crashes when loading the garage', url: 'https://example.com/news/2', publishedAt: '2026-11-12T16:30:00Z', summary: 'Fixes a crash that could happen while the garage was loading after changing a car livery.', body: [] },
+            { title: 'Winter event: snow on every track', url: 'https://example.com/news/3', publishedAt: '2026-11-05T12:00:00Z', summary: 'A limited winter event: snow covers every track until the end of the month, with special seasonal rewards.', body: [] },
+            { title: 'Controller remapping is here', url: 'https://example.com/news/4', publishedAt: '2026-10-28T09:15:00Z', summary: 'Buttons and axes can now be remapped freely for every controller in the new input settings.', body: [] },
+            { title: 'Dev diary #7: how the rain works', url: 'https://example.com/news/5', publishedAt: '2026-10-14T18:45:00Z', summary: '', body: [] },
           ]
         : [],
     // Only the snapshot preview of real games has no made-up text; the demo games get a sample.

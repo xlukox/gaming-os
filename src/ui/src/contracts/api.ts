@@ -24,6 +24,7 @@ export interface GameDto {
   installed: boolean; // false = owned on the platform but not downloaded (only platforms that can tell us)
   playtimeMinutes: number | null; // null = the platform does not provide it and we have not tracked any yet
   lastPlayedAt: string | null; // ISO 8601, null = never played or unknown
+  lastSessionMinutes?: number | null; // length of the latest session Gaming OS recorded; null/absent = none recorded
   accentColor: string;
   // Artwork addresses the UI can load directly; null when none was found (on disk or looked up by title).
   coverUrl: string | null; // portrait cover, 2:3
@@ -58,6 +59,13 @@ export interface NewsItemDto {
   url: string;
   publishedAt: string; // ISO 8601
   summary: string; // short plain-text excerpt of the announcement; empty when there is none
+  body: NewsBlockDto[]; // the readable full text, in order; empty when there is none
+}
+
+/** A piece of an announcement: a heading, a paragraph, a list entry, or a picture (text is then its https address). */
+export interface NewsBlockDto {
+  kind: 'heading' | 'text' | 'item' | 'image';
+  text: string;
 }
 
 /**
