@@ -5,6 +5,7 @@ import { bridge } from '../../contracts/bridge';
 import { ActionAnimation } from '../../shell/animations/ActionAnimation';
 import { useButtonFx } from '../../shell/animations/useButtonFx';
 import { FocusButton } from '../../shell/Focusable';
+import { matchesQuery, useSearchQuery } from '../../shell/search';
 import { useSettings, useT } from '../../shell/settings';
 import { AddGameDialog } from './AddGameDialog';
 import { BackToTop } from './BackToTop';
@@ -37,6 +38,8 @@ export function LibraryScreen() {
   // A click on a game opens the small preview; its "Show more" leads on to the big detail.
   const [previewOpen, setPreviewOpen] = useState(false);
   const { lang } = useSettings();
+  const query = useSearchQuery();
+  const searching = query.trim() !== '';
   const { play: playFx, fx } = useButtonFx();
 
   const load = () => bridge.call('library.list').then(setGames, () => setError(true));
@@ -47,7 +50,12 @@ export function LibraryScreen() {
 
   const [orders, setOrders] = useState<ShelfOrders>(loadOrders);
   // Hidden games stay in the host's list but never appear on the shelves or in the big panel.
-  const visible = useMemo(() => games?.filter((g) => !g.hidden) ?? null, [games]);
+  const everyVisible = useMemo(() => games?.filter((g) => !g.hidden) ?? null, [games]);
+  // The search bar at the top narrows the shelves to the games whose title matches.
+  const visible = useMemo(
+    () => (everyVisible && searching ? everyVisible.filter((g) => matchesQuery(g.title, query)) : everyVisible),
+    [everyVisible, searching, query],
+  );
   const hiddenGames = useMemo(() => games?.filter((g) => g.hidden) ?? [], [games]);
   const shelves = useMemo(
     () => (visible ? buildShelves(visible).map((s) => ({ ...s, games: applyOrder(s.games, orders[s.id]) })) : []),
@@ -71,8 +79,8 @@ export function LibraryScreen() {
   // Games arrive after the screen mounts, so focus has to be placed once they exist.
   const hasGames = !!visible?.length;
   useEffect(() => {
-    if (hasGames) setFocus('content');
-  }, [hasGames]);
+    if (hasGames && !searching) setFocus('content');
+  }, [hasGames]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Living Interface: the whole shell takes the colour of the game's artwork in the big panel.
   // A game without artwork keeps the default look, matching its dark default card.
@@ -230,7 +238,7 @@ export function LibraryScreen() {
       className="chip primary add-game"
       onClick={(event) => playFx(event.currentTarget, () => setAddOpen(true))}
     >
-      + {t('library.addGame')}
+      {t('library.addGame')}
     </FocusButton>
   );
   const pickButton = !showHidden && !!visible?.length && (
@@ -277,6 +285,9 @@ export function LibraryScreen() {
         {dialog}
       </div>
     );
+
+  if (!visible?.length && searching && !!everyVisible?.length)
+    return <p className="library-note library-note-center">{t('library.noResults')}</p>;
 
   if (!visible?.length)
     return (
@@ -352,16 +363,19 @@ export function LibraryScreen() {
         />
       )}
 
-      <CategoryJump
-        leading={
-          <>
-            {hiddenChip}
-            {pickButton}
-            {addButton}
-          </>
-        }
-        targets={shelves.map((s) => ({ id: s.id, label: s.translate ? t(s.label) : s.label, count: s.games.length }))}
-      />
+      {/* While searching, the results are shown on their own: no library buttons or category bar. */}
+      {!searching && (
+        <CategoryJump
+          leading={
+            <>
+              {hiddenChip}
+              {pickButton}
+              {addButton}
+            </>
+          }
+          targets={shelves.map((s) => ({ id: s.id, label: s.translate ? t(s.label) : s.label, count: s.games.length }))}
+        />
+      )}
 
       {shelves.map((shelf) => (
         <section key={shelf.id} className="shelf" aria-labelledby={`shelf-${shelf.id}`}>

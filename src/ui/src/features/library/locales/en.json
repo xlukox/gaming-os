@@ -137,5 +137,6 @@
   "library.picker.again": "Spin again",
   "library.picker.hint": "Click outside this window to close it.",
   "library.picker.soundOff": "Mute sound",
-  "library.picker.soundOn": "Turn sound on"
+  "library.picker.soundOn": "Turn sound on",
+  "library.noResults": "No games match your search."
 }

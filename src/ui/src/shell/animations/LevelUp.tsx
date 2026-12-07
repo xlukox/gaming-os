@@ -70,7 +70,6 @@ export function LevelUp({ selectors, onDone, scope }: EffectProps) {
   useFinish(onDone, LEVEL_UP_MS);
   return (
     <div className={layerClass('lvl-layer', scope)} aria-hidden="true">
-      <div className="lvl-dim" />
       {boxes.map((box, index) => (
         <Burst key={index} box={box} seed={index * 19} title={t('fx.levelUp')} badge={t('fx.levelUpBadge')} />
       ))}

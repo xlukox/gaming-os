@@ -121,8 +121,6 @@ export function FreezeFrost({ selectors, onDone, scope }: EffectProps) {
   useFinish(onDone, FREEZE_MS);
   return (
     <div className={layerClass('frost-layer', scope)} aria-hidden="true">
-      <div className="frost-dim" />
-      <div className="frost-breath" />
       {boxes.map((box, index) => (
         <Ice key={index} box={box} seed={index * 23 + 5} />
       ))}

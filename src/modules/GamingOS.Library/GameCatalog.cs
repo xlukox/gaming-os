@@ -56,7 +56,7 @@ public static class GameCatalog
     /// The bigger of the platform's own playtime and what Gaming OS tracked (they overlap, so they are not added),
     /// and the later of the two last-played times.
     /// </summary>
-    public static (int? Minutes, DateTimeOffset? LastPlayedAt) Playtime(DiscoveredGame game, (int Minutes, DateTimeOffset LastPlayedAt)? tracked)
+    public static (int? Minutes, DateTimeOffset? LastPlayedAt) Playtime(DiscoveredGame game, (int Minutes, DateTimeOffset LastPlayedAt, int LastSessionMinutes)? tracked)
     {
         if (tracked is not { } t) return (game.PlaytimeMinutes, game.LastPlayedAt);
         var minutes = game.PlaytimeMinutes is { } own ? Math.Max(own, t.Minutes) : t.Minutes;

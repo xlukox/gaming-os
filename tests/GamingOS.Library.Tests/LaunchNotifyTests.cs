@@ -19,7 +19,7 @@ public sealed class LaunchNotifyTests : IDisposable
     {
         var told = false;
         var store = new LibraryStore(new Database(Path.Combine(_folder, "gamingos.db")));
-        var service = new LibraryService(store, () => new Dictionary<long, (int, DateTimeOffset)>(), () => { },
+        var service = new LibraryService(store, () => new Dictionary<long, (int, DateTimeOffset, int)>(), () => { },
             Path.Combine(_folder, "art"), () => told = true);
 
         Assert.Throws<ArgumentException>(() => service.Launch(123456789));

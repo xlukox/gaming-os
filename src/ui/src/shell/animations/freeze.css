@@ -10,26 +10,7 @@
   --ice-deep: #2a74c9;
 }
 
-.frost-dim {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 50%, rgb(10 30 60 / 0.25), rgb(3 8 20 / 0.82));
-  animation: frost-dim 1.15s ease-out both;
-}
 
-/* Cold mist settling into the corners of the screen. */
-.frost-breath {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    ellipse 75% 70% at 50% 50%,
-    transparent 55%,
-    color-mix(in oklab, var(--ice-light) 22%, transparent) 85%,
-    color-mix(in oklab, var(--ice-white) 35%, transparent)
-  );
-  opacity: 0;
-  animation: frost-breath 1.15s ease-out both;
-}
 
 .frost-frame {
   overflow: visible;
@@ -136,25 +117,7 @@
   initial-value: 0%;
 }
 
-@keyframes frost-dim {
-  from {
-    opacity: 0;
-  }
-  30%,
-  100% {
-    opacity: 1;
-  }
-}
 
-@keyframes frost-breath {
-  from {
-    opacity: 0;
-  }
-  60%,
-  100% {
-    opacity: 1;
-  }
-}
 
 @keyframes frost-creep {
   from {
@@ -202,8 +165,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .frost-dim,
-  .frost-breath,
   .frost-ice,
   .frost-grain,
   .frost-shine,

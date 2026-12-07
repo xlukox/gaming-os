@@ -137,5 +137,6 @@
   "library.picker.again": "Točiť znova",
   "library.picker.hint": "Klikni mimo okna a výber sa zavrie.",
   "library.picker.soundOff": "Vypnúť zvuk",
-  "library.picker.soundOn": "Zapnúť zvuk"
+  "library.picker.soundOn": "Zapnúť zvuk",
+  "library.noResults": "Žiadna hra nezodpovedá hľadaniu."
 }
