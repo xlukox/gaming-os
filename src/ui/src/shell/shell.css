@@ -326,3 +326,55 @@ body::before {
 .outline:hover {
   border-color: rgb(var(--edge-rgb) / 0.65);
 }
+
+/* Minimize / quit pop-up (gamepad Menu button). */
+.power-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  background: rgb(4 3 14 / 0.75);
+  backdrop-filter: blur(0.4rem);
+}
+
+.power {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  width: min(26rem, 90vw);
+  padding: 1.5rem;
+  box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.6);
+}
+
+.power h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.4rem;
+}
+
+.power p {
+  margin: 0;
+  color: var(--muted);
+}
+
+.power button {
+  padding: 0.75rem 1.4rem;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.power button:focus-visible {
+  outline: 0.2rem solid #fff;
+  outline-offset: 0.15rem;
+}
+
+.power-row {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.power-row button {
+  flex: 1;
+}
