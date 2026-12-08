@@ -134,6 +134,8 @@
   "library.picker.title": "Pick a game for me",
   "library.picker.rolling": "Rolling through {count} games…",
   "library.picker.yourGame": "Tonight you play",
+  "library.picker.jackpot": "Your most played game",
+  "library.picker.jackpotGame": "Your most played game",
   "library.picker.again": "Spin again",
   "library.picker.hint": "Click outside this window to close it.",
   "library.picker.soundOff": "Mute sound",

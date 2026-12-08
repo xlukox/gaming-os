@@ -77,6 +77,19 @@ export function spinProgress(t: number): number {
   return 1 - Math.pow(1 - x, 4);
 }
 
+/**
+ * True when `winner` is the game the player has spent the most time in. Needs some playtime
+ * at all, and a game tied with another for first place counts too.
+ */
+export function isMostPlayed(
+  winner: { playtimeMinutes: number | null },
+  games: readonly { playtimeMinutes: number | null }[],
+): boolean {
+  const minutes = winner.playtimeMinutes ?? 0;
+  if (minutes <= 0) return false;
+  return games.every((g) => (g.playtimeMinutes ?? 0) <= minutes);
+}
+
 /** Slot under the centre marker for a strip shifted by `offset` pixels with slots `pitch` apart. */
 export function slotAt(offset: number, pitch: number): number {
   return Math.floor(offset / pitch + 0.5);
