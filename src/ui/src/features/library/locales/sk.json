@@ -134,6 +134,8 @@
   "library.picker.title": "Vyber hru za mňa",
   "library.picker.rolling": "Losujem z {count} hier…",
   "library.picker.yourGame": "Dnes hráš",
+  "library.picker.jackpot": "Tvoja najhranejšia hra",
+  "library.picker.jackpotGame": "Tvoja najhranejšia hra",
   "library.picker.again": "Točiť znova",
   "library.picker.hint": "Klikni mimo okna a výber sa zavrie.",
   "library.picker.soundOff": "Vypnúť zvuk",

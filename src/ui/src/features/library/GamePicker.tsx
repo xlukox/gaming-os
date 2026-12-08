@@ -5,8 +5,8 @@ import { useButtonFx } from '../../shell/animations/useButtonFx';
 import { FocusButton } from '../../shell/Focusable';
 import { useT } from '../../shell/settings';
 import { BrandMark } from './BrandMark';
-import { buildReel, pickWinner, slotAt, spinProgress, SPIN_MS, WINNER_SLOT } from './pickerReel';
-import { isMuted, playStart, playTick, playWin, primeSound, setMuted } from './pickerSound';
+import { buildReel, isMostPlayed, pickWinner, slotAt, spinProgress, SPIN_MS, WINNER_SLOT } from './pickerReel';
+import { isMuted, playJackpot, playStart, playTick, playWin, primeSound, setMuted } from './pickerSound';
 import { playtimeLabel } from './playtime';
 
 /** Slot the strip starts on, so a few covers are already visible to the left of the marker. */
@@ -15,6 +15,10 @@ const START_SLOT = 4;
 const MIN_TICK_GAP_MS = 32;
 /** Pause between the strip stopping and the result window appearing, while the winner glows. */
 const REVEAL_MS = 950;
+/** Same pause when the winner is the most played game: the jackpot gets time to rain down first. */
+const JACKPOT_REVEAL_MS = 2200;
+/** Gold coins raining down on a jackpot. */
+const COIN_COUNT = 48;
 
 type Phase = 'spinning' | 'landed' | 'won';
 
@@ -24,11 +28,43 @@ interface Spin {
   winner: GameDto;
   /** Where in the winning cover the marker stops, as a fraction of the cover's width from its centre. */
   landing: number;
+  /** The winner is the most played game: it gets the jackpot treatment. */
+  jackpot: boolean;
+  /** Falling coins of the jackpot (empty otherwise). */
+  coins: Coin[];
+}
+
+interface Coin {
+  left: number;
+  delay: number;
+  duration: number;
+  size: number;
+  drift: number;
+  spin: number;
+}
+
+function makeCoins(): Coin[] {
+  return Array.from({ length: COIN_COUNT }, () => ({
+    left: Math.random() * 100,
+    delay: Math.random() * 1.6,
+    duration: 1.8 + Math.random() * 1.6,
+    size: 0.9 + Math.random() * 1.1,
+    drift: (Math.random() - 0.5) * 8,
+    spin: 1 + Math.floor(Math.random() * 3),
+  }));
 }
 
 function newSpin(games: GameDto[], key: number): Spin {
   const winner = games[pickWinner(games.length)];
-  return { key, reel: buildReel(games, winner), winner, landing: (Math.random() - 0.5) * 0.7 };
+  const jackpot = isMostPlayed(winner, games);
+  return {
+    key,
+    reel: buildReel(games, winner),
+    winner,
+    landing: (Math.random() - 0.5) * 0.7,
+    jackpot,
+    coins: jackpot ? makeCoins() : [],
+  };
 }
 
 /**
@@ -119,8 +155,10 @@ export function GamePicker({
         return;
       }
       setPhase('landed');
-      playWin();
-      revealTimer = window.setTimeout(() => setPhase('won'), reduced ? 200 : REVEAL_MS);
+      if (spin.jackpot) playJackpot();
+      else playWin();
+      const reveal = spin.jackpot ? JACKPOT_REVEAL_MS : REVEAL_MS;
+      revealTimer = window.setTimeout(() => setPhase('won'), reduced ? 200 : reveal);
     };
     frame = requestAnimationFrame(step);
     return () => {
@@ -137,12 +175,13 @@ export function GamePicker({
   };
 
   const winner = spin.winner;
+  const topGames = new Set(games.filter((game) => isMostPlayed(game, games)));
   return (
     <div className="picker-backdrop" role="presentation">
       <FocusContext.Provider value={focusKey}>
         <div
           ref={ref}
-          className={`picker picker-${phase}`}
+          className={`picker picker-${phase}${spin.jackpot ? ' is-jackpot' : ''}${topGames.size ? ' has-top' : ''}`}
           role="dialog"
           aria-modal="true"
           aria-label={t('library.picker.title')}
@@ -179,6 +218,7 @@ export function GamePicker({
                     'picker-card',
                     game.coverUrl ? 'has-art' : '',
                     slot === WINNER_SLOT && phase !== 'spinning' ? 'is-winner' : '',
+                    topGames.has(game) ? 'is-top' : '',
                   ].join(' ')}
                   style={game.coverUrl ? { backgroundImage: `url("${game.coverUrl}")` } : undefined}
                   aria-hidden="true"
@@ -194,7 +234,32 @@ export function GamePicker({
           <p className="picker-status" aria-live="polite">
             {phase === 'spinning' ? t('library.picker.rolling', { count: games.length }) : winner.title}
           </p>
+          {spin.jackpot && phase !== 'spinning' && (
+            <p className="picker-jackpot-banner" aria-hidden="true">
+              {t('library.picker.jackpot')}
+            </p>
+          )}
         </div>
+
+        {spin.jackpot && phase !== 'spinning' && (
+          <div className="jackpot-coins" aria-hidden="true">
+            {spin.coins.map((coin, i) => (
+              <span
+                key={i}
+                style={
+                  {
+                    '--left': `${coin.left}%`,
+                    '--delay': `${coin.delay}s`,
+                    '--dur': `${coin.duration}s`,
+                    '--size': `${coin.size}rem`,
+                    '--drift': `${coin.drift}rem`,
+                    '--spin': coin.spin,
+                  } as React.CSSProperties
+                }
+              />
+            ))}
+          </div>
+        )}
 
         {phase === 'won' && (
           <div
@@ -205,6 +270,7 @@ export function GamePicker({
           >
             <PickerResult
               game={winner}
+              jackpot={spin.jackpot}
               canPlay={canPlay(winner)}
               onPlay={() => onPlay(winner)}
               onAgain={again}
@@ -218,11 +284,13 @@ export function GamePicker({
 
 function PickerResult({
   game,
+  jackpot,
   canPlay,
   onPlay,
   onAgain,
 }: {
   game: GameDto;
+  jackpot: boolean;
   canPlay: boolean;
   onPlay: () => void;
   onAgain: () => void;
@@ -239,7 +307,7 @@ function PickerResult({
 
   return (
     <FocusContext.Provider value={focusKey}>
-      <div ref={ref} className="picker-result" role="alertdialog" aria-label={game.title}>
+      <div ref={ref} className={jackpot ? 'picker-result is-jackpot' : 'picker-result'} role="alertdialog" aria-label={game.title}>
         <div className="picker-rays" aria-hidden="true" />
         <div
           className={art ? 'picker-result-art has-art' : 'picker-result-art'}
@@ -248,7 +316,7 @@ function PickerResult({
           {!art && <BrandMark className="detail-mark" />}
         </div>
         <div className="picker-result-main">
-          <p className="picker-eyebrow">{t('library.picker.yourGame')}</p>
+          <p className="picker-eyebrow">{t(jackpot ? 'library.picker.jackpotGame' : 'library.picker.yourGame')}</p>
           <h3>{game.logoUrl ? <img src={game.logoUrl} alt={game.title} /> : game.title}</h3>
           <p className="picker-result-meta">
             {t(`library.platform.${game.platform}`)} · {t(...playtimeLabel(game.playtimeMinutes))}
