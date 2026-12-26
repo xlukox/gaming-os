@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildReel, pickWinner, REEL_LENGTH, slotAt, spinProgress, VISIBLE_SLOTS, WINNER_SLOT } from './pickerReel';
+import { buildReel, isMostPlayed, pickWinner, REEL_LENGTH, slotAt, spinProgress, VISIBLE_SLOTS, WINNER_SLOT } from './pickerReel';
 
 /** Repeatable "random" numbers so the tests always see the same rolls. */
 function seeded(seed: number) {
@@ -120,5 +120,26 @@ describe('slotAt', () => {
     expect(slotAt(49, 100)).toBe(0);
     expect(slotAt(51, 100)).toBe(1);
     expect(slotAt(5630, 100)).toBe(56);
+  });
+});
+
+describe('isMostPlayed', () => {
+  const games = [{ playtimeMinutes: 30 }, { playtimeMinutes: 900 }, { playtimeMinutes: null }, { playtimeMinutes: 120 }];
+
+  it('is true only for the game with the most playtime', () => {
+    expect(isMostPlayed(games[1], games)).toBe(true);
+    expect(isMostPlayed(games[0], games)).toBe(false);
+    expect(isMostPlayed(games[2], games)).toBe(false);
+  });
+
+  it('counts a tie for first place', () => {
+    const tied = [{ playtimeMinutes: 50 }, { playtimeMinutes: 50 }];
+    expect(isMostPlayed(tied[0], tied)).toBe(true);
+  });
+
+  it('is never true when nobody has played anything', () => {
+    const none = [{ playtimeMinutes: 0 }, { playtimeMinutes: null }];
+    expect(isMostPlayed(none[0], none)).toBe(false);
+    expect(isMostPlayed(none[1], none)).toBe(false);
   });
 });

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import type { GameDto, NewsItemDto } from '../../contracts/api';
+import type { GameAboutDto, GameDto, NewsItemDto } from '../../contracts/api';
 import { bridge } from '../../contracts/bridge';
 import { FocusButton } from '../../shell/Focusable';
 import { useSettings, useT } from '../../shell/settings';
-import { AccountMenu } from './AccountMenu';
 import './home.css';
-import { artColors, homePlaytime, pickHomeGames, relativeDay } from './homeData';
+import { ScrollText } from './ScrollText';
+import { dummyFriendActivity, friendFeed } from './friendsData';
+import { artColors, homePlaytime, milestoneProgress, pickHomeGames, relativeDay, sessionLength, sessionProgress } from './homeData';
 
 // Home dashboard: the user's top games from the library. Parts without real data yet (achievements,
 // activity, FPS gain) show an honest empty state instead of numbers.
@@ -26,6 +27,7 @@ const icons = {
   book: 'M2 5c3-1 7-1 10 1 3-2 7-2 10-1v14c-3-1-7-1-10 1-3-2-7-2-10-1zM12 6v14',
   check: 'M5 12l5 5 9-10',
   arrow: 'M5 12h14M13 6l6 6-6 6',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5',
   disc: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z',
 };
 
@@ -38,7 +40,17 @@ function Icon({ name, className }: { name: keyof typeof icons; className?: strin
 }
 
 /** Circular meter; value in percent, null = no data yet (empty ring and a dash). */
-function Ring({ value, label, size = 'small' }: { value: number | null; label: string; size?: 'small' | 'large' }) {
+function Ring({
+  value,
+  label,
+  size = 'small',
+  text,
+}: {
+  value: number | null;
+  label: string;
+  size?: 'small' | 'large';
+  text?: string; // large ring only: replaces the percentage in the middle
+}) {
   return (
     <div className={`ring ring-${size}`} role="img" aria-label={`${label} ${value ?? '–'} %`}>
       <svg viewBox="0 0 40 40" aria-hidden="true">
@@ -47,7 +59,7 @@ function Ring({ value, label, size = 'small' }: { value: number | null; label: s
           <circle className="ring-value" cx="20" cy="20" r="17" pathLength="100" strokeDasharray={`${value} 100`} />
         )}
       </svg>
-      <span>{size === 'large' ? (value === null ? '–' : `${value}%`) : label}</span>
+      <span>{size === 'large' ? (text ?? (value === null ? '–' : `${value}%`)) : label}</span>
     </div>
   );
 }
@@ -91,7 +103,7 @@ export function HomeScreen() {
   const [games, setGames] = useState<GameDto[] | null>(null);
   const [error, setError] = useState(false);
   const [news, setNews] = useState<NewsItemDto[] | null>(null);
-  const [launchFailed, setLaunchFailed] = useState(false);
+  const [about, setAbout] = useState<GameAboutDto | null>(null);
   const [index, setIndex] = useState(0);
   // Which way the slideshow moved last, so the new slide comes in from the right side.
   const [direction, setDirection] = useState<'next' | 'prev'>('next');
@@ -123,7 +135,6 @@ export function HomeScreen() {
   const gameId = game?.id;
   useEffect(() => {
     setNews(null);
-    setLaunchFailed(false);
     if (gameId === undefined) return;
     let current = true;
     const timer = setTimeout(
@@ -139,6 +150,22 @@ export function HomeScreen() {
       clearTimeout(timer);
     };
   }, [gameId]);
+
+  // No announcements: the panel shows what the store says about the game instead of staying empty.
+  const noNews = news !== null && news.length === 0;
+  const gameTitle = game?.title ?? '';
+  useEffect(() => {
+    setAbout(null);
+    if (!noNews || gameId === undefined) return;
+    let current = true;
+    bridge.call('intel.about', { gameId, lang, title: gameTitle }).then(
+      (result) => current && setAbout(result),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [noNews, gameId, gameTitle, lang]);
 
   // Living Interface: the shell glows in the colour of the selected game.
   const accent = game?.accentColor;
@@ -156,8 +183,7 @@ export function HomeScreen() {
   const canPlay = !!game && (game.installed || game.platform === 'steam');
   const launch = () => {
     if (!game || !canPlay) return;
-    setLaunchFailed(false);
-    bridge.call('library.launch', { gameId: game.id }).catch(() => setLaunchFailed(true));
+    bridge.call('library.launch', { gameId: game.id }).catch(() => undefined);
   };
 
   const playtime = (g: GameDto) => {
@@ -165,23 +191,9 @@ export function HomeScreen() {
     return t(key, params);
   };
 
-  const top = (
-    <header className="home-top">
-      <FocusButton className="home-search">
-        <Icon name="search" />
-        {t('home.search')}
-      </FocusButton>
-      <FocusButton className="icon-button" aria-label={t('home.notifications')}>
-        <Icon name="bell" />
-      </FocusButton>
-      <AccountMenu />
-    </header>
-  );
-
   if (!game || !games) {
     return (
       <div className="home">
-        {top}
         <div className="home-center">
           <p className="home-empty">{t(error ? 'home.loadFailed' : games ? 'home.noGames' : 'home.loading')}</p>
         </div>
@@ -191,11 +203,10 @@ export function HomeScreen() {
 
   const position = games.indexOf(game);
   const latest = news?.[0];
+  const readMoreUrl = latest?.url ?? (noNews ? (about?.newsUrl ?? about?.storeUrl) : null);
 
   return (
     <div className="home">
-      {top}
-
       <aside className="home-games" aria-label={t('home.recentGames')}>
         {games.map((g, i) => (
           <FocusButton
@@ -207,7 +218,10 @@ export function HomeScreen() {
             onFocused={() => show(i)}
           >
             <Art url={g.heroUrl ?? g.coverUrl} seed={i} />
-            <span>{g.title}</span>
+            <span className="home-cover-text">
+              <span className="home-cover-title">{g.title}</span>
+              {g.playtimeMinutes != null && <small className="home-cover-time">{playtime(g)}</small>}
+            </span>
           </FocusButton>
         ))}
       </aside>
@@ -223,9 +237,11 @@ export function HomeScreen() {
           >
             <Art url={game.heroUrl} seed={position + 7} />
             <div className="home-hero-body">
-              <p className="home-hero-logo" aria-hidden="true">
-                {game.logoUrl ? <img src={game.logoUrl} alt="" /> : game.title}
-              </p>
+              {game.logoUrl && (
+                <p className="home-hero-logo" aria-hidden="true">
+                  <img src={game.logoUrl} alt="" />
+                </p>
+              )}
               <h1 id="home-hero-title">{game.title}</h1>
               <p className="chips">
                 <span className="chip-plain">
@@ -235,17 +251,12 @@ export function HomeScreen() {
                 {game.genres.length > 0 && <span>{t(`library.genre.${game.genres[0]}`)}</span>}
               </p>
               <div className="home-hero-actions">
-                <div className="split-button">
-                  <FocusButton className="play" aria-disabled={canPlay ? undefined : 'true'} onClick={launch}>
-                    <svg className="icon filled" aria-hidden="true" viewBox="0 0 24 24">
-                      <path d="M7 4v16l13-8z" />
-                    </svg>
-                    {t('home.play')}
-                  </FocusButton>
-                  <FocusButton className="play play-more" aria-label={t('home.playOptions')}>
-                    <Icon name="chevron" />
-                  </FocusButton>
-                </div>
+                <FocusButton className="play" aria-disabled={canPlay ? undefined : 'true'} onClick={launch}>
+                  <svg className="icon filled" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M7 4v16l13-8z" />
+                  </svg>
+                  {t('home.play')}
+                </FocusButton>
                 <FocusButton className="ghost">
                   <Icon name="gear" />
                   {t('home.settings')}
@@ -255,25 +266,7 @@ export function HomeScreen() {
                   {t('home.optimize')}
                 </FocusButton>
               </div>
-              {launchFailed && (
-                <p className="home-empty" role="alert">
-                  {t('home.launchFailed')}
-                </p>
-              )}
             </div>
-            <dl className="home-hero-facts">
-              <div>
-                <dt>{t('home.played')}</dt>
-                <dd>{playtime(game)}</dd>
-              </div>
-              <div>
-                <dt>
-                  <Icon name="trophy" />
-                  <span className="visually-hidden">{t('home.achievements')}</span>
-                </dt>
-                <dd>–</dd>
-              </div>
-            </dl>
           </section>
           <FocusButton
             className="slide-arrow slide-arrow-prev"
@@ -305,77 +298,167 @@ export function HomeScreen() {
           </div>
         </div>
 
-        <div className="home-row">
-          <section className="panel home-news" aria-labelledby="home-news-title">
-            <header className="home-news-head">
-              <h2 id="home-news-title">{t('home.whatsNew')}</h2>
-            </header>
-            {latest && (
-              <p className="home-news-meta">
-                <span className="badge">{t('home.announcement')}</span>
-                <span>{relativeDay(latest.publishedAt, lang)}</span>
-              </p>
+        <div className="home-lower">
+          <section className="panel home-news" aria-labelledby={noNews ? undefined : 'home-news-title'}>
+            {!noNews && (
+              <header className="home-news-head">
+                <h2 id="home-news-title">{t('home.whatsNew')}</h2>
+                {readMoreUrl && (
+                  <FocusButton
+                    className="news-link"
+                    aria-label={t(latest ? 'home.readMore' : 'home.openStore')}
+                    title={t(latest ? 'home.readMore' : 'home.openStore')}
+                    onClick={() => void bridge.call('intel.openLink', { url: readMoreUrl }).catch(() => undefined)}
+                  >
+                    <Icon name="external" />
+                  </FocusButton>
+                )}
+              </header>
             )}
-            {news && news.length === 0 && <p className="home-empty">{t('home.noNews')}</p>}
-            {news && news.length > 0 && (
+            {news === null && <p className="home-empty">{t('home.loading')}</p>}
+            {latest && (
+              <article className="home-news-latest">
+                <p className="home-news-meta">
+                  <span className="badge">{t('home.latest')}</span>
+                  <span>{relativeDay(latest.publishedAt, lang)}</span>
+                  <span className="home-news-source">{t('home.source')}</span>
+                </p>
+                <h3>{latest.title}</h3>
+                {latest.body.length > 0 ? (
+                  <ScrollText className="home-news-summary home-news-body" resetKey={latest.url}>
+                    {latest.body.map((block, i) =>
+                      block.kind === 'heading' ? (
+                        <h4 key={i}>{block.text}</h4>
+                      ) : block.kind === 'item' ? (
+                        <p key={i} className="home-news-item">
+                          {block.text}
+                        </p>
+                      ) : block.kind === 'image' ? (
+                        <img key={i} src={block.text} alt="" loading="lazy" referrerPolicy="no-referrer" />
+                      ) : (
+                        <p key={i}>{block.text}</p>
+                      ),
+                    )}
+                  </ScrollText>
+                ) : (
+                  latest.summary && <ScrollText className="home-news-summary">{latest.summary}</ScrollText>
+                )}
+              </article>
+            )}
+            {noNews && (
+              <article className="home-news-latest">
+                <p className="home-news-meta">
+                  <span className="badge">{t('home.noNewsBadge')}</span>
+                  {about?.releaseYear && <span>{t('home.released', { year: about.releaseYear })}</span>}
+                  {readMoreUrl && (
+                    <FocusButton
+                      className="news-link home-news-source"
+                      aria-label={t(latest ? 'home.readMore' : 'home.openStore')}
+                      title={t(latest ? 'home.readMore' : 'home.openStore')}
+                      onClick={() => void bridge.call('intel.openLink', { url: readMoreUrl }).catch(() => undefined)}
+                    >
+                      <Icon name="external" />
+                    </FocusButton>
+                  )}
+                </p>
+                <ScrollText className="home-news-summary">
+                  {about?.description ? about.description : t(about ? 'home.noAbout' : 'home.loading')}
+                </ScrollText>
+              </article>
+            )}
+          </section>
+
+          <section className="panel ai-card ai-doctor">
+            <Icon name="tools" className="ai-icon" />
+            <h2>{t('home.card.doctor.title')}</h2>
+            <p>{t('home.card.doctor.short')}</p>
+            <FocusButton className="outline">{t('home.diagnose')}</FocusButton>
+          </section>
+          <section className="panel ai-card ai-coach">
+            <Icon name="gauge" className="ai-icon" />
+            <h2>{t('home.card.coach.title')}</h2>
+            <p>{t('home.card.coach.short')}</p>
+            <p className="ai-nodata">{t('home.noData')}</p>
+          </section>
+          <section className="panel ai-card ai-memory">
+            <Icon name="book" className="ai-icon" />
+            <h2>{t('home.card.memory.title')}</h2>
+            <p>{t('home.card.memory.short')}</p>
+            <FocusButton className="outline">{t('home.summarize')}</FocusButton>
+          </section>
+          <div className="home-side">
+            <section className="panel home-progress" aria-labelledby="home-progress-title">
+              <div className="home-friends-head">
+                <h2 id="home-progress-title">{t('home.progress')}</h2>
+                {/* Placeholder: a page with full progress details comes later. */}
+                <FocusButton className="friends-more">
+                  {t('home.friendsMore')}
+                  <svg className="icon" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </FocusButton>
+              </div>
+              <div className="home-progress-body">
+                <div className="progress-stat">
+                  <Ring
+                    value={game.playtimeMinutes === null ? null : milestoneProgress(game.playtimeMinutes)}
+                    label={t('home.played')}
+                    size="large"
+                    text={game.playtimeMinutes === null ? '–' : playtime(game)}
+                  />
+                  <div className="progress-text">
+                    <strong>{t('home.played')}</strong>
+                    <small>{t('home.playedTotal')}</small>
+                  </div>
+                </div>
+                <div className="progress-stat">
+                  <Ring
+                    value={game.lastSessionMinutes == null ? null : sessionProgress(game.lastSessionMinutes)}
+                    label={t('home.lastSession')}
+                    size="large"
+                    text={game.lastSessionMinutes == null ? '–' : t(...sessionLength(game.lastSessionMinutes))}
+                  />
+                  <div className="progress-text">
+                    <strong>{t('home.lastSession')}</strong>
+                    <small>{game.lastPlayedAt ? relativeDay(game.lastPlayedAt, lang) : t('home.noData')}</small>
+                  </div>
+                </div>
+                <div className="progress-achievements">
+                  <Icon name="trophy" />
+                  <span>{t('home.achievements')}</span>
+                  <small>{t('home.noData')}</small>
+                </div>
+              </div>
+            </section>
+            <section className="panel home-friends" aria-labelledby="home-friends-title">
+              <div className="home-friends-head">
+                <h2 id="home-friends-title">{t('home.friends')}</h2>
+                {/* Placeholder: a page with full friend activity comes later. */}
+                <FocusButton className="friends-more">
+                  {t('home.friendsMore')}
+                  <svg className="icon" aria-hidden="true" viewBox="0 0 24 24">
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </FocusButton>
+              </div>
               <ul>
-                {news.slice(0, 4).map((item) => (
-                  <li key={item.url}>{item.title}</li>
+                {friendFeed(dummyFriendActivity).map((a) => (
+                  <li key={a.name}>
+                    <span className="friend-avatar" aria-hidden="true">
+                      {a.name[0]}
+                    </span>
+                    <span className="friend-text">
+                      <strong>{a.name}</strong>
+                      <span className="friend-game" title={a.game}>
+                        {a.game}
+                      </span>
+                    </span>
+                    <span className="friend-time">{playtime({ playtimeMinutes: a.minutes } as GameDto)}</span>
+                  </li>
                 ))}
               </ul>
-            )}
-          </section>
-
-          <section className="panel home-progress" aria-labelledby="home-progress-title">
-            <h2 id="home-progress-title">{t('home.progress')}</h2>
-            <div className="home-progress-grid">
-              <Ring value={null} label={t('home.achievements')} size="large" />
-              <div className="stat">
-                <span>{t('home.achievements')}</span>
-                <strong>
-                  <Icon name="trophy" />
-                  {t('home.noData')}
-                </strong>
-              </div>
-              <div className="stat">
-                <span>{t('home.played')}</span>
-                <strong>
-                  <Icon name="gamepad" />
-                  {playtime(game)}
-                </strong>
-                <span>{t('home.lastPlayed')}</span>
-                <strong>{game.lastPlayedAt ? relativeDay(game.lastPlayedAt, lang) : t('home.noData')}</strong>
-              </div>
-            </div>
-            <p className="home-empty">{t('home.noActivity')}</p>
-          </section>
-        </div>
-
-        <div className="home-row home-ai">
-          <section className="panel ai-card">
-            <Icon name="tools" className="ai-icon" />
-            <div>
-              <h2>{t('home.card.doctor.title')}</h2>
-              <p>{t('home.card.doctor.short')}</p>
-              <FocusButton className="outline">{t('home.diagnose')}</FocusButton>
-            </div>
-          </section>
-          <section className="panel ai-card">
-            <Icon name="gauge" className="ai-icon" />
-            <div>
-              <h2>{t('home.card.coach.title')}</h2>
-              <p>{t('home.card.coach.short')}</p>
-              <p>{t('home.noData')}</p>
-            </div>
-          </section>
-          <section className="panel ai-card">
-            <Icon name="book" className="ai-icon" />
-            <div>
-              <h2>{t('home.card.memory.title')}</h2>
-              <p>{t('home.card.memory.short')}</p>
-              <FocusButton className="outline">{t('home.summarize')}</FocusButton>
-            </div>
-          </section>
+            </section>
+          </div>
         </div>
       </div>
     </div>

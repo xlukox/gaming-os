@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { bridge } from '../contracts/bridge';
 import { DEFAULT_ANIMATION, isAnimationId, type AnimationId } from './animations';
+import { DEFAULT_BUTTON_STYLE, isButtonStyleId, type ButtonStyleId } from './buttons';
 import { dicts, translate, type Lang } from './i18n';
 import { DEFAULT_THEME, cleanChoices, isThemeId, variantOf, type ThemeId, type VariantChoices } from './themes';
 
@@ -10,6 +11,7 @@ export interface Settings {
   fullscreen: boolean; // false = borderless window, the default
   theme: ThemeId; // colour theme, see themes.css
   animation: AnimationId; // animation played on selected actions, see animations.ts
+  buttons: ButtonStyleId; // look of the main buttons, see buttons.css
   variants: VariantChoices; // colour version chosen for each special theme (missing = the theme's own colours)
 }
 
@@ -32,11 +34,13 @@ let settings: Settings = {
   fullscreen: false,
   theme: DEFAULT_THEME,
   animation: DEFAULT_ANIMATION,
+  buttons: DEFAULT_BUTTON_STYLE,
   variants: {},
   ...loadSaved(),
 };
 if (!isThemeId(settings.theme)) settings.theme = DEFAULT_THEME; // a removed theme in saved settings
 if (!isAnimationId(settings.animation)) settings.animation = DEFAULT_ANIMATION;
+if (!isButtonStyleId(settings.buttons)) settings.buttons = DEFAULT_BUTTON_STYLE;
 settings.variants = cleanChoices(settings.variants);
 const listeners = new Set<() => void>();
 let appliedFullscreen = false; // the host always starts borderless
@@ -44,6 +48,7 @@ let appliedFullscreen = false; // the host always starts borderless
 function apply() {
   document.documentElement.lang = settings.lang;
   document.documentElement.dataset.theme = settings.theme;
+  document.documentElement.dataset.buttons = settings.buttons;
   document.documentElement.dataset.variant = variantOf(settings.theme, settings.variants);
   document.documentElement.style.setProperty('--scale', String(settings.scale / 100));
   if (settings.fullscreen !== appliedFullscreen) {

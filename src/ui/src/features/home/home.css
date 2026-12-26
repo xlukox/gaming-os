@@ -2,9 +2,8 @@
 .home {
   display: grid;
   grid-template:
-    'top top' auto
     'games center' minmax(0, 1fr)
-    / 9.5rem minmax(0, 1fr);
+    / 12rem minmax(0, 1fr);
   gap: 1rem;
   height: 100%;
   min-height: 0;
@@ -34,76 +33,10 @@
   outline-offset: 0.15rem;
 }
 
-/* ---------- Top bar ---------- */
-.home .home-top {
-  grid-area: top;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.home .icon-button {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
-  border: 0;
-  border-radius: 0.6rem;
-  background: transparent;
-  color: var(--muted) !important;
-}
-
-.home .icon-button:hover {
-  color: var(--text) !important;
-}
-
-.home .home-search {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  max-width: 32rem;
-  margin-right: auto;
-  padding: 0.65rem 1.1rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: rgb(var(--shade-rgb) / 0.7);
-  color: var(--muted) !important;
-  text-align: left;
-}
-
-.home .home-profile {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-  padding: 0.3rem 0.6rem 0.3rem 0.3rem;
-  border: 0;
-  border-left: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  text-align: left;
-}
-
-.home .home-profile span:nth-child(2) {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-
-.home .home-profile small {
-  color: var(--muted);
-}
-
-.home .avatar {
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 2px solid var(--violet);
-  border-radius: 50%;
-  background: linear-gradient(135deg, #3a2a7a, #121030);
-  font-weight: 800;
+@media (max-width: 1500px) {
+  .home {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
 }
 
 /* ---------- Game column ---------- */
@@ -164,9 +97,45 @@
     transform 0.2s ease-out;
 }
 
+/* Soft vignette: the artwork fades into shade from the bottom, so text stays readable without a hard band. */
+.home .home-cover::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 90% at 0% 100%, rgb(0 0 0 / 0.78) 0%, rgb(0 0 0 / 0.5) 40%, transparent 75%),
+    linear-gradient(to top, rgb(0 0 0 / 0.45) 0%, transparent 65%);
+}
+
 .home .home-cover span {
   position: relative;
-  text-shadow: 0 1px 0.4rem #000;
+  z-index: 1;
+  text-shadow:
+    0 1px 3px rgb(0 0 0 / 0.8),
+    0 0 0.6rem rgb(0 0 0 / 0.5);
+}
+
+.home .home-cover .home-cover-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.home .home-cover .home-cover-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home .home-cover .home-cover-time {
+  font-size: 0.72rem;
+  font-weight: 500;
+  opacity: 1;
 }
 
 .home .home-cover:hover,
@@ -183,7 +152,8 @@
 .home .home-center {
   grid-area: center;
   display: grid;
-  grid-template-rows: minmax(11rem, 1fr) auto auto;
+  /* The slider ends about a third of the way into the fourth cover on the left. */
+  grid-template-rows: minmax(11rem, 25rem) minmax(15rem, 1fr);
   gap: 1rem;
   min-height: 0;
 }
@@ -212,8 +182,7 @@
   height: 90%;
 }
 
-.home .home-hero-body,
-.home .home-hero-facts {
+.home .home-hero-body {
   position: relative;
   z-index: 1;
 }
@@ -244,7 +213,7 @@
 /* Honest empty state where real data does not exist yet. */
 .home .home-empty {
   color: var(--muted);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 .home .home-hero h1 {
@@ -284,37 +253,31 @@
 .home .home-hero-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
-}
-
-.home .split-button {
-  display: flex;
 }
 
 .home .play {
   display: inline-flex;
   align-items: center;
   gap: 0.6rem;
-  padding: 0.75rem 1.5rem;
+  padding: 0.8rem 1.6rem;
   border: 0;
-  border-radius: 0.6rem 0 0 0.6rem;
+  border-radius: 0.6rem;
   background: linear-gradient(90deg, var(--grad-a), var(--grad-b));
   box-shadow: 0 0 1.4rem rgb(var(--glow-rgb) / 0.55);
   font-weight: 700 !important;
   font-size: 1.05rem !important;
 }
 
-.home .play-more {
-  padding: 0.75rem 0.7rem;
-  border-left: 1px solid rgb(255 255 255 / 0.25);
-  border-radius: 0 0.6rem 0.6rem 0;
-}
-
 .home .ghost {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
-  padding: 0.7rem 1.1rem;
+  min-width: 10.5rem;
+  padding: 0.5rem 0.9rem;
+  font-size: 0.9rem;
   border: 1px solid var(--line);
   border-radius: 0.6rem;
   background: rgb(var(--shade-rgb) / 0.65);
@@ -325,47 +288,56 @@
   border-color: rgb(var(--edge-rgb) / 0.65);
 }
 
-.home .home-hero-facts {
+/* Lower area: news over Doctor, Coach and Memory on the left; Progress as a tall panel on the right. */
+.home .home-lower {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr 2fr;
+  /* News takes all the spare height; the cards end level with the bottom of the game column. */
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.home .home-news {
+  grid-column: 1 / 4;
+}
+
+/* Right column: Progress over friend activity, as tall as news plus the cards. */
+.home .home-side {
   display: flex;
   flex-direction: column;
-  align-items: flex-end;
-  gap: 0.4rem;
-  font-size: 0.95rem;
-}
-
-.home .home-hero-facts div {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-}
-
-.home .home-hero-facts dt {
-  display: flex;
-  color: var(--muted);
-}
-
-.home .home-hero-facts dt .icon {
-  color: #ffd166;
-}
-
-.home .home-hero-facts dd {
-  font-weight: 700;
-}
-
-.home .home-hero-facts small {
-  font-weight: 400;
-  color: var(--muted);
-  font-size: inherit;
-}
-
-.home .home-row {
-  display: grid;
-  grid-template-columns: 1.5fr 1fr;
+  grid-column: 4;
+  grid-row: 1 / 3;
   gap: 1rem;
+  min-height: 0;
 }
 
-.home .home-row h2 {
-  font-size: 1.2rem;
+.home .home-side .home-progress {
+  flex: 1 1 auto;
+  min-height: 16.5rem; /* two rings and the achievements line always fit */
+}
+
+.home .home-side .home-friends {
+  flex: none;
+}
+
+.home .ai-doctor {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.home .ai-coach {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.home .ai-memory {
+  grid-column: 3;
+  grid-row: 2;
+}
+
+.home .home-lower h2 {
+  font-size: 1.3rem;
   font-weight: 700;
 }
 
@@ -373,8 +345,8 @@
 .home .home-news {
   display: flex;
   flex-direction: column;
-  gap: 0.6rem;
-  padding: 1rem 1.25rem;
+  gap: 0.75rem;
+  padding: 1.1rem 1.4rem;
 }
 
 .home .home-news-meta {
@@ -382,7 +354,42 @@
   align-items: center;
   gap: 0.9rem;
   color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.home .home-news-source {
+  margin-left: auto;
   font-size: 0.85rem;
+}
+
+.home .home-news-hint {
+  margin-top: auto;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+/* Small round button in the corner of the news panel that opens the full text in the browser. */
+.home .news-link {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.2rem;
+  height: 2.2rem;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: rgb(var(--soft-rgb) / 0.35);
+  color: var(--lilac);
+}
+
+.home .news-link:hover {
+  border-color: rgb(var(--edge-rgb) / 0.65);
+}
+
+.home .news-link .icon {
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 .home .badge {
@@ -392,14 +399,14 @@
   background: rgb(var(--soft-rgb) / 0.35);
   color: #fff;
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.85rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
 .home .home-news-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
 }
@@ -458,17 +465,64 @@
   padding: 1rem 1.25rem;
 }
 
-.home .home-progress-grid {
-  display: grid;
-  grid-template-columns: auto 1fr 1fr;
+/* Two rows under each other: ring on the left, title and a quiet line on the right; the achievements line closes the panel. */
+.home .home-progress-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 0.4rem;
+  min-height: 0;
+}
+
+.home .progress-stat {
+  display: flex;
   align-items: center;
   gap: 1rem;
 }
 
+.home .progress-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.home .progress-text strong {
+  font-size: 1rem;
+}
+
+.home .progress-text small {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.home .progress-achievements {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+  font-size: 0.9rem;
+}
+
+.home .progress-achievements .icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--lilac);
+}
+
+.home .progress-achievements small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
 .home .ring-large {
-  width: 5.5rem;
-  height: 5.5rem;
-  font-size: 1.35rem;
+  flex: none;
+  width: 4.25rem;
+  height: 4.25rem;
+  font-size: 1.05rem;
   font-weight: 800;
 }
 
@@ -477,31 +531,180 @@
   filter: drop-shadow(0 0 3px var(--violet));
 }
 
-/* AI cards */
-.home .home-ai {
-  grid-template-columns: repeat(3, 1fr);
+/* AI cards are compact: icon and title share a row, then a short text and the button. */
+.home .ai-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto auto;
+  align-items: center;
+  column-gap: 0.6rem;
+  row-gap: 0.4rem;
+  padding: 0.9rem 1rem;
 }
 
-.home .ai-card {
+.home .ai-card > p,
+.home .ai-card > .outline {
+  grid-column: 1 / -1;
+}
+
+.home .ai-card .outline {
+  justify-content: center;
+  margin-top: 0.1rem;
+  padding: 0.4rem 0.9rem;
+  font-size: 0.85rem !important;
+  text-align: center;
+}
+
+/* Doctor and Memory buttons keep their natural width and sit on the left. */
+.home .ai-doctor > .outline,
+.home .ai-memory > .outline {
+  justify-self: start;
+}
+
+.home .ai-card .ai-nodata {
+  margin: 0;
+}
+
+/* Newest announcement only, with its short summary. */
+.home .home-news-latest {
   display: flex;
-  gap: 0.9rem;
-  padding: 1rem 1.1rem;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  gap: 0.7rem;
+}
+
+.home .home-news-latest h3 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+/* Scrollable text: no scrollbar, a fade with an arrow while more text is hidden below. */
+.home .scroll-text {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+.home .scroll-text-body {
+  height: 100%;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.home .scroll-text-body::-webkit-scrollbar {
+  display: none;
+}
+
+.home .home-news-summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.08rem;
+  line-height: 1.6;
+}
+
+/* Full announcement: headings, paragraphs, list entries and a few pictures. */
+.home .home-news-body p {
+  margin: 0 0 0.6rem;
+}
+
+.home .home-news-body h4 {
+  margin: 1rem 0 0.4rem;
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.home .home-news-body h4:first-child {
+  margin-top: 0;
+}
+
+.home .home-news-body .home-news-item {
+  position: relative;
+  margin-bottom: 0.35rem;
+  padding-left: 1.3rem;
+}
+
+.home .home-news-body .home-news-item::before {
+  content: '';
+  position: absolute;
+  top: 0.7em;
+  left: 0.35rem;
+  width: 0.35rem;
+  height: 0.35rem;
+  border-radius: 50%;
+  background: var(--lilac);
+}
+
+.home .home-news-body img {
+  display: block;
+  max-width: 100%;
+  max-height: 14rem;
+  margin: 0.5rem 0 0.8rem;
+  border-radius: 0.6rem;
+  object-fit: cover;
+}
+
+.home .scroll-text.has-more::after {
+  content: '…';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3.2rem;
+  padding: 1.9rem 3rem 0 0;
+  background: linear-gradient(transparent, rgb(var(--shade-rgb) / 0.9));
+  color: var(--muted);
+  font-size: 1.2rem;
+  text-align: right;
+  pointer-events: none;
+}
+
+.home .scroll-text-arrow {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: 1px solid rgb(var(--edge-rgb) / 0.5);
+  border-radius: 50%;
+  background: rgb(var(--soft-rgb) / 0.55);
+  color: var(--lilac);
+  z-index: 1;
+}
+
+.home .scroll-text-arrow svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .home .ai-card h2 {
-  font-size: 1.05rem !important;
+  margin: 0;
+  font-size: 1.08rem !important;
+  line-height: 1.2;
 }
 
 .home .ai-card p {
-  margin: 0.25rem 0 0.6rem;
+  margin: 0;
   color: var(--muted);
-  font-size: 0.85rem;
-  line-height: 1.35;
+  font-size: 0.88rem;
+  line-height: 1.4;
 }
 
 .home .ai-icon {
-  width: 2.2rem;
-  height: 2.2rem;
+  width: 1.9rem;
+  height: 1.9rem;
   color: var(--lilac);
   stroke-width: 1.5;
 }
@@ -638,130 +841,106 @@
   }
 }
 
-/* ---------- Account menu (top right) ---------- */
-.home .account {
-  position: relative;
-}
-
-.home .account-chevron {
-  transition: transform 0.2s ease-out;
-}
-
-.home .home-profile[aria-expanded='true'] .account-chevron {
-  transform: rotate(180deg);
-}
-
-.home .account-menu {
-  position: absolute;
-  top: calc(100% + 0.6rem);
-  right: 0;
-  z-index: 20;
-  width: 19rem;
-  padding: 0.5rem;
-  background: rgb(var(--shade2-rgb) / 0.94);
-  box-shadow:
-    0 1.2rem 2.5rem rgb(0 0 0 / 0.55),
-    0 0 1.8rem rgb(var(--glow-rgb) / 0.25);
-  animation: account-open 0.16s ease-out;
-  transform-origin: top right;
-}
-
-.home .account-head {
-  display: flex;
-  align-items: center;
-  gap: 0.8rem;
-  padding: 0.7rem 0.7rem 0.9rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.home .account-head span:last-child {
+.home .home-friends {
   display: flex;
   flex-direction: column;
+  gap: 0.6rem;
+  padding: 1rem 1.25rem;
+}
+
+.home .home-friends-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.home .home-friends-head h2 {
+  margin: 0;
+}
+
+.home .friends-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.home .friends-more:hover,
+.home .friends-more:focus-visible {
+  color: var(--text);
+}
+
+.home .friends-more .icon {
+  width: 0.9rem;
+  height: 0.9rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.home .home-friends ul {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home .home-friends li {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+
+.home .friend-avatar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--grad-a), var(--grad-b));
+  font-weight: 700;
+}
+
+.home .friend-text {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 0.5rem;
+  min-width: 0;
+  font-size: 0.9rem;
   line-height: 1.25;
 }
 
-.home .account-head small {
+.home .friend-text strong {
+  font-size: 0.95rem;
+}
+
+.home .friend-text strong {
+  flex: none;
+}
+
+.home .friend-game {
+  min-width: 0;
   color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.home .avatar-large {
-  width: 3rem;
-  height: 3rem;
-  font-size: 1.2rem;
-  box-shadow: 0 0 1rem rgb(var(--glow-rgb) / 0.45);
-}
-
-.home .account-items {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  padding-top: 0.4rem;
-}
-
-.home .account-section {
-  padding: 0.7rem 0.75rem 0.25rem;
-  color: var(--muted);
-  font-size: 0.8rem;
-  font-weight: 600;
-}
-
-.home .account-item {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  width: 100%;
-  padding: 0.65rem 0.75rem;
-  border: 1px solid transparent;
-  border-radius: 0.6rem;
-  background: transparent;
-  text-align: left;
-}
-
-.home .account-item > span:nth-of-type(1) {
-  flex: 1;
-}
-
-.home .account-item .icon {
-  color: var(--lilac);
-}
-
-.home .account-item:hover,
-.home .account-item:focus-visible {
-  border-color: rgb(var(--edge-rgb) / 0.45);
-  background: rgb(var(--soft-rgb) / 0.22);
-}
-
-.home .account-item[aria-disabled='true'] {
-  color: var(--muted);
-  cursor: default;
-}
-
-.home .account-value {
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  background: rgb(var(--soft-rgb) / 0.35);
-  font-size: 0.85rem;
-}
-
-.home .account-soon {
-  padding: 0.1rem 0.55rem;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  color: var(--muted);
-  font-size: 0.78rem;
-}
-
-@keyframes account-open {
-  from {
-    opacity: 0;
-    transform: translateY(-0.4rem) scale(0.97);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home .account-menu,
-  .home .account-chevron {
-    animation: none;
-    transition: none;
-  }
+.home .friend-time {
+  flex: none;
+  font-weight: 700;
+  font-size: 0.95rem;
 }

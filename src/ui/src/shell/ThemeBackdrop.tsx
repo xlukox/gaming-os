@@ -1,7 +1,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { useSettings, useT } from './settings';
+import { useSettings } from './settings';
 import { palmShape } from './palm';
-import { themeById } from './themes';
+import { themeById, variantOf } from './themes';
+import { BeachPalm, ChristmasDecor } from './ThemeDecor';
 import './themes.css';
 
 const PARTICLES = 34;
@@ -153,28 +154,6 @@ function Palm({ className, serrated }: { className: string; serrated?: boolean }
   );
 }
 
-function NeonSign() {
-  const t = useT();
-  const [first = '', second = ''] = t('appearance.theme.neon').toUpperCase().split(' ');
-  return (
-    <div className="neon-sign" aria-hidden="true">
-      <span className="neon-word tube-cyan">
-        {[...first].map((c, i) => (
-          <b key={i}>{c}</b>
-        ))}
-      </span>
-      <span className="neon-word tube-pink">
-        {[...second].map((c, i) => (
-          <b key={i} style={{ animationDelay: `${-((i * 7) % 5)}s` }}>
-            {c}
-          </b>
-        ))}
-      </span>
-      <i className="neon-underline" />
-    </div>
-  );
-}
-
 function NeonScene() {
   return (
     <>
@@ -279,6 +258,7 @@ function BeachScene() {
         ))}
       </div>
       <div className="beach-sand" />
+      <BeachPalm />
     </>
   );
 }
@@ -339,7 +319,8 @@ function TacticalHud() {
 
 /** Scenery of the special themes: a still scene behind the interface and, for some themes, pieces falling or a layer on top. */
 export function ThemeBackdrop() {
-  const { theme } = useSettings();
+  const { theme, variants } = useSettings();
+  const variant = variantOf(theme, variants);
   const fx = themeById(theme).fx;
   if (!fx) return null;
   const falling = fx === 'snow' || fx === 'petals';
@@ -347,6 +328,7 @@ export function ThemeBackdrop() {
   return (
     <>
       <div className="theme-scene" data-fx={fx} aria-hidden="true">
+        {fx === 'snow' && <ChristmasDecor variant={variant} />}
         {fx === 'sunset' && <BeachScene />}
         {fx === 'neon' && <NeonScene />}
         {fx === 'tactical' && (
@@ -373,7 +355,6 @@ export function ThemeBackdrop() {
         </div>
       )}
       {fx === 'snow' && <ChristmasLights />}
-      {fx === 'neon' && <NeonSign />}
       {fx === 'tactical' && <TacticalHud />}
     </>
   );

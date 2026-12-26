@@ -14,8 +14,6 @@ export function TargetLock({ selectors, onDone, scope }: EffectProps) {
 
   return (
     <div className={layerClass('lock-layer', scope)} aria-hidden="true">
-      <div className="lock-dim" />
-      <div className="lock-flash" />
       {boxes.map((box, index) => (
         <div key={index}>
           {/* Crosshair lines sweeping through the centre of the target across the whole screen. */}

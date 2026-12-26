@@ -184,6 +184,17 @@ body::before {
   height: 100%;
 }
 
+/* The top bar stays; the screen takes the rest of the height. */
+.stage {
+  display: flex;
+  flex-direction: column;
+}
+
+.stage > .screen {
+  flex: 1;
+  height: auto;
+}
+
 .screen {
   display: flex;
   flex-direction: column;

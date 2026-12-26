@@ -24,6 +24,7 @@ export interface GameDto {
   installed: boolean; // false = owned on the platform but not downloaded (only platforms that can tell us)
   playtimeMinutes: number | null; // null = the platform does not provide it and we have not tracked any yet
   lastPlayedAt: string | null; // ISO 8601, null = never played or unknown
+  lastSessionMinutes?: number | null; // length of the latest session Gaming OS recorded; null/absent = none recorded
   accentColor: string;
   // Artwork addresses the UI can load directly; null when none was found (on disk or looked up by title).
   coverUrl: string | null; // portrait cover, 2:3
@@ -57,6 +58,14 @@ export interface NewsItemDto {
   title: string;
   url: string;
   publishedAt: string; // ISO 8601
+  summary: string; // short plain-text excerpt of the announcement; empty when there is none
+  body: NewsBlockDto[]; // the readable full text, in order; empty when there is none
+}
+
+/** A piece of an announcement: a heading, a paragraph, a list entry, or a picture (text is then its https address). */
+export interface NewsBlockDto {
+  kind: 'heading' | 'text' | 'item' | 'image';
+  text: string;
 }
 
 /**
@@ -166,6 +175,58 @@ export interface ActivityStatsDto {
   longestStreak: number; // longest run of days in a row with play, ever
 }
 
+/** Why a game crashed, froze or does not start (AI Game Doctor). Each id has its texts in the UI. */
+export type DoctorRuleId =
+  | 'gpu-driver-old' | 'gpu-driver-crash' | 'low-disk' | 'same-module' | 'hang'
+  | 'smart-app-control' | 'missing-file' | 'bad-image' | 'controlled-folder' | 'verify-files';
+
+/**
+ * What a fix button does. Every fix only opens something; nothing is changed by itself.
+ * 'driverPage' = hardware.openDriverPage; the rest go through doctor.openFix.
+ */
+export type DoctorFix = 'driverPage' | 'vcRuntime' | 'directX' | 'verifySteam' | 'appControlPage' | 'ransomwarePage';
+
+/** crash = the game stopped with an error; hang = it froze; blocked = Windows (e.g. Smart App Control) refused a file;
+ * missingFile = a file needed to start is missing; folderBlocked = Defender stopped the game writing to a protected folder. */
+export type DoctorEventKind = 'crash' | 'hang' | 'blocked' | 'missingFile' | 'folderBlocked';
+
+/** One Windows record about a game. File names only, never full paths. */
+export interface DoctorEventDto {
+  kind: DoctorEventKind;
+  at: string; // ISO 8601
+  program: string; // e.g. "game.exe"
+  module: string | null; // the file the problem was in, or that was blocked or missing
+  code: string | null; // Windows error code as 8 hex digits, e.g. "c0000005"
+}
+
+export interface DoctorFindingDto {
+  rule: DoctorRuleId;
+  detail: string | null; // shown as is inside the rule's text, e.g. a file name
+  fix: DoctorFix | null; // null = the advice is only text
+}
+
+/** Everything the diagnosis looked at. Read only from this PC; nothing is sent anywhere. */
+export interface DoctorEvidenceDto {
+  events: DoctorEventDto[]; // newest first
+  gpuName: string | null;
+  driverVersion: string | null;
+  driverDate: string | null; // YYYY-MM-DD
+  freeGb: number | null; // free space on the game's drive
+  smartAppControl: 'on' | 'evaluation' | 'off' | null;
+  exeSigned: boolean | null; // the game's main program has a digital signature
+  vcRuntime: boolean; // the 64-bit Visual C++ runtime is installed
+}
+
+export interface DiagnosisDto {
+  id: number;
+  gameId: number;
+  createdAt: string; // ISO 8601
+  trigger: 'crash' | 'manual'; // crash = found by itself after a crash or freeze
+  findings: DoctorFindingDto[]; // most likely cause first; never empty
+  evidence: DoctorEvidenceDto;
+  aiSummary: string | null; // reserved for a later AI explanation; always null for now
+}
+
 export interface Api {
   'library.list': { params: void; result: GameDto[] };
   /** Starts the game. A game that is not installed opens the platform's own install page instead. */
@@ -246,11 +307,19 @@ export interface Api {
   /** Disks with games and the largest games. The first call can take a few seconds (folders are measured). */
   'boost.storage': { params: void; result: StorageDto };
   'activity.stats': { params: void; result: ActivityStatsDto };
+  /** Recent diagnoses, newest first, at most 20. */
+  'doctor.list': { params: void; result: DiagnosisDto[] };
+  /** Diagnoses a game now (e.g. it does not start): the last 24 hours of Windows records plus checks that need none. Stored too. */
+  'doctor.diagnose': { params: { gameId: number }; result: DiagnosisDto };
+  /** Opens the fix's official page, Windows Security, or Steam's "verify files" (Steam games only). Never changes anything itself. */
+  'doctor.openFix': { params: { fix: Exclude<DoctorFix, 'driverPage'>; gameId: number }; result: void };
 }
 
 export interface Events {
   /** The list of games changed (a scan finished, a game was added or removed): call library.list again. */
   'library.changed': void;
+  /** Doctor found and diagnosed a new crash or freeze: call doctor.list again. */
+  'doctor.changed': void;
 }
 
 type Args<M extends keyof Api> = Api[M]['params'] extends void ? [] : [Api[M]['params']];

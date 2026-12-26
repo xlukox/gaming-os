@@ -96,14 +96,22 @@ public sealed class SessionTracker(Database db)
         return running;
     }
 
-    /// <summary>Minutes played and the last time seen running, per game id, over all recorded sessions.</summary>
-    public static IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)> Totals(Database db) =>
+    /// <summary>
+    /// Minutes played, the last time seen running and the length of the latest session, per game id, over all
+    /// recorded sessions.
+    /// </summary>
+    public static IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt, int LastSessionMinutes)> Totals(Database db) =>
         Sessions(db)
             .GroupBy(session => session.GameId)
             .ToDictionary(
                 game => game.Key,
-                game => ((int)Math.Round(game.Sum(session => Math.Max(0, (session.End - session.Start).TotalSeconds)) / 60),
-                    game.Max(session => session.End)));
+                game =>
+                {
+                    var latest = game.MaxBy(session => session.End);
+                    return ((int)Math.Round(game.Sum(session => Math.Max(0, (session.End - session.Start).TotalSeconds)) / 60),
+                        latest.End,
+                        (int)Math.Round(Math.Max(0, (latest.End - latest.Start).TotalSeconds) / 60));
+                });
 
     /// <summary>Every recorded session; rows with unreadable times are skipped.</summary>
     public static List<PlaySession> Sessions(Database db)

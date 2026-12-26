@@ -1,0 +1,16 @@
+{
+  "about": "Pravidlá AI Game Doctora v0. Logika je v src/modules/GamingOS.Doctor/Rules.cs (s testami), texty pre hráča v src/ui/src/features/assistant/locales. Poradie = priorita: prvé, ktoré sedí, je najpravdepodobnejšia príčina. Žiadna oprava nič nemení sama: iba otvorí stránku alebo nastavenia, kde hráč rozhodne sám.",
+  "rules": [
+    { "id": "smart-app-control", "kedy": "Smart App Control je zapnutý alebo v skúšobnom režime a Windows zablokoval súbor hry, alebo hlavný program hry nemá digitálny podpis.", "oprava": "appControlPage – otvorí Zabezpečenie Windows › Ovládanie aplikácií a prehliadača. Doctor Smart App Control nikdy nevypína." },
+    { "id": "bad-image", "kedy": "Chyba 0xc000007b (zlá 32/64-bitová knižnica).", "oprava": "vcRuntime – oficiálna stránka Microsoftu s Visual C++ (x86 aj x64)." },
+    { "id": "missing-file", "kedy": "Windows hlási, že chýba súbor potrebný na spustenie.", "oprava": "vcRuntime pre msvcp1*, vcruntime1*, msvcr1*…; directX pre d3dx9_*, xinput1_3, xaudio2_7…; inak overiť súbory hry." },
+    { "id": "controlled-folder", "kedy": "Microsoft Defender (Ochrana pred ransomvérom) zabránil hre zapisovať do chráneného priečinka.", "oprava": "ransomwarePage – otvorí nastavenie, kde hráč môže povoliť iba túto hru." },
+    { "id": "gpu-driver-crash", "kedy": "Hra spadla priamo v súbore ovládača grafiky (NVIDIA, AMD, Intel).", "oprava": "driverPage – oficiálna stránka výrobcu grafiky." },
+    { "id": "same-module", "kedy": "Hra spadla aspoň 3× za 7 dní v tom istom súbore.", "oprava": "verifySteam – overenie súborov v Steame; pri iných obchodoch rada v texte." },
+    { "id": "hang", "kedy": "Windows zaznamenal, že hra zamrzla a neodpovedala.", "oprava": "iba rada v texte" },
+    { "id": "gpu-driver-old", "kedy": "Ovládač grafiky je starší ako 90 dní (rovnaká hranica ako v Systéme).", "oprava": "driverPage" },
+    { "id": "low-disk", "kedy": "Na disku s hrou je menej ako 10 GB voľného miesta.", "oprava": "iba rada v texte" },
+    { "id": "verify-files", "kedy": "Nesedí žiadne iné pravidlo.", "oprava": "verifySteam pri hrách zo Steamu, inak rada v texte." }
+  ],
+  "dokazy": "Iba čítanie bez práv správcu: denníky udalostí Application (1000, 1002), System (Application Popup 26), CodeIntegrity/Operational (3077, 3033), Windows Defender/Operational (1123); stav Smart App Control z registra; podpis programu hry; Visual C++ z registra; voľné miesto na disku; ovládač grafiky z modulu Hardware. Ukladajú sa iba názvy súborov, nikdy celé cesty."
+}

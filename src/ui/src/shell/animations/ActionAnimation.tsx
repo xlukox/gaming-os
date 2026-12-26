@@ -31,15 +31,15 @@ type Playing = Exclude<AnimationId, 'none'>;
  * (the shots, the level up) get a little more time so they stay readable.
  */
 const TIMING: Record<Playing, { designed: number; actual: number }> = {
-  targetLock: { designed: LOCK_MS, actual: 380 },
-  fire: { designed: FIRE_MS, actual: 480 },
-  freeze: { designed: FREEZE_MS, actual: 450 },
-  bullets: { designed: BULLETS_MS, actual: 560 },
-  lightning: { designed: LIGHTNING_MS, actual: 480 },
-  glitch: { designed: GLITCH_MS, actual: 500 },
-  hologram: { designed: HOLOGRAM_MS, actual: 420 },
-  levelUp: { designed: LEVEL_UP_MS, actual: 620 },
-  slots: { designed: SLOTS_MS, actual: 540 },
+  targetLock: { designed: LOCK_MS, actual: 240 },
+  fire: { designed: FIRE_MS, actual: 300 },
+  freeze: { designed: FREEZE_MS, actual: 280 },
+  bullets: { designed: BULLETS_MS, actual: 360 },
+  lightning: { designed: LIGHTNING_MS, actual: 300 },
+  glitch: { designed: GLITCH_MS, actual: 310 },
+  hologram: { designed: HOLOGRAM_MS, actual: 260 },
+  levelUp: { designed: LEVEL_UP_MS, actual: 400 },
+  slots: { designed: SLOTS_MS, actual: 350 },
 };
 
 /** How many times faster than drawn the animation plays. */

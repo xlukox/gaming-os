@@ -24,7 +24,6 @@ export function HologramScan({ selectors, onDone, scope }: EffectProps) {
   useFinish(onDone, HOLOGRAM_MS);
   return (
     <div className={layerClass('holo-layer', scope)} aria-hidden="true">
-      <div className="holo-dim" />
       {boxes.map((box, index) => (
         <Projection key={index} box={box} />
       ))}

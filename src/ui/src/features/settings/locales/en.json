@@ -6,5 +6,8 @@
   "settings.window": "Display mode",
   "settings.windowHint": "Borderless window keeps the taskbar visible. Full screen covers the whole monitor.",
   "settings.windowBorderless": "Borderless window",
-  "settings.windowFullscreen": "Full screen"
+  "settings.windowFullscreen": "Full screen",
+  "settings.tab.general": "General",
+  "settings.tab.appearance": "Appearance",
+  "settings.tab.platforms": "Platforms"
 }

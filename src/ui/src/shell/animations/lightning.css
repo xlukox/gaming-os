@@ -5,21 +5,7 @@
   --bolt-core: #ffffff;
 }
 
-.bolt-dim {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 40%, rgb(6 6 20 / 0.35), rgb(2 2 10 / 0.86));
-  animation: bolt-dim 1.25s ease-out both;
-}
 
-/* The whole screen lights up for an instant, twice, like a real strike. */
-.bolt-flash {
-  position: absolute;
-  inset: 0;
-  background: color-mix(in oklab, var(--bolt) 30%, white 10%);
-  opacity: 0;
-  animation: bolt-flash 1.25s linear both;
-}
 
 .bolt-svg {
   position: absolute;
@@ -112,47 +98,7 @@
   animation: bolt-impact 0.5s ease-out var(--delay) both;
 }
 
-@keyframes bolt-dim {
-  from {
-    opacity: 0;
-  }
-  20%,
-  100% {
-    opacity: 1;
-  }
-}
 
-@keyframes bolt-flash {
-  0%,
-  9% {
-    opacity: 0;
-  }
-  11% {
-    opacity: 0.25;
-  }
-  15% {
-    opacity: 0.05;
-  }
-  23% {
-    opacity: 0.2;
-  }
-  27% {
-    opacity: 0.05;
-  }
-  35% {
-    opacity: 0.23;
-  }
-  40% {
-    opacity: 0.05;
-  }
-  48% {
-    opacity: 0.17;
-  }
-  60%,
-  100% {
-    opacity: 0;
-  }
-}
 
 @keyframes bolt-hit {
   0% {
@@ -254,8 +200,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bolt-dim,
-  .bolt-flash,
   .bolt,
   .bolt-charge,
   .bolt-edge,

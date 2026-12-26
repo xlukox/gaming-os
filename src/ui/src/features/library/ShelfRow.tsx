@@ -30,13 +30,15 @@ interface Props {
   onMove: (id: number, beforeId: number | null) => void;
   /** The inside of one card. */
   renderCard: (game: GameDto) => React.ReactNode;
+  /** Cards flow onto further lines instead of scrolling sideways. Such a row has no drag-and-drop and no arrows. */
+  wrap?: boolean;
 }
 
 /**
  * One horizontal row of cards. Cards can be picked up with the mouse and dropped on another card to trade places;
  * arrows at the edges scroll a row that is wider than the screen.
  */
-export function ShelfRow({ games, onSwap, onMove, renderCard }: Props) {
+export function ShelfRow({ games, onSwap, onMove, renderCard, wrap = false }: Props) {
   const t = useT();
   const rowRef = useRef<HTMLDivElement>(null);
   const [canLeft, setCanLeft] = useState(false);
@@ -250,7 +252,7 @@ export function ShelfRow({ games, onSwap, onMove, renderCard }: Props) {
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>, id: number) => {
     // Touch keeps scrolling the row; stars and other buttons inside the card are not handles.
-    if (event.button !== 0 || event.pointerType === 'touch') return;
+    if (wrap || event.button !== 0 || event.pointerType === 'touch') return;
     if ((event.target as HTMLElement).closest('.card-star')) return;
     drag.current = {
       id,
@@ -285,7 +287,7 @@ export function ShelfRow({ games, onSwap, onMove, renderCard }: Props) {
 
   return (
     <div className="shelf-body">
-      <div ref={rowRef} className={['shelf-row', dragId !== null && 'is-dragging', calm && 'is-calm'].filter(Boolean).join(' ')} onScroll={updateArrows}>
+      <div ref={rowRef} className={['shelf-row', wrap && 'wrap', dragId !== null && 'is-dragging', calm && 'is-calm'].filter(Boolean).join(' ')} onScroll={updateArrows}>
         {games.map((item) => (
           <div
             key={item.id}
@@ -309,6 +311,8 @@ export function ShelfRow({ games, onSwap, onMove, renderCard }: Props) {
           </div>
         ))}
       </div>
+      {!wrap && (
+      <>
       <button
         type="button"
         tabIndex={-1}
@@ -327,6 +331,8 @@ export function ShelfRow({ games, onSwap, onMove, renderCard }: Props) {
       >
         ›
       </button>
+      </>
+      )}
     </div>
   );
 }

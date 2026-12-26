@@ -106,8 +106,6 @@ export function LightningStrike({ selectors, onDone, scope }: EffectProps) {
   useFinish(onDone, LIGHTNING_MS);
   return (
     <div className={layerClass('bolt-layer', scope)} aria-hidden="true">
-      <div className="bolt-dim" />
-      <div className="bolt-flash" />
       {boxes.map((box, index) => (
         <Strikes key={index} box={box} seed={index * 31} />
       ))}

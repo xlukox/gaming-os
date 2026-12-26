@@ -19,7 +19,7 @@ public static class LibraryModule
         IpcRouter router,
         Database db,
         Func<string?> pickExe,
-        Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)>> activity,
+        Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt, int LastSessionMinutes)>> activity,
         string artworkFolder,
         Func<string?>? pickImage = null,
         Action? onLaunched = null)
@@ -121,7 +121,7 @@ public static class LibraryModule
     public static GameDto ToDto(
         CatalogEntry entry,
         GamePrefs? prefs = null,
-        (int Minutes, DateTimeOffset LastPlayedAt)? tracked = null,
+        (int Minutes, DateTimeOffset LastPlayedAt, int LastSessionMinutes)? tracked = null,
         string? steamArtworkFolder = null,
         Func<long, ArtKind, string?>? downloadedArt = null,
         IReadOnlyList<string>? autoGenres = null)
@@ -139,6 +139,7 @@ public static class LibraryModule
             HeroUrl = downloadedArt?.Invoke(entry.Id, ArtKind.Custom) ?? (art ? SteamArtwork.Find(steamArtworkFolder!, appId!.Value, "library_hero.jpg") : null) ?? downloadedArt?.Invoke(entry.Id, ArtKind.Hero),
             LogoUrl = (art ? SteamArtwork.Find(steamArtworkFolder!, appId!.Value, "logo.png") : null) ?? downloadedArt?.Invoke(entry.Id, ArtKind.Logo),
             LastPlayedAt = lastPlayed,
+            LastSessionMinutes = tracked?.LastSessionMinutes,
             Favorite = prefs?.Favorite ?? false,
             Hidden = prefs?.Hidden ?? false,
             Genres = prefs?.Genres ?? autoGenres ?? [],

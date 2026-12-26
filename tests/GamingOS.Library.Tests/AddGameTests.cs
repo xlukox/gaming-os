@@ -13,7 +13,7 @@ public sealed class AddGameTests : IDisposable
     public AddGameTests()
     {
         var store = new LibraryStore(new Database(Path.Combine(_folder, "gamingos.db")));
-        _service = new LibraryService(store, () => new Dictionary<long, (int, DateTimeOffset)>(), () => { }, Path.Combine(_folder, "art"));
+        _service = new LibraryService(store, () => new Dictionary<long, (int, DateTimeOffset, int)>(), () => { }, Path.Combine(_folder, "art"));
         _exe = Path.Combine(_folder, "Lantern Road.exe");
         File.WriteAllText(_exe, "not a real program");
     }

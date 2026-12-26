@@ -254,11 +254,12 @@ public class SteamLibraryTests
         var epic = new CatalogEntry(GamingOS.Core.GameIds.For("epic", "Fortnite"),
             new DiscoveredGame("epic", "Fortnite", "F", @"C:\F", true, new LaunchSpec("com.epicgames.launcher://apps/Fortnite")));
 
-        var tracked = LibraryModule.ToDto(epic, tracked: (42, at));
+        var tracked = LibraryModule.ToDto(epic, tracked: (42, at, 17));
         Assert.Equal(42, tracked.PlaytimeMinutes);
         Assert.Equal(at, tracked.LastPlayedAt);
+        Assert.Equal(17, tracked.LastSessionMinutes);
         Assert.Null(tracked.CoverUrl);
 
-        Assert.Equal(90, LibraryModule.ToDto(Steam(550, "L", minutes: 90), tracked: (30, at)).PlaytimeMinutes);
+        Assert.Equal(90, LibraryModule.ToDto(Steam(550, "L", minutes: 90), tracked: (30, at, 5)).PlaytimeMinutes);
     }
 }

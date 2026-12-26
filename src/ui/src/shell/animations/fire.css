@@ -12,15 +12,9 @@
   --fire-smoke: #2b2420;
 }
 
-.fire-dim {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 50% 60%, rgb(40 10 0 / 0.25), rgb(8 3 2 / 0.82));
-  animation: fire-dim 1.25s ease-out both;
-}
-
 .fire-frame {
-  overflow: visible;
+  /* The fire stays inside the target, spilling only a little way past its edge. */
+  clip-path: inset(-0.4rem);
 }
 
 /* Warm, flickering light thrown on the target by the flames. */
@@ -30,8 +24,8 @@
   border-radius: 0.5rem;
   background: linear-gradient(0deg, color-mix(in oklab, var(--fire-orange) 50%, transparent), transparent 80%);
   box-shadow:
-    0 0.6rem 3rem color-mix(in oklab, var(--fire-orange) 75%, transparent),
-    inset 0 -1.5rem 2rem color-mix(in oklab, var(--fire-yellow) 35%, transparent);
+    0 0.1rem 0.5rem color-mix(in oklab, var(--fire-orange) 70%, transparent),
+    inset 0 -0.6rem 0.9rem color-mix(in oklab, var(--fire-yellow) 35%, transparent);
   opacity: 0;
   animation: fire-heat 1.25s linear both;
 }
@@ -61,8 +55,8 @@
   position: absolute;
   left: -6%;
   right: -6%;
-  bottom: -0.6rem;
-  height: 1.6rem;
+  bottom: -0.25rem;
+  height: 0.8rem;
   border-radius: 50%;
   background: radial-gradient(
     ellipse 50% 50% at 50% 50%,
@@ -142,16 +136,6 @@
   animation:
     fire-ember var(--dur) ease-out var(--delay) both,
     fire-ember-flicker 0.12s steps(2, end) var(--delay) infinite;
-}
-
-@keyframes fire-dim {
-  from {
-    opacity: 0;
-  }
-  25%,
-  100% {
-    opacity: 1;
-  }
 }
 
 @keyframes fire-body {
@@ -277,7 +261,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fire-dim,
   .fire-heat,
   .fire-scorch,
   .fire-body,

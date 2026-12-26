@@ -116,43 +116,146 @@ export function playTick(speed: number) {
   snap.stop(now + 0.02);
 }
 
-/** A bright rising chord with a shimmer when the strip stops on the winner. */
+
+/** One slot-machine bell: a struck metal tone with the inharmonic overtones that make it sound like a bell. */
+function bell(ctx: AudioContext, out: AudioNode, freq: number, start: number, level: number, decay: number) {
+  for (const [ratio, part, ring] of [
+    [1, 1, 1],
+    [2.76, 0.45, 0.5],
+    [5.4, 0.2, 0.25],
+  ] as const) {
+    const osc = ctx.createOscillator();
+    osc.type = 'sine';
+    osc.frequency.value = freq * ratio;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(level * part, start + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + decay * ring);
+    osc.connect(gain).connect(out);
+    osc.start(start);
+    osc.stop(start + decay * ring + 0.05);
+  }
+}
+
+/** One coin landing in the tray: a very short, bright metallic clink. */
+function coin(ctx: AudioContext, out: AudioNode, start: number, level: number) {
+  const base = 2200 + Math.random() * 1800;
+  for (const [ratio, part] of [
+    [1, 1],
+    [1.5, 0.7],
+  ] as const) {
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.value = base * ratio;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = base * ratio;
+    filter.Q.value = 6;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(level * part, start);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.09 + Math.random() * 0.05);
+    osc.connect(filter).connect(gain).connect(out);
+    osc.start(start);
+    osc.stop(start + 0.16);
+  }
+}
+
+/** Coins pouring into the tray: `count` clinks over `seconds`, thickest at the start like a real payout. */
+function coinShower(ctx: AudioContext, out: AudioNode, from: number, seconds: number, count: number, level: number) {
+  for (let i = 0; i < count; i++) {
+    coin(ctx, out, from + seconds * Math.pow(Math.random(), 1.6), level * (0.5 + Math.random() * 0.5));
+  }
+}
+
+/** Pentatonic run of bells: the "ding-ding-ding-ding" of a slot machine paying out. */
+function bellRun(ctx: AudioContext, out: AudioNode, from: number, notes: number, gap: number, level: number) {
+  const scale = [784, 880, 1047, 1175, 1319, 1568, 1760, 2093];
+  for (let i = 0; i < notes; i++) {
+    bell(ctx, out, scale[Math.min(scale.length - 1, i)], from + i * gap, level, 0.9);
+  }
+}
+
+/** The strip stopped on the winner: a quick casino payout, bells climbing and a handful of coins. */
 export function playWin() {
   const a = audio();
   if (!a) return;
   const { ctx, out } = a;
   const now = ctx.currentTime;
-  // C major arpeggio up to the octave, then held as a chord.
-  [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-    const start = now + i * 0.07;
-    for (const [type, detune, level] of [
-      ['sine', 0, 0.18],
-      ['triangle', 7, 0.06],
-    ] as const) {
-      const osc = ctx.createOscillator();
-      osc.type = type;
-      osc.frequency.value = freq;
-      osc.detune.value = detune;
-      const gain = ctx.createGain();
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(level, start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + 1.4);
-      osc.connect(gain).connect(out);
-      osc.start(start);
-      osc.stop(start + 1.5);
+  bellRun(ctx, out, now, 6, 0.085, 0.16);
+  bell(ctx, out, 2093, now + 0.6, 0.2, 1.6);
+  coinShower(ctx, out, now + 0.1, 1.1, 14, 0.07);
+}
+
+/**
+ * Jackpot, for the most played game: a brass fanfare, waves of bells, a deep thump and a long
+ * shower of coins. Lasts about 3.5 seconds.
+ */
+export function playJackpot() {
+  const a = audio();
+  if (!a) return;
+  const { ctx, out } = a;
+  const now = ctx.currentTime;
+
+  // Deep thump as the reels slam shut.
+  const thump = ctx.createOscillator();
+  thump.type = 'sine';
+  thump.frequency.setValueAtTime(140, now);
+  thump.frequency.exponentialRampToValueAtTime(40, now + 0.3);
+  const thumpGain = ctx.createGain();
+  thumpGain.gain.setValueAtTime(0.5, now);
+  thumpGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+  thump.connect(thumpGain).connect(out);
+  thump.start(now);
+  thump.stop(now + 0.45);
+
+  // Brass fanfare: three quick rising stabs, then a long held major chord.
+  const brass = (freqs: number[], start: number, length: number, level: number) => {
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(900, start);
+    filter.frequency.exponentialRampToValueAtTime(3200, start + 0.08);
+    filter.frequency.exponentialRampToValueAtTime(1400, start + length);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(level, start + 0.04);
+    gain.gain.setValueAtTime(level, start + length * 0.6);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + length);
+    filter.connect(gain).connect(out);
+    for (const f of freqs) {
+      for (const detune of [-6, 6]) {
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.value = f;
+        osc.detune.value = detune;
+        osc.connect(filter);
+        osc.start(start);
+        osc.stop(start + length + 0.05);
+      }
     }
-  });
-  // Shimmer: high, airy noise fading away.
+  };
+  brass([392, 523.25, 659.25], now + 0.05, 0.22, 0.05);
+  brass([440, 587.33, 698.46], now + 0.3, 0.22, 0.05);
+  brass([523.25, 659.25, 783.99], now + 0.55, 0.22, 0.05);
+  brass([523.25, 659.25, 783.99, 1046.5], now + 0.8, 1.9, 0.06);
+
+  // Bells ringing over it in three waves, and the coin shower pouring down.
+  bellRun(ctx, out, now + 0.1, 8, 0.07, 0.2);
+  bellRun(ctx, out, now + 0.9, 8, 0.06, 0.18);
+  bellRun(ctx, out, now + 1.5, 8, 0.05, 0.16);
+  bell(ctx, out, 2093, now + 2.0, 0.22, 2.2);
+  coinShower(ctx, out, now + 0.2, 3.2, 60, 0.09);
+
+  // Shimmer on top, fading away.
   const shimmer = ctx.createBufferSource();
-  shimmer.buffer = noiseBuffer(ctx, 1.2);
+  shimmer.buffer = noiseBuffer(ctx, 2.5);
   const filter = ctx.createBiquadFilter();
   filter.type = 'highpass';
-  filter.frequency.value = 6000;
+  filter.frequency.value = 6500;
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, now + 0.2);
-  gain.gain.exponentialRampToValueAtTime(0.12, now + 0.3);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 1.3);
+  gain.gain.setValueAtTime(0.0001, now + 0.3);
+  gain.gain.exponentialRampToValueAtTime(0.1, now + 0.8);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.8);
   shimmer.connect(filter).connect(gain).connect(out);
-  shimmer.start(now + 0.2);
-  shimmer.stop(now + 1.4);
+  shimmer.start(now + 0.3);
+  shimmer.stop(now + 2.8);
 }
