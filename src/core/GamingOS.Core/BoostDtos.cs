@@ -18,3 +18,20 @@ public sealed record BoostStateDto(
     bool HighPerformanceAvailable,
     IReadOnlyList<string> ClosedApps,
     IReadOnlyList<BackgroundAppDto> Apps);
+
+// Mirror StartupAppDto, TweakChangeDto, GameDriveDto, GameSizeDto and StorageDto in src/ui/src/contracts/api.ts.
+
+/// <summary>A program that starts with Windows for the current user.</summary>
+/// <param name="Locked">Security software, a driver tool or anti-cheat: never turned off.</param>
+public sealed record StartupAppDto(string Id, string Name, bool Enabled, bool Locked);
+
+/// <summary>One change from the Boost journal. <paramref name="Subject"/> is null for the power plan.</summary>
+public sealed record TweakChangeDto(long Id, string TweakId, string? Subject, string AppliedAt, string? RevertedAt);
+
+/// <summary>A disk with at least one installed game. Sizes in bytes.</summary>
+public sealed record GameDriveDto(string Root, string Label, long TotalBytes, long FreeBytes, long GamesBytes);
+
+public sealed record GameSizeDto(long GameId, long Bytes, string Root);
+
+/// <param name="Games">The 10 largest installed games, largest first.</param>
+public sealed record StorageDto(IReadOnlyList<GameDriveDto> Drives, IReadOnlyList<GameSizeDto> Games);
