@@ -12,11 +12,11 @@ public static class BoostModule
     public static void Register(IpcRouter router, Database db, Func<IReadOnlyList<InstalledGame>> installedGames)
     {
         db.Migrate("boost", Journal.Migrations);
-        var boost = new BoostService(new Journal(db), new WindowsBoostSystem(), installedGames,
+        var boost = new BoostService(new Journal(db), new WindowsBoostSystem(), new WindowsStartupStore(), installedGames,
             Environment.GetFolderPath(Environment.SpecialFolder.Windows), Environment.ProcessPath);
         var gate = new SemaphoreSlim(1); // one change at a time, even if the UI sends two clicks
 
-        Task<object?> Serialized(Func<BoostStateDto> action) => Task.Run(async () =>
+        Task<object?> Serialized(Func<object> action) => Task.Run(async () =>
         {
             await gate.WaitAsync();
             try
@@ -39,5 +39,40 @@ public static class BoostModule
             return Serialized(() => boost.Apply(highPerformance, closeApps, DateTimeOffset.UtcNow));
         });
         router.Register("boost.revert", _ => Serialized(() => boost.Revert(DateTimeOffset.UtcNow)));
+        router.Register("boost.history", _ => Serialized(boost.History));
+        router.Register("boost.revertChange", parameters =>
+        {
+            var id = parameters?.GetProperty("changeId").GetInt64() ?? throw new ArgumentException("changeId is required.");
+            return Serialized(() => boost.RevertChange(id, DateTimeOffset.UtcNow));
+        });
+        router.Register("boost.startup", _ => Serialized(boost.Startup));
+        router.Register("boost.setStartup", parameters =>
+        {
+            var id = parameters?.GetProperty("id").GetString() ?? throw new ArgumentException("id is required.");
+            var enabled = parameters.Value.GetProperty("enabled").GetBoolean();
+            return Serialized(() => boost.SetStartup(id, enabled, DateTimeOffset.UtcNow));
+        });
+
+        // Measuring game folders takes seconds, so the answer is kept for a while; it never waits for a tweak.
+        StorageDto? storage = null;
+        var measuredAt = DateTimeOffset.MinValue;
+        var storageGate = new SemaphoreSlim(1);
+        router.Register("boost.storage", _ => Task.Run(async () =>
+        {
+            await storageGate.WaitAsync();
+            try
+            {
+                if (storage is null || DateTimeOffset.UtcNow - measuredAt > TimeSpan.FromMinutes(10))
+                {
+                    storage = GameStorage.Measure(installedGames(), GameStorage.FolderSize, GameStorage.Drive);
+                    measuredAt = DateTimeOffset.UtcNow;
+                }
+                return (object?)storage;
+            }
+            finally
+            {
+                storageGate.Release();
+            }
+        }));
     }
 }

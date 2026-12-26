@@ -3,7 +3,8 @@ using GamingOS.Core;
 
 namespace GamingOS.Boost;
 
-public sealed record JournalEntry(long Id, string TweakId, string Before, string After);
+/// <param name="RevertedAt">Null while the change is in effect.</param>
+public sealed record JournalEntry(long Id, string TweakId, string Before, string After, string AppliedAt, string? RevertedAt);
 
 /// <summary>Every change Boost makes, with the state before it, so it can always be undone (docs/PLAN.md 1.6).</summary>
 public sealed class Journal(Database db)
@@ -35,14 +36,22 @@ public sealed class Journal(Database db)
     }
 
     /// <summary>Changes still in effect, newest first (the order to undo them in).</summary>
-    public IReadOnlyList<JournalEntry> Open()
+    public IReadOnlyList<JournalEntry> Open() => Query("WHERE reverted_at IS NULL", int.MaxValue);
+
+    /// <summary>The latest changes, reverted or not, newest first.</summary>
+    public IReadOnlyList<JournalEntry> Recent(int limit) => Query("", limit);
+
+    private List<JournalEntry> Query(string where, int limit)
     {
         using var connection = db.Open();
         using var command = connection.CreateCommand();
-        command.CommandText = "SELECT id, tweak_id, before_state, after_state FROM boost_journal WHERE reverted_at IS NULL ORDER BY id DESC";
+        command.CommandText = $"SELECT id, tweak_id, before_state, after_state, applied_at, reverted_at FROM boost_journal {where} ORDER BY id DESC LIMIT $n";
+        command.Parameters.AddWithValue("$n", limit);
         using var reader = command.ExecuteReader();
         var entries = new List<JournalEntry>();
-        while (reader.Read()) entries.Add(new JournalEntry(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3)));
+        while (reader.Read())
+            entries.Add(new JournalEntry(reader.GetInt64(0), reader.GetString(1), reader.GetString(2), reader.GetString(3),
+                reader.GetString(4), reader.IsDBNull(5) ? null : reader.GetString(5)));
         return entries;
     }
 

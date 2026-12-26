@@ -56,7 +56,7 @@ public sealed class BoostTests : IDisposable
             new(@"C:\GamingOS\GamingOS.exe", "Gaming OS", 200_000_000, true),
         ];
         InstalledGame[] games = [new(1, "steam", @"D:\Steam\steamapps\common\Neon Drift")];
-        _boost = new BoostService(new Journal(_db), _system, () => games, @"C:\Windows", @"C:\GamingOS\GamingOS.exe");
+        _boost = new BoostService(new Journal(_db), _system, new FakeStartupStore(), () => games, @"C:\Windows", @"C:\GamingOS\GamingOS.exe");
     }
 
     public void Dispose()
