@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { GameDto } from '../../contracts/api';
-import { homePlaytime, pickHomeGames, relativeDay } from './homeData';
+import { homePlaytime, milestoneProgress, pickHomeGames, relativeDay, sessionLength, sessionProgress } from './homeData';
 
 const game = (id: number, title: string, lastPlayedAt: string | null, playtimeMinutes: number | null, installed = true): GameDto => ({
   id, title, lastPlayedAt, playtimeMinutes, installed,
@@ -49,4 +49,18 @@ test('says how long ago in calendar days', () => {
   expect(relativeDay(at(2026, 8, 1), 'en', now)).toBe('3 months ago');
   expect(relativeDay(at(2024, 11, 1), 'en', now)).toBe('2 years ago');
   expect(relativeDay(at(2026, 11, 4), 'sk', now)).toBe('Včera');
+});
+
+test('milestoneProgress fills the ring towards the next playtime milestone', () => {
+  expect(milestoneProgress(0)).toBe(0);
+  expect(milestoneProgress(300)).toBe(50); // 5 h of 10 h
+  expect(milestoneProgress(60 * 25)).toBe(0); // reached 25 h, starts towards 50 h
+  expect(milestoneProgress(60 * 7500)).toBe(100);
+});
+
+test('shows a session length and how much of the ring it fills', () => {
+  expect(sessionLength(45)).toEqual(['home.minutes', { minutes: 45 }]);
+  expect(sessionLength(95)).toEqual(['home.hours', { hours: 1.6 }]);
+  expect(sessionProgress(90)).toBe(50);
+  expect(sessionProgress(600)).toBe(100);
 });

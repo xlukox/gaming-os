@@ -111,6 +111,7 @@ public sealed class SessionTrackerTests : IDisposable
 
         Assert.Equal(45, totals[400].Minutes);
         Assert.Equal(Start.AddHours(2).AddMinutes(15), totals[400].LastPlayedAt);
+        Assert.Equal(15, totals[400].LastSessionMinutes); // the latest session ran from 2:00 to 2:15
         Assert.False(totals.ContainsKey(620));
     }
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { ANIMATIONS, type AnimationId } from '../../shell/animations';
+import { BUTTON_STYLES, type ButtonStyleId } from '../../shell/buttons';
 import { ActionAnimation } from '../../shell/animations/ActionAnimation';
 import { FocusButton } from '../../shell/Focusable';
 import { updateSettings, useSettings, useT } from '../../shell/settings';
@@ -138,16 +139,44 @@ function AnimationGroup({ selectedId }: { selectedId: AnimationId }) {
   );
 }
 
-export function AppearanceScreen() {
+/** Every style as a card with sample buttons painted in that style (the .btn-demo box carries its own data-buttons). */
+function ButtonGroup({ selectedId }: { selectedId: ButtonStyleId }) {
   const t = useT();
-  const { theme, animation, variants } = useSettings();
+  return (
+    <section aria-labelledby="appearance-buttons">
+      <h2 id="appearance-buttons">{t('appearance.buttons')}</h2>
+      <p>{t('appearance.buttonsHint')}</p>
+      <div className="theme-grid">
+        {BUTTON_STYLES.map(({ id }) => (
+          <FocusButton
+            key={id}
+            className="theme-card button-card panel"
+            aria-pressed={selectedId === id}
+            onClick={() => updateSettings({ buttons: id })}
+          >
+            <span className="btn-demo" data-buttons={id} aria-hidden="true">
+              <span className="play">{t('appearance.sampleBtnPlay')}</span>
+              <span className="chip primary">{t('appearance.sampleBtnMain')}</span>
+              <span className="outline">{t('appearance.sampleBtnPlain')}</span>
+            </span>
+            <span className="theme-name">{t(`appearance.buttonStyle.${id}`)}</span>
+            <span className="theme-desc">{t(`appearance.buttonStyleDesc.${id}`)}</span>
+          </FocusButton>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function AppearancePanel() {
+  const { theme, animation, buttons, variants } = useSettings();
 
   return (
     <div className="appearance">
-      <h1>{t('appearance.title')}</h1>
       <ThemeGroup kind="classic" selectedId={theme} choices={variants} />
       <ThemeGroup kind="special" selectedId={theme} choices={variants} />
       <AnimationGroup selectedId={animation} />
+      <ButtonGroup selectedId={buttons} />
     </div>
   );
 }

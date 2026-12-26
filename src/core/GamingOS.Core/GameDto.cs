@@ -25,6 +25,9 @@ public sealed record GameDto(
     /// <summary>When the game was last played, or null when never or unknown.</summary>
     public DateTimeOffset? LastPlayedAt { get; init; }
 
+    /// <summary>Length in minutes of the latest session Gaming OS recorded, or null when it recorded none for this game.</summary>
+    public int? LastSessionMinutes { get; init; }
+
     public bool Favorite { get; init; }
 
     /// <summary>The user hid the game: it is not shown on the shelves, but can be shown again.</summary>

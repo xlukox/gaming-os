@@ -1,0 +1,195 @@
+/* AI assistant (Game Doctor). Panels and .outline come from shell.css (the Home look); this file only lays them out. */
+.assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  height: 100%;
+  min-height: 0;
+  padding: 1.25rem var(--gutter);
+}
+
+.assistant h1,
+.assistant h2,
+.assistant h3,
+.assistant p,
+.assistant ul,
+.assistant dl {
+  margin: 0;
+}
+
+.assistant h1 {
+  font-size: 1.9rem;
+  font-weight: 800;
+}
+
+.assistant h2 {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.assistant h3 {
+  font-size: 1.5rem;
+  font-weight: 800;
+}
+
+.assistant-muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.assistant-row {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(16rem, 1fr) 2fr;
+  gap: 1rem;
+  min-height: 0;
+}
+
+.assistant-list,
+.assistant-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  min-height: 0;
+  padding: 1rem 1.25rem;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.assistant button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.assistant button:focus-visible {
+  outline: 0.2rem solid #fff;
+  outline-offset: 0.15rem;
+}
+
+.assistant button:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.assistant-items,
+.assistant-games {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.assistant-games {
+  flex-flow: row wrap;
+}
+
+.assistant-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  background: rgb(var(--shade-rgb) / 0.55);
+  text-align: left;
+}
+
+.assistant-item:hover {
+  border-color: rgb(var(--edge-rgb) / 0.65);
+}
+
+.assistant-item[aria-pressed='true'] {
+  border-color: rgb(var(--edge-rgb) / 0.8);
+  background: rgb(var(--soft-rgb) / 0.3);
+  box-shadow: 0 0 1rem rgb(var(--glow-rgb) / 0.35);
+}
+
+.assistant-item small {
+  color: var(--muted);
+}
+
+.assistant-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.assistant-cause {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgb(var(--edge-rgb) / 0.5);
+  border-radius: 0.8rem;
+  background: rgb(var(--soft-rgb) / 0.16);
+  line-height: 1.45;
+}
+
+.assistant-label {
+  color: var(--lilac);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.assistant-others {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.assistant-other {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.assistant-other p {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.assistant-other .outline {
+  flex-shrink: 0;
+}
+
+.assistant-evidence {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.assistant-evidence dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  gap: 0.6rem 1.25rem;
+  width: 100%;
+}
+
+.assistant-evidence dt {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.assistant-evidence dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.assistant-evidence ul {
+  padding-left: 1.1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.assistant-error {
+  color: #ff9a9a;
+}

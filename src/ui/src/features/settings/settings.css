@@ -1,18 +1,102 @@
 .settings {
-  padding: 4rem var(--gutter);
-  max-width: 48rem;
-  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 3rem 0 0 var(--gutter);
 }
 
-.settings h1 {
-  margin: 0 0 3rem;
-  font-size: 3rem;
+.settings > h1 {
+  margin: 0 0 1.5rem;
+  font-size: 2.5rem;
   font-weight: 700;
   letter-spacing: -0.03em;
 }
 
-.settings section {
+/* Tab buttons side by side across the top, content below filling the full width. */
+.settings-nav {
+  flex: none;
+  display: flex;
+  flex-direction: row;
+  gap: 0.75rem;
+  margin-bottom: 1.5rem;
+  padding-right: var(--gutter);
+}
+
+.settings-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.85rem 1.1rem;
+  border: 1px solid transparent;
+  border-radius: 0.8rem;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 1.2rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-tab svg {
+  flex: none;
+  width: 1.4rem;
+  height: 1.4rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settings-tab:hover {
+  color: var(--text);
+}
+
+.settings-tab[aria-current='page'] {
+  border-color: var(--accent);
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
+  color: var(--text);
+}
+
+.settings-tab:focus-visible {
+  outline: 0.25rem solid var(--accent);
+  outline-offset: 0.2rem;
+}
+
+/* Only this column scrolls, so its scrollbar sits at the right edge of the window. */
+.settings-body {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 0.5rem var(--gutter) 3rem 0;
+}
+
+/* The platforms panel was a whole screen on its own; inside Settings it is just a section. */
+.settings-body .platforms {
+  overflow: visible;
+  padding: 0;
+}
+
+.settings-part {
   margin-bottom: 3rem;
+}
+
+.settings .settings-part-title {
+  margin: 0 0 1.5rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--line);
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+.settings-body .platforms h1 {
+  font-size: 1.5rem;
+  font-weight: 600;
+}
+
+.settings section {
+  margin-bottom: 2.5rem;
 }
 
 .settings h2 {

@@ -18,7 +18,7 @@ public sealed class LibraryService
 
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
-    private readonly Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)>> _activity;
+    private readonly Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt, int LastSessionMinutes)>> _activity;
     private readonly Action _changed;
     private readonly Action? _launched;
     private readonly IReadOnlyList<IPlatformConnector> _connectors;
@@ -27,7 +27,7 @@ public sealed class LibraryService
 
     public LibraryService(
         LibraryStore store,
-        Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt)>> activity,
+        Func<IReadOnlyDictionary<long, (int Minutes, DateTimeOffset LastPlayedAt, int LastSessionMinutes)>> activity,
         Action changed,
         string artworkFolder,
         Action? launched = null)

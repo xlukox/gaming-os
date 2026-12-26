@@ -138,7 +138,6 @@ export function BulletHoles({ selectors, onDone, scope }: EffectProps) {
   useFinish(onDone, BULLETS_MS);
   return (
     <div className={layerClass('bh-layer', scope)} aria-hidden="true">
-      <div className="bh-dim" />
       {targets.map((target, index) => (
         <Riddled key={index} target={target} seed={index * 31 + 3} />
       ))}

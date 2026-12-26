@@ -1,12 +1,6 @@
 /* Bullet holes: shots go through the targets (the holes are cut out of the target itself in BulletHoles.tsx),
    this file draws what is around each hole. Colours are its own, not the theme's. */
 
-.bh-dim {
-  position: absolute;
-  inset: 0;
-  background: rgb(0 0 0 / 0.35);
-  animation: bh-dim 1.3s ease-out both;
-}
 
 .bh-frame {
   overflow: visible;
@@ -82,15 +76,6 @@
   filter: blur(1.5px);
 }
 
-@keyframes bh-dim {
-  from {
-    opacity: 0;
-  }
-  12%,
-  100% {
-    opacity: 1;
-  }
-}
 
 @keyframes bh-flash {
   0% {
@@ -115,7 +100,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .bh-dim,
   .bh-flash,
   .bh-edge {
     animation: none;
