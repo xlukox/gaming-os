@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FocusButton, FocusGroup } from '../../shell/Focusable';
+import { openPowerMenu } from '../../shell/PowerMenu';
 import { updateSettings, useSettings, useT, type Settings } from '../../shell/settings';
 
 const paths = {
@@ -7,6 +8,7 @@ const paths = {
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0',
   globe: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z',
   size: 'M4 20h6M7 20V5M4 5h6M14 20h6M17 20v-9M14 11h6',
+  power: 'M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0',
 };
 
 function Icon({ name }: { name: keyof typeof paths }) {
@@ -66,7 +68,7 @@ export function AccountMenu() {
       </FocusButton>
 
       {open && (
-        <div id="account-menu" className="account-menu panel" aria-label={t('home.account.menu')}>
+        <div id="account-menu" className="account-menu panel" role="dialog" aria-label={t('home.account.menu')}>
           <div className="account-head">
             <span className="avatar avatar-large" aria-hidden="true">
               {t('home.player')[0]}
@@ -99,6 +101,11 @@ export function AccountMenu() {
               <Icon name="size" />
               <span>{t('home.account.size')}</span>
               <span className="account-value">{settings.scale} %</span>
+            </FocusButton>
+
+            <FocusButton className="account-item" onClick={openPowerMenu}>
+              <Icon name="power" />
+              <span>{t('shell.power.menuHint')}</span>
             </FocusButton>
           </FocusGroup>
         </div>
